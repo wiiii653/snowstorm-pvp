@@ -60,6 +60,16 @@ void text(sf::RenderTarget& target, std::string_view value, V position, C color,
                         rect(target, position + V{static_cast<float>(x * scale), static_cast<float>(y * scale)},
                              {static_cast<float>(scale), static_cast<float>(scale)}, color);
         }
+        else if (c == '.')
+        {
+            rect(target,position+V{2.0F*scale,6.0F*scale},
+                 {static_cast<float>(scale),static_cast<float>(scale)},color);
+        }
+        else if (c == '+')
+        {
+            rect(target,position+V{0,3.0F*scale},{5.0F*scale,static_cast<float>(scale)},color);
+            rect(target,position+V{2.0F*scale,1.0F*scale},{static_cast<float>(scale),5.0F*scale},color);
+        }
         else if (c == '-' || c == '/')
         {
             if (c == '-') rect(target, position + V{0, 3.0F * scale}, {5.0F * scale, static_cast<float>(scale)}, color);
@@ -203,30 +213,33 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
         }
     }
 }
-void fort(sf::RenderTarget& target)
+void fort(sf::RenderTarget& target, const snowstorm::Obstacle& obstacle)
 {
-    const auto topLeft = project(snowstorm::World::obstacleMin, snowstorm::World::obstacleMin);
-    const auto bottomRight = project(snowstorm::World::obstacleMax, snowstorm::World::obstacleMax);
-    shadow(target, {topLeft.x + (bottomRight.x - topLeft.x) / 2, bottomRight.y}, bottomRight.x - topLeft.x + 6);
-    rect(target, topLeft - V{1, 13}, bottomRight - topLeft + V{2, 14}, ink);
-    rect(target, topLeft - V{0, 12}, bottomRight - topLeft, C(180, 218, 224));
-    for (int row = 0; row < 4; ++row)
-        for (int col = 0; col < 4; ++col)
+    const auto topLeft=project(obstacle.minimum.x,obstacle.minimum.y);
+    const auto bottomRight=project(obstacle.maximum.x,obstacle.maximum.y);
+    shadow(target, {topLeft.x+(bottomRight.x-topLeft.x)/2,bottomRight.y}, bottomRight.x-topLeft.x+4);
+    rect(target, topLeft-V{1,13}, bottomRight-topLeft+V{2,14}, ink);
+    rect(target, topLeft-V{0,12}, bottomRight-topLeft, C(180,218,224));
+    for (float y=obstacle.minimum.y;y<obstacle.maximum.y;y+=1)
+        for (float x=obstacle.minimum.x;x<obstacle.maximum.x;x+=1)
         {
-            const auto p = project(10 + static_cast<float>(col), 10 + static_cast<float>(row), 12);
-            rect(target, p, {24, 10}, C(185, 221, 228));
-            rect(target, p, {24, 2}, white);
-            rect(target, p, {2, 10}, C(228, 246, 241));
-            rect(target, p + V{17, 3}, {4, 1}, C(215, 239, 235));
+            const auto p=project(x,y,12);
+            const auto end=project(std::min(x+1,obstacle.maximum.x),std::min(y+1,obstacle.maximum.y),12);
+            rect(target,p,end-p,C(185,221,228));
+            rect(target,p,{end.x-p.x,1},white);
+            rect(target,p,{1,end.y-p.y},C(228,246,241));
         }
-    const auto bottom = project(10, 14);
-    rect(target, bottom - V{0, 12}, {bottomRight.x - topLeft.x, 12}, C(107, 163, 185));
-    for (int col = 0; col < 4; ++col)
+    const auto bottom=project(obstacle.minimum.x,obstacle.maximum.y);
+    rect(target,bottom-V{0,12},{bottomRight.x-topLeft.x,12},C(107,163,185));
+    for (float x=obstacle.minimum.x;x<obstacle.maximum.x;x+=1)
     {
-        rect(target, bottom + V{static_cast<float>(col * 25), -11}, {1, 11}, C(162, 207, 215));
-        rect(target, bottom + V{static_cast<float>(col * 25) + 2, -10}, {19, 2}, C(144, 195, 209));
+        const auto p=project(x,obstacle.maximum.y,11);
+        const auto end=project(std::min(x+1,obstacle.maximum.x),obstacle.maximum.y,11);
+        rect(target,p,{1,11},C(162,207,215));
+        rect(target,p+V{2,1},{std::max(0.0F,end.x-p.x-4),2},C(144,195,209));
     }
 }
+
 } // namespace
 
 namespace snowstorm
@@ -240,9 +253,12 @@ ResourceManager::ResourceManager(const std::filesystem::path& root)
 SceneRenderer::SceneRenderer(const ResourceManager& resources) : resources_(resources)
 {
 }
-void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_t index, Tick tick) const
+void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_t index, Tick tick, const PlayerFeedback& feedback) const
 {
-    const auto ground = project(p.position.x, p.position.y);
+    const auto base=project(p.position.x,p.position.y);
+    const V facing{p.facing.x*camera::xPixelsPerUnit,p.facing.y*camera::yPixelsPerUnit};
+    const float length=std::hypot(facing.x,facing.y);
+    const auto ground=base-(length>0 ? facing/length*(3*feedback.recoil) : V{});
     if (p.health == 0)
     {
         rect(target, ground - V{7, 2}, {14, 3}, white);
@@ -279,6 +295,8 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
         sprite.setScale({1.0F,0.5F});
         sprite.setPosition(ground-V{8,11});
     }
+    const auto tint=static_cast<std::uint8_t>(std::clamp(255-150*feedback.flash,0.0F,255.0F));
+    sprite.setColor(C(255,tint,tint));
     target.draw(sprite);
     if (tick < p.stunnedUntil)
     {
@@ -294,11 +312,18 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
              {18*static_cast<float>(p.stunnedUntil-tick)/World::bulbStunDuration,2}, orange);
     }
     text(target, index == 0 ? "P1" : "P2", ground - V{5, 32}, index == 0 ? blue : orange);
+    if (feedback.scorePop>0)
+    {
+        auto color=index == 0 ? blue : orange;
+        color.a=static_cast<std::uint8_t>(255*std::clamp(feedback.scorePop,0.0F,1.0F));
+        text(target,"+1",base-V{6,40+(1-feedback.scorePop)*15},color,2);
+    }
     const auto aim = project(p.position.x + p.facing.x * 0.8F, p.position.y + p.facing.y * 0.8F);
     rect(target, aim - V{1, 1}, {3, 2}, index == 0 ? blue : orange);
 }
 void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
-                         const std::array<std::string, 2>& controllers) const
+                         const std::array<std::string, 2>& controllers,
+                         const std::array<PlayerFeedback,2>& feedback) const
 {
     target.clear(C(24, 40, 57));
     for (int i = 0; i < 80; ++i)
@@ -342,7 +367,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         rect(target, {b.x-1,a.y}, {1,b.y-a.y}, color);
     }
     struct Item { float y; int kind; std::size_t index; V position; };
-    std::vector<Item> items{{project(12, 14).y, 0, 0, {}}};
+    std::vector<Item> items;
+    for (std::size_t i=0;i<world.arena().obstacles.size();++i)
+        items.push_back({project(0,world.arena().obstacles[i].maximum.y).y,0,i,{}});
     constexpr std::array<V, 10> trees{{{-0.55F,3}, {-0.55F,9}, {-0.55F,19},
         {4,-0.7F}, {10,-0.7F}, {19,-0.7F}, {24.55F,5}, {24.55F,19},
         {5,24.7F}, {20,24.7F}}};
@@ -360,7 +387,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     std::stable_sort(items.begin(), items.end(), [](const auto& x, const auto& y) { return x.y < y.y; });
     for (const auto& item : items)
     {
-        if (item.kind == 0) fort(target);
+        if (item.kind == 0) fort(target,world.arena().obstacles[item.index]);
         else if (item.kind == 1)
         {
             sf::Sprite sprite(resources_.pine);
@@ -369,12 +396,12 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         }
         else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick());
         else if (item.kind == 4) arenaProp(target, world.obstacles()[item.index], world.tick());
-        else player(target, world.players()[item.index], item.index, world.tick());
+        else player(target, world.players()[item.index], item.index, world.tick(),feedback[item.index]);
     }
     // Keep the brief face-covering reaction readable when a tall tree occludes it.
     for (std::size_t i=0; i<world.players().size(); ++i)
         if (world.players()[i].health > 0 && world.tick() < world.players()[i].stunnedUntil)
-            player(target, world.players()[i], i, world.tick());
+            player(target, world.players()[i], i, world.tick(),feedback[i]);
     for (const auto& ball : world.snowballs())
     {
         const auto p = project(ball.position.x, ball.position.y, 8);
@@ -398,7 +425,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     crate(target, project(12, 24.7F));
     panel(target, {8, 5}, {624, 23});
     text(target, "SNOWSTORM", {16, 10}, white, 2);
-    text(target, controllers[0].empty() && controllers[1].empty() ? "FROSTY CLEARING" : "LS MOVE RS AIM",
+    auto mapName=world.arena().name;
+    for (auto& c:mapName) if (c>='a'&&c<='z') c=static_cast<char>(c-'a'+'A');
+    text(target, controllers[0].empty() && controllers[1].empty() ? mapName.substr(0,25) : "LS MOVE RS AIM",
          {250, 14}, C(148, 190, 199));
     const auto seconds = (world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
     const auto timer = std::to_string(seconds/60) + "-" + (seconds%60 < 10 ? "0" : "") + std::to_string(seconds%60);
@@ -449,8 +478,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         text(target, state+" / "+std::to_string(count)+" WALLS", {i == 0 ? 16.0F : 496.0F,348},
              i == 0 ? blue : orange);
     }
-    text(target, "FIRST TO 10 / 5 MIN", {266, 330}, white);
-    text(target, "ESC PAUSE / R REMATCH", {260, 341}, C(148, 190, 199));
+    text(target, "FIRST TO "+std::to_string(world.rules().scoreLimit), {266, 330}, white);
+    text(target, "F2 SETUP / R REMATCH", {260, 341}, C(148, 190, 199));
     if (world.result() != MatchResult::Playing)
     {
         rect(target, {0,0}, {640,360}, C(13, 29, 44, 180));
@@ -519,7 +548,7 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
             rect(target, center-V{37,0}, {75,1}, C(67,93,113));
             rect(target, center-V{0,33}, {1,67}, C(67,93,113));
             // The deadzone ring and both dots use the same raw coordinate space.
-            const float radius = (stick == 0 ? 0.18F : 0.22F)*32;
+            const float radius = (stick == 0 ? t.movementDeadzone : t.aimDeadzone)*32;
             for (int segment=0;segment<24;++segment)
             {
                 const float angle = static_cast<float>(segment)*6.2831853F/24;
@@ -551,5 +580,31 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
     text(target, "COLORED DOT RAW / WHITE DOT DEADZONE OUTPUT", {18,315}, white);
     text(target, "COUNTS ARE SINGLE PRESSES / C CLEARS COUNTS", {18,328}, C(148,190,199));
     text(target, "TAB SWAP PADS / F3 OR ESC BACK TO PAUSED MATCH", {18,341}, blue);
+}
+void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& settings,
+                                 int selected, std::string_view status) const
+{
+    target.clear(C(24,40,57));
+    panel(target,{28,18},{584,321});
+    text(target,"MATCH SETUP",{54,34},white,2);
+    const std::array<std::string,7> rows{
+        "ARENA  "+std::filesystem::path(settings.map).filename().string(),
+        "SCORE LIMIT  "+std::to_string(settings.scoreLimit),
+        "MATCH SECONDS  "+std::to_string(settings.durationSeconds),
+        "MOVE DEADZONE  "+std::to_string(static_cast<int>(std::round(settings.movementDeadzone*100)))+" PCT",
+        "AIM DEADZONE  "+std::to_string(static_cast<int>(std::round(settings.aimDeadzone*100)))+" PCT",
+        std::string("ANIMATIONS  ")+(settings.animations ? "ON" : "OFF"),
+        "WINDOW SCALE  "+std::to_string(settings.pixelScale)};
+    for (int i=0;i<7;++i)
+    {
+        const float y=78+static_cast<float>(i)*25;
+        if (i==selected) rect(target,{47,y-5},{544,19},C(52,82,104));
+        auto value=rows[static_cast<std::size_t>(i)];
+        for (auto& c:value) if (c>='a'&&c<='z') c=static_cast<char>(c-'a'+'A');
+        text(target,value.substr(0,82),{56,y},i==selected ? blue : white);
+    }
+    text(target,"UP DOWN SELECT / LEFT RIGHT CHANGE",{54,267},white);
+    text(target,"ENTER SAVE AND START / ESC CANCEL",{54,282},blue);
+    text(target,status.substr(0,86),{54,310},orange);
 }
 } // namespace snowstorm

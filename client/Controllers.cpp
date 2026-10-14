@@ -1,6 +1,7 @@
 #include "Controllers.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 
@@ -98,8 +99,10 @@ ControllerFrame Controllers::poll()
                                  axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY))};
         telemetry.rawAim = {axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_RIGHTX)),
                             axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_RIGHTY))};
-        const auto move = radialDeadzone(telemetry.rawMovement, 0.18F);
-        const auto aim = radialDeadzone(telemetry.rawAim, 0.22F);
+        const auto move = radialDeadzone(telemetry.rawMovement, movementDeadzone_);
+        const auto aim = radialDeadzone(telemetry.rawAim, aimDeadzone_);
+        telemetry.movementDeadzone=movementDeadzone_;
+        telemetry.aimDeadzone=aimDeadzone_;
         telemetry.filteredMovement = move;
         telemetry.filteredAim = aim;
         telemetry.leftTrigger = std::max(0.0F, axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)));
@@ -189,5 +192,13 @@ void Controllers::resetPressCounts()
 {
     for (auto& slot : slots_)
         slot.throwPresses = slot.buildPresses = slot.slidePresses = slot.pausePresses = 0;
+}
+void Controllers::setDeadzones(float movement, float aim)
+{
+    if (!std::isfinite(movement) || !std::isfinite(aim) || movement<0 || movement>0.5F || aim<0 || aim>0.5F)
+        throw std::invalid_argument("Controller deadzones must be between 0 and 0.5");
+    movementDeadzone_=movement;
+    aimDeadzone_=aim;
+    blockUntilNeutral();
 }
 } // namespace snowstorm

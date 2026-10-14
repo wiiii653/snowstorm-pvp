@@ -9,6 +9,8 @@ with extensions disabled. Prefer out-of-source builds.
 | --- | --- |
 | snowstorm_core | Shared primitives |
 | snowstorm_simulation | Headless movement, arena, snowball combat, respawning, and match rules |
+| snowstorm_data | JSON maps/settings and LDtk import, outside simulation |
+| snowstorm_feedback | Headless tick-based presentation easing |
 | snowstorm_protocol | Interface boundary for future encoding/decoding |
 | snowstorm_transport | Interface boundary linking SFML Network/System when executables are enabled |
 | snowstorm_client | Client executable and presentation |
@@ -56,12 +58,16 @@ rather than silently selecting another major version or downloading a replacemen
 Catch2 is pinned to 3.7.1. Prefer its installed CMake config package. An explicit
 fetch option downloads the hash-verified release archive; a local source override
 via `FETCHCONTENT_SOURCE_DIR_CATCH2` permits offline builds. See the README.
-Select and pin a JSON dependency only when map parsing is introduced.
+nlohmann/json 3.12.0 and Tweeny 4.0.0 are vendored MIT headers.
+See [provenance](../third_party/README.md) for immutable pins and checksums.
+JSON stays private to snowstorm_data; gameplay never parses files.
+Feedback observes world state and never changes simulation.
 
 Apply warnings per compiler: GCC/Clang `-Wall -Wextra -Wpedantic`, MSVC `/W4`.
 Support Debug and Release builds. Document runtime data paths and asset copying;
 launching from a different working directory must not silently lose assets.
-The client asset target copies `assets/` beside the executable on each build.
+The client asset target copies `assets/`, `data/`, and third-party licenses beside
+the executable on each build.
 Resources resolve relative to the executable with a `--assets DIR` override.
 See the [README](../README.md) for supported commands.
 

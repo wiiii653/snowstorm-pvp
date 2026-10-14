@@ -1,9 +1,12 @@
 #pragma once
 
 #include "snowstorm/simulation/World.hpp"
+#include "CombatFeedback.hpp"
+#include "snowstorm/data/Files.hpp"
 #include <SFML/Graphics.hpp>
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 namespace snowstorm
 {
@@ -24,15 +27,18 @@ public:
     static constexpr unsigned pixelHeight = 360;
     explicit SceneRenderer(const ResourceManager& resources);
     void draw(sf::RenderTarget& target, const World& world, bool paused,
-              const std::array<std::string, 2>& controllers = {}) const;
+              const std::array<std::string, 2>& controllers = {},
+              const std::array<PlayerFeedback,2>& feedback = {}) const;
 
+    void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
+                      std::string_view status) const;
     void drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
                             const std::array<std::string, 2>& labels,
                             const std::array<std::string, 2>& names) const;
 
 private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,
-                Tick tick) const;
+                Tick tick, const PlayerFeedback& feedback) const;
     const ResourceManager& resources_;
 };
 } // namespace snowstorm

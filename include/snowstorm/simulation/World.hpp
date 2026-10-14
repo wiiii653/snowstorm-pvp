@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/core/Movement.hpp"
+#include "snowstorm/simulation/Arena.hpp"
 #include "snowstorm/core/Tick.hpp"
 #include <array>
 #include <cstddef>
@@ -9,7 +10,6 @@
 namespace snowstorm
 {
 enum class BuildStatus { Ready, Cooldown, Limit, Blocked, Dead, Stunned, Finished };
-enum class ObstacleKind { Tree, BulbedTree, Snowman };
 struct ArenaObstacle
 {
     std::uint64_t id;
@@ -77,8 +77,6 @@ public:
     static constexpr float arenaSize = 24.0F;
     static constexpr float playerRadius = 0.35F;
     static constexpr float playerSpeed = 4.0F;
-    static constexpr float obstacleMin = 10.0F;
-    static constexpr float obstacleMax = 14.0F;
     static constexpr float snowballRadius = 0.10F;
     static constexpr float snowballSpeed = 12.0F;
     static constexpr Tick throwCooldown = 15;
@@ -88,7 +86,7 @@ public:
     static constexpr Tick buildCooldown = 150;
     static constexpr Tick wallLifetime = 300;
     static constexpr std::size_t maxWallsPerPlayer = 2;
-    static constexpr float propRadius = 0.65F;
+    static constexpr float propRadius = holidayPropRadius;
     static constexpr Tick bulbStunDuration = 24;
     static constexpr Tick snowmanWindup = 15;
     static constexpr Tick snowmanCooldown = 90;
@@ -98,7 +96,7 @@ public:
     // Environment projectiles damage players but award no elimination points.
     static constexpr std::size_t environmentOwner = 2;
 
-    explicit World(MatchRules rules = {});
+    explicit World(MatchRules rules = {}, Arena arena = defaultArena());
     // Each true throw/build/slide flag is a single press, consumed on this tick only.
     void step(const std::array<Vector2, 2>& movement,
               const std::array<bool, 2>& throws = {},
@@ -109,9 +107,11 @@ public:
     [[nodiscard]] const std::array<Player, 2>& players() const noexcept;
     [[nodiscard]] const std::vector<Snowball>& snowballs() const noexcept;
     [[nodiscard]] const std::vector<SnowWall>& walls() const noexcept;
-    [[nodiscard]] const std::array<ArenaObstacle, 6>& obstacles() const noexcept;
+    [[nodiscard]] const std::vector<ArenaObstacle>& obstacles() const noexcept;
     [[nodiscard]] BuildPlacement buildPlacement(std::size_t player) const;
     [[nodiscard]] const std::vector<Impact>& impacts() const noexcept;
+    [[nodiscard]] const Arena& arena() const noexcept;
+    [[nodiscard]] const MatchRules& rules() const noexcept;
     [[nodiscard]] Tick tick() const noexcept;
     [[nodiscard]] Tick remainingTicks() const noexcept;
     [[nodiscard]] MatchResult result() const noexcept;
@@ -122,15 +122,12 @@ private:
     void advanceSnowballs();
     void touchObstacle(std::size_t obstacle, std::size_t player, bool bumped);
     void advanceObstacles();
+    Arena arena_;
     std::array<Player, 2> players_;
     std::vector<Snowball> snowballs_;
     std::vector<SnowWall> walls_;
     std::vector<Impact> impacts_;
-    std::array<ArenaObstacle, 6> obstacles_{{
-        {3, {6,8}, ObstacleKind::Snowman}, {4, {18,16}, ObstacleKind::Snowman},
-        {5, {17,8}, ObstacleKind::Tree}, {6, {7,16}, ObstacleKind::Tree},
-        {7, {12,6}, ObstacleKind::BulbedTree}, {8, {12,18}, ObstacleKind::BulbedTree}
-    }};
+    std::vector<ArenaObstacle> obstacles_;
     MatchRules rules_;
     MatchResult result_{MatchResult::Playing};
     Tick tick_{0};

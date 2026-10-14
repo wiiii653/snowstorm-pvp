@@ -1,0 +1,134 @@
+# Maps and match settings
+
+## Playing and saving
+
+F2 opens match setup and pauses the current match. Use Up/Down to select a row,
+Left/Right to change it, Enter to save and start a fresh match, or Escape/F2 to
+cancel to the paused match. Escape then resumes. Setup navigation currently uses
+the keyboard. Applying clears scores, entities, effects, timers, and held inputs.
+A bad map or failed settings save leaves the existing match intact.
+
+Options are arena, score limit (1..50), duration (30..1800 seconds in 30-second
+steps), movement/aim radial deadzones (0..50%), combat animations, and window
+pixel scale (1..4). The default remains 10 points / 300 seconds / 18% movement /
+22% aim / animations on / 2x window size. The default arena is Frosty Crossroads;
+Frosty Clearing retains the original single central block. Both bundled native
+JSON maps also contain six holiday props, placed clear of cover and spawns.
+
+Settings load from `$XDG_CONFIG_HOME/snowstorm-pvp/settings.json`, or
+`$HOME/.config/snowstorm-pvp/settings.json`. Without either environment variable,
+the fallback is `settings.json` beside the executable. Startup uses defaults if
+no settings file exists; it never creates one implicitly. F2 Enter saves using a
+temporary sibling file and rename. Existing malformed settings fail startup with
+a diagnostic; fix the file or select another path using `--settings FILE`.
+
+```sh
+./build-debug/snowstorm_client --settings /tmp/snowstorm-settings.json --save-settings
+./build-debug/snowstorm_client --settings /tmp/snowstorm-settings.json
+```
+
+The first command writes defaults (or rewrites that file's existing valid settings)
+and exits without creating a graphics context. The version-1 settings fields are
+`version`, `map`, `level`, `score_limit`, `duration_seconds`, `movement_deadzone`,
+`aim_deadzone`, `animations`, and `pixel_scale`. Only `version: 1` is required;
+omitted fields use defaults. `level` is an optional LDtk level identifier.
+
+CMake stages `data/` beside the client executable. `--data DIR` overrides it;
+relative settings map names resolve under `DIR/maps/`. Absolute map paths work.
+`--map FILE` overrides the current arena and `--level ID` chooses an LDtk level;
+these persist only when settings are saved. F2 cycles `.json`/`.ldtk` files in the
+maps directory and the current custom map. Changing maps clears the level choice;
+multi-level custom projects should select their level through the CLI/settings.
+
+## Native JSON maps
+
+See `data/maps/frosty-crossroads.json` and `frosty-clearing.json`. Version 1:
+
+```json
+{
+  "version": 1,
+  "id": "example",
+  "name": "EXAMPLE",
+  "size": [24, 24],
+  "obstacles": [{"id": 1, "x": 10, "y": 10, "width": 4, "height": 4}],
+  "spawns": [{"id": 0, "x": 4, "y": 4}, {"id": 1, "x": 20, "y": 20}]
+}
+```
+
+Coordinates are world units, not pixels. V1 intentionally fixes the arena at
+24x24 for the existing camera/grid. IDs must be unique within each category and
+fit a nonnegative signed 32-bit integer. The arena ID uses 1..64 lowercase letters,
+digits, hyphens or underscores; names use 1..40 printable ASCII characters.
+At most 576 finite, positive, nonoverlapping cover rectangles fit inside the arena.
+There must be 2..16 spawns, with nonoverlapping 0.35-radius footprints clear of
+cover and arena edges. Validation sorts entries by stable ID. The two lowest
+spawn IDs start P1/P2; respawns choose the farthest valid point from the living
+opponent, breaking ties by ID. All spawn footprints prohibit building.
+
+```sh
+./build-debug/snowstorm_client --validate-map data/maps/frosty-crossroads.json
+./build-debug/snowstorm_client --map data/maps/frosty-clearing.json
+```
+
+Validation runs without a display or controller initialization. Files larger
+than 2 MiB, unsupported versions and invalid geometry fail with an error.
+
+### Holiday props
+
+Native JSON maps may include an optional `props` array. Omitted or empty arrays
+produce no holiday obstacles. For example:
+
+```json
+"props": [{"id": 3, "x": 6, "y": 8, "kind": "snowman"}]
+```
+
+Supported kinds are `tree`, `bulbed-tree`, and `snowman`. Each circular footprint
+has radius 0.65 units. At most 64 props are accepted, with unique IDs from 3 to
+2147483647, sorted by ID. Validation rejects nonfinite positions, footprints
+outside the arena, overlaps with static cover/other props, and spawn overlap.
+Runtime bulb/reaction state belongs to the match and resets on rematch/setup;
+export saves only prop definitions. Dynamic snowball/wall IDs start above the
+largest prop ID. The bundled crossroads uses adjusted positions to preserve its
+extra cover blocks. The current LDtk import contract does not import holiday
+props; export an arena to native JSON and add its optional `props` array to use them.
+
+## Editing with LDtk
+
+Open `data/maps/frosty-crossroads.ldtk` in [LDtk](https://ldtk.io/). It is an embedded
+1.5.3-format project with no external tilesets or artwork. Paint value 1 in the
+`Collision` IntGrid layer for cover; value 0 is walkable. Place `PlayerSpawn`
+entities in `Spawns`, assigning a unique integer `SpawnId`. The first two IDs are
+initial players. The sample's spawn centers are 4.5/19.5 rather than the native
+JSON map's 4/20, keeping both layouts symmetric on their respective grids.
+
+Supported import contract:
+
+- One world, embedded levels, no layer offsets.
+- Exactly one `Collision` IntGrid and one `Spawns` Entities layer, each 24x24
+  cells, with consistent level dimensions. Grid size may be 1..256 pixels.
+- Collision values 0/1; other values fail. Adjacent identical horizontal cover
+  runs merge vertically into rectangles. Imported IDs follow stable scan order.
+- Spawn `__grid` coordinates become world cell centers (+0.5); `SpawnId` supplies
+  the stable ID. Extra layers/entity types are ignored.
+- Multiple levels require `--level IDENTIFIER`; external levels and multi-world
+  projects are rejected. Revalidate after saving in newer editor versions.
+
+```sh
+./build-debug/snowstorm_client --validate-map data/maps/frosty-crossroads.ldtk
+./build-debug/snowstorm_client --map data/maps/frosty-crossroads.ldtk
+./build-debug/snowstorm_client --map data/maps/frosty-crossroads.ldtk --export-map /tmp/arena.json
+```
+
+Export writes the normalized native format and exits without graphics. The sample
+passes LDtk's official JSON schema and importer tests; opening/editing it in the
+LDtk editor still requires a manual check. The game never writes back to `.ldtk`.
+
+## Presentation feedback
+
+Tweeny eases shot recoil over 6 ticks, damage tint over 8 ticks, and a floating
+score popup over 15 ticks. Effects observe accepted simulation changes after each
+fixed step, read no wall clock, freeze during pause, and reset on rematch/setup.
+They never modify collision, aim, damage, movement, or match timing. The animations
+setting disables these three effects; existing ambient poses/impact pixels remain.
+
+See [third-party provenance](../third_party/README.md) for pinned MIT sources.

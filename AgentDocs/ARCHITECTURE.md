@@ -70,3 +70,20 @@ flow through the client loop into the headless simulation; no device types or
 SDL headers enter gameplay. `client/InputProjection.hpp` converts stick directions
 into world directions using the same scales as rendering. A separate virtual-pad
 test executable links SDL without SFML/display dependencies.
+
+## Map/settings and feedback boundaries
+
+`snowstorm_data` depends on simulation and privately on vendored nlohmann/json.
+It reads/validates files at startup or setup transitions, returning an owned Arena
+and Settings. World owns a validated arena and uses its stable-ID cover/spawns;
+no file I/O or JSON types enter simulation. Version 1 fixes geometry at 24x24.
+
+`snowstorm_feedback` depends on simulation and vendored Tweeny, with no SFML/SDL.
+The client calls its observer after every fixed tick. It compares accepted player
+state changes to trigger presentation-only tweens; repeated renders of the same
+tick cannot advance them. SceneRenderer reads the resulting values. Reset feedback
+alongside World on rematch/setup; disabling effects changes presentation only.
+
+F2 uses a draft Settings value while gameplay remains paused. Applying first loads
+and validates the candidate arena/world, then writes settings, then replaces the
+active match. Failed map loading or file writing keeps the current match intact.

@@ -6,7 +6,7 @@ A readable isometric snowball arena where positioning, aiming, and temporary cov
 create short competitive matches. Simulation uses a flat 2D world; orthographic
 projection affects presentation only.
 
-The first playable release has one map, one free-for-all mode, two local players
+The playable prototype offers selectable maps, one free-for-all mode, two local players
 on one computer and one shared screen, one snowball weapon, and one buildable snow
 wall. Play is simultaneous, not turn-based. Use placeholder art initially.
 Players can share the keyboard or use PS4, PS5, or Xbox controllers. Keyboard aim
@@ -20,11 +20,13 @@ is deferred; no server or internet connection is required.
 The game currently starts directly in a local match. F/K throws, health, respawns,
 protection, elimination points, a five-minute timer, score/time results, and R rematch
 are implemented, together with G/L buildable snow walls and placement feedback.
-Menus remain planned. The built-in
-central ice block is indestructible static cover. Six solid holiday props now
-occupy the side lanes: two snowmen, two plain trees, and two bulbed trees. Players currently pass through
-one another. Initial spawns are (4,4) and (20,20); respawns choose among those and
-(20,4)/(4,20), farthest from the living opponent, using list order to break ties.
+F2 match setup is implemented; the main menu remains planned. The default
+Frosty Crossroads has seven static cover blocks; Frosty Clearing retains the central
+block. JSON/LDtk maps define static cover and spawns; see [maps and settings](MAPS_AND_SETTINGS.md). Players currently pass through
+one another. Native bundled maps start at (4,4) and (20,20); respawns also use
+(20,4)/(4,20), farthest from the living opponent, breaking ties by stable spawn ID.
+Both bundled native JSON layouts also contain six solid holiday props:
+two snowmen, two plain trees, and two bulbed trees.
 
 ## MVP rules
 
@@ -92,10 +94,13 @@ Duration, speed, and cooldown need two-person balance testing.
 
 ## Holiday obstacles
 
-The built-in map contains snowmen at (6,8)/(18,16), plain trees at (17,8)/(7,16),
+Frosty Clearing contains snowmen at (6,8)/(18,16), plain trees at (17,8)/(7,16),
 and bulbed trees at (12,6)/(12,18). Each has a circular ground footprint of radius
 0.65 units, blocks movement and snowballs, and rejects overlapping wall placement.
 The layout preserves all four spawn footprints and the central diagonal route.
+Frosty Crossroads moves snowmen to (6,9)/(18,15) and plain trees to (18,8)/(6,16)
+to avoid its extra cover. Holiday props are optional native map data; custom maps
+and the current LDtk importer can define no props.
 
 Bumping an intact bulbed tree shatters its bulbs and freezes that player's movement,
 aim, throwing, and building for 24 ticks (0.8 seconds), with a face-covering pose
@@ -119,7 +124,8 @@ two-person playtesting.
 ## Match flow
 
 Planned full flow: main menu -> local player setup -> match -> results -> rematch
-or main menu. Current flow: launch directly into match -> results -> R rematch.
+or main menu. Current flow: launch directly into match -> optional F2 setup -> results -> R rematch.
+Applying setup starts a fresh match and persists validated settings.
 Both local slots must be assigned before starting. No mid-match joins are required.
 A rematch resets entities, scores, timers, and inputs. Escape or focus loss pauses
 the entire local simulation and clears held inputs/actions. Resume requires an

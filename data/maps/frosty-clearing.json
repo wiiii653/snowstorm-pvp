@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "id": "frosty-clearing",
+  "name": "FROSTY CLEARING",
+  "size": [
+    24,
+    24
+  ],
+  "obstacles": [
+    {
+      "id": 1,
+      "x": 10,
+      "y": 10,
+      "width": 4,
+      "height": 4
+    }
+  ],
+  "spawns": [
+    {
+      "id": 0,
+      "x": 4,
+      "y": 4
+    },
+    {
+      "id": 1,
+      "x": 20,
+      "y": 20
+    },
+    {
+      "id": 2,
+      "x": 20,
+      "y": 4
+    },
+    {
+      "id": 3,
+      "x": 4,
+      "y": 20
+    }
+  ],
+  "props": [
+    {
+      "id": 3,
+      "x": 6,
+      "y": 8,
+      "kind": "snowman"
+    },
+    {
+      "id": 4,
+      "x": 18,
+      "y": 16,
+      "kind": "snowman"
+    },
+    {
+      "id": 5,
+      "x": 17,
+      "y": 8,
+      "kind": "tree"
+    },
+    {
+      "id": 6,
+      "x": 7,
+      "y": 16,
+      "kind": "tree"
+    },
+    {
+      "id": 7,
+      "x": 12,
+      "y": 6,
+      "kind": "bulbed-tree"
+    },
+    {
+      "id": 8,
+      "x": 12,
+      "y": 18,
+      "kind": "bulbed-tree"
+    }
+  ]
+}

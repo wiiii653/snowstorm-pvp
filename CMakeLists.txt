@@ -13,13 +13,28 @@ option(SNOWSTORM_ENABLE_SANITIZERS "Enable address and undefined behavior saniti
 option(SNOWSTORM_FETCH_CATCH2 "Download pinned Catch2 if not installed" OFF)
 include(cmake/ProjectOptions.cmake)
 
+# Pinned MIT headers are vendored; normal configuration never downloads them.
+add_library(snowstorm_json INTERFACE)
+target_include_directories(snowstorm_json SYSTEM INTERFACE third_party)
+add_library(snowstorm_tweeny INTERFACE)
+target_include_directories(snowstorm_tweeny SYSTEM INTERFACE third_party/tweeny/include)
+
 add_library(snowstorm_core STATIC src/core/Movement.cpp)
 target_include_directories(snowstorm_core PUBLIC include)
 snowstorm_configure_target(snowstorm_core)
 
-add_library(snowstorm_simulation STATIC src/simulation/World.cpp)
+add_library(snowstorm_simulation STATIC src/simulation/World.cpp src/simulation/Arena.cpp)
 target_link_libraries(snowstorm_simulation PUBLIC snowstorm_core)
 snowstorm_configure_target(snowstorm_simulation)
+
+add_library(snowstorm_data STATIC src/data/Files.cpp)
+target_link_libraries(snowstorm_data PUBLIC snowstorm_simulation PRIVATE snowstorm_json)
+snowstorm_configure_target(snowstorm_data)
+add_library(snowstorm_feedback STATIC client/CombatFeedback.cpp)
+target_include_directories(snowstorm_feedback PUBLIC client)
+target_link_libraries(snowstorm_feedback PUBLIC snowstorm_simulation snowstorm_tweeny)
+snowstorm_configure_target(snowstorm_feedback)
+
 
 # Future networking boundary; no networking implementation yet.
 add_library(snowstorm_protocol INTERFACE)
@@ -50,12 +65,24 @@ if(SNOWSTORM_BUILD_CLIENT)
     target_compile_definitions(snowstorm_controllers PUBLIC SDL_MAIN_HANDLED)
     snowstorm_configure_target(snowstorm_controllers)
     add_executable(snowstorm_client client/main.cpp client/SceneRenderer.cpp)
-    target_link_libraries(snowstorm_client PRIVATE snowstorm_simulation snowstorm_controllers
+    target_link_libraries(snowstorm_client PRIVATE snowstorm_data snowstorm_controllers snowstorm_feedback
         SFML::Graphics SFML::Window SFML::Audio)
     snowstorm_configure_target(snowstorm_client)
     add_custom_target(snowstorm_assets
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_CURRENT_SOURCE_DIR}/assets" "$<TARGET_FILE_DIR:snowstorm_client>/assets"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/data" "$<TARGET_FILE_DIR:snowstorm_client>/data"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:snowstorm_client>/licenses"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/third_party/nlohmann/LICENSE.MIT"
+            "$<TARGET_FILE_DIR:snowstorm_client>/licenses/nlohmann-json.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tweeny/LICENSE"
+            "$<TARGET_FILE_DIR:snowstorm_client>/licenses/tweeny.txt"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/third_party/LDtk-LICENSE.txt"
+            "$<TARGET_FILE_DIR:snowstorm_client>/licenses/ldtk.txt"
         COMMENT "Copying client assets" VERBATIM)
     add_dependencies(snowstorm_client snowstorm_assets)
 endif()
@@ -67,8 +94,9 @@ endif()
 
 if(BUILD_TESTING)
     include(cmake/Testing.cmake)
-    add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp)
-    target_link_libraries(snowstorm_tests PRIVATE snowstorm_simulation Catch2::Catch2WithMain)
+    add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/DataTests.cpp tests/FeedbackTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp)
+    target_link_libraries(snowstorm_tests PRIVATE snowstorm_data snowstorm_feedback snowstorm_json Catch2::Catch2WithMain)
+    target_compile_definitions(snowstorm_tests PRIVATE SNOWSTORM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
     snowstorm_configure_target(snowstorm_tests)
     include(Catch)
     catch_discover_tests(snowstorm_tests)

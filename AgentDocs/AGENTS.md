@@ -17,6 +17,7 @@ This directory contains the design and implementation contract for Snowstorm PvP
 - [CMake standards](CMAKE_STANDARDS.md)
 - [Entity and component guide](ENTITY_COMPONENT_GUIDE.md)
 - [Asset pipeline](ASSET_PIPELINE.md)
+- [Maps and settings](MAPS_AND_SETTINGS.md)
 - [UI and UX](UI_UX_GUIDELINES.md)
 - [Controller support](CONTROLLER_SUPPORT.md)
 - [Physical controller playtest](CONTROLLER_PLAYTEST.md)

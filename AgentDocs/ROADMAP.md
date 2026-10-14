@@ -16,9 +16,9 @@ ASan/UBSan build succeeds; the sandbox prevents LeakSanitizer runtime validation
 Implemented: built-in arena, two local players, fixed ticks, boundary/obstacle
 collision, facing, and deterministic movement replay tests. A shared-screen client
 renders this state with pause/focus handling and reset. Players are temporarily
-non-solid with respect to each other. Data-driven maps, validation, stable entity
-IDs for data-driven entities, configurable spawn selection, and seeded fixtures
-remain unfinished; current projectiles and walls already use stable IDs.
+non-solid with respect to each other. Validated JSON arenas, LDtk import, stable
+obstacle/spawn IDs, and map-defined respawn candidates are implemented. Current
+projectiles and walls also use stable IDs; randomness remains unused.
 The initial rendered scene was captured and visually inspected. It now includes
 retro pixel winter sprites, ice cover matching collision, pixel pines/lanterns/
 crates, bitmap controls, and a pause overlay. Rendering uses a 640x360 internal
@@ -27,8 +27,8 @@ outstanding.
 
 ### Remaining scope
 
-Implement map validation, fixed ticks, player movement, static collision, stable
-IDs, and seeded replay fixtures. Run simulation inside the local game process.
+Map validation, fixed ticks, movement, static collision, stable IDs and same-build
+replay fixtures are implemented. Manual local playtesting remains.
 Acceptance: headless tests cover collision, spawn selection, and repeatable state
 for identical inputs on the same build/platform.
 
@@ -55,6 +55,9 @@ and readiness hints. Active-slide and cooldown frames were rendered and visually
 inspected. Headless tests cover timing, immunity, shooting, collisions,
 stun cancellation, environment damage, and lifecycle gating. Controller tests
 cover Circle/B mappings, neutral gating, edges, and diagnostic counts.
+Map/slide/hazard integration was verified with 67 Debug checks, 57 Release
+server-only checks, map validation/export and temporary settings save checks.
+Both bundled native map frames were rendered and visually inspected after merging.
 Manual two-person combat/building/hazard/slide playtesting remains outstanding.
 
 ### Remaining scope
@@ -66,8 +69,11 @@ critical rules pass tests and render frame rate does not alter simulation result
 
 ## 3. Playable local MVP
 
-Finish player setup, HUD/results, pause/focus behavior, rematch, one arena, asset
-diagnostics, and run instructions. Tune defaults through local playtests.
+F2 match setup now selects arenas, score/time rules, deadzones, combat effects, and
+window scale with persistent JSON settings. JSON/LDtk maps and tick-based Tweeny
+feedback are implemented. HUD/results, pause/focus behavior, rematch, asset
+diagnostics, and run instructions exist. Main-menu/player customization and
+tuning through local playtests remain.
 Acceptance: two people complete a shared-screen match and rematch on one computer,
 without a server or network dependency. Full tests and manual smoke checks pass;
 keyboard rollover limitations are documented.

@@ -10,10 +10,12 @@ cmake/                  dependency and compiler configuration
 include/snowstorm/
   core/                 shared primitives and configuration
   simulation/           world state and gameplay API
+  data/                 validated map/settings API
   protocol/             messages and serialization API
   transport/            session/socket API
 src/
   core/
+  data/
   simulation/
   protocol/
   transport/
@@ -23,6 +25,7 @@ assets/                 client textures, audio, fonts, and license manifest
 data/maps/              shared map data; no rendering-only dependencies
 tests/                  unit and integration tests
   fixtures/             minimal maps and packet/replay fixtures
+third_party/            reviewed, pinned MIT JSON/Tweeny headers and licenses
 tools/                  optional validation and developer tools
 AgentDocs/              maintained design and engineering documentation
 README.md
@@ -35,4 +38,5 @@ Keep shared simulation out of both executable directories. Use `AgentDocs/` as
 the documentation location rather than introducing a competing `docs/` tree.
 
 Build output belongs in ignored `build/` directories. Do not commit generated
-binaries, downloaded dependencies, caches, or local machine paths.
+binaries, dependency archives, caches, or local machine paths. Reviewed vendored
+headers under third_party/ are intentional source dependencies.

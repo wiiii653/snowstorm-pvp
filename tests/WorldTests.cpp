@@ -26,8 +26,8 @@ TEST_CASE("Arena bounds and the central obstacle block movement", "[world]")
     }
     REQUIRE(world.players()[0].position.x >= snowstorm::World::playerRadius);
     const auto p = world.players()[1].position;
-    REQUIRE(p.x >= snowstorm::World::obstacleMax);
-    REQUIRE(p.y >= snowstorm::World::obstacleMax);
+    REQUIRE(p.x >= 14.0F);
+    REQUIRE(p.y >= 14.0F);
 }
 
 TEST_CASE("Stationary players retain facing and identical inputs replay exactly", "[world]")

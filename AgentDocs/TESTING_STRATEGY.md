@@ -91,3 +91,23 @@ cancellation, environmental damage, dead/results gating, and rematch reset.
 Virtual controller tests cover Circle/B on PS4/PS5/Xbox, neutral gating, edge
 consumption, diagnostic counters, count reset while held, and disconnect cleanup.
 Real-pad and two-person slide balance checks remain outstanding.
+
+## Maps, settings, and presentation feedback
+
+`DataTests.cpp` checks arena geometry/IDs/spawn validation, native/LDtk cover
+equivalence, level selection/export, unsupported LDtk data, malformed/oversized
+files, custom collision, settings defaults/ranges, replacement saves, and
+non-destructive invalid saves. `FeedbackTests.cpp` verifies accepted shot/damage/
+score effects, decay by simulation ticks, pause/reset behavior, and unchanged
+gameplay compared with a reference world. Controller tests exercise changed
+deadzones, neutral gating, telemetry, and invalid configuration rejection.
+The bundled LDtk project passes the official JSON schema. Render previews check
+the setup screen/new arena/effects; live F2 navigation, editor round-trip, and
+two-person/controller play remain manual checks.
+
+## Combined map, hazard, and slide checks
+
+Merge integration checks cover holiday prop validation, definitions from both
+bundled JSON maps, native export round trips, empty custom prop sets, entity ID
+allocation above custom prop IDs, and recoil/damage feedback while sliding.
+The current LDtk contract imports cover/spawns without holiday props.

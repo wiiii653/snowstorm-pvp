@@ -16,7 +16,9 @@ as IDs and validate lookup results. Participant IDs and entity IDs are distinct 
 Static obstacles and spawn points belong to map state. Pickups and bots are deferred.
 Keep rendering handles, sockets, textures, and audio out of entities.
 
-Current holiday props reserve IDs 3–8; subsequent projectiles and walls share a monotonically increasing ID allocator.
+Bundled holiday props reserve IDs 3–8; custom maps define their own sorted IDs.
+Subsequent projectiles and walls share a monotonically increasing ID allocator
+starting above the largest prop ID (and at least 9).
 Wall ownership refers to a local player slot, not a rendering object. Queries for
 placement status are read-only and used by both the renderer and command handler.
 

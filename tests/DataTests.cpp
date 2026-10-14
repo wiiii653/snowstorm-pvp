@@ -1,0 +1,209 @@
+#include "snowstorm/data/Files.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
+#include <nlohmann/json.hpp>
+#include <algorithm>
+#include <chrono>
+#include <fstream>
+#include <limits>
+
+namespace
+{
+using namespace snowstorm;
+using J=nlohmann::json;
+const std::filesystem::path maps=std::filesystem::path(SNOWSTORM_TEST_DATA_DIR)/"maps";
+J project()
+{
+    std::ifstream file(maps/"frosty-crossroads.ldtk");
+    return J::parse(file);
+}
+struct TemporaryDirectory
+{
+    std::filesystem::path path=std::filesystem::temp_directory_path()/
+        ("snowstorm-data-test-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    TemporaryDirectory() { std::filesystem::create_directories(path); }
+    ~TemporaryDirectory() { std::error_code ignored; std::filesystem::remove_all(path,ignored); }
+};
+}
+TEST_CASE("Arena validation rejects unsafe geometry and sorts stable IDs", "[maps]")
+{
+    auto arena=defaultArena();
+    SECTION("Stable spawn ordering")
+    {
+        std::reverse(arena.spawns.begin(),arena.spawns.end());
+        World world({},arena);
+        REQUIRE(world.players()[0].position.x==4);
+        REQUIRE(world.players()[1].position.x==20);
+        return;
+    }
+    SECTION("Overlapping cover") { arena.obstacles.push_back({2,{11,11},{15,15}}); }
+    SECTION("Duplicate IDs") { arena.spawns[1].id=0; }
+    SECTION("Spawn inside cover") { arena.spawns[0].position={12,12}; }
+    SECTION("Spawn footprint outside") { arena.spawns[0].position={0,4}; }
+    SECTION("Overlapping spawns") { arena.spawns[1].position={4.1F,4}; }
+    SECTION("Nonfinite bounds") { arena.obstacles[0].maximum.x=std::numeric_limits<float>::infinity(); }
+    SECTION("Wrong size") { arena.width=25; }
+    REQUIRE_THROWS(validateArena(arena));
+}
+TEST_CASE("Native and editable LDtk crossroads maps load the same cover", "[maps][ldtk]")
+{
+    const auto native=loadArena(maps/"frosty-crossroads.json");
+    const auto editable=loadArena(maps/"frosty-crossroads.ldtk");
+    REQUIRE(native.obstacles.size()==7);
+    REQUIRE(editable.obstacles.size()==native.obstacles.size());
+    for (const auto& a:native.obstacles)
+        REQUIRE(std::any_of(editable.obstacles.begin(),editable.obstacles.end(),[&](const auto& b) {
+            return a.minimum.x==b.minimum.x && a.minimum.y==b.minimum.y &&
+                a.maximum.x==b.maximum.x && a.maximum.y==b.maximum.y;
+        }));
+    REQUIRE(editable.spawns.size()==4);
+    REQUIRE(editable.spawns[0].position.x==4.5F); // LDtk markers occupy cell centers.
+    World world({},editable);
+    REQUIRE(world.players()[0].position.x==4.5F);
+}
+TEST_CASE("LDtk importer rejects unsupported or ambiguous maps", "[maps][ldtk]")
+{
+    auto root=project();
+    SECTION("External levels") { root["externalLevels"]=true; }
+    SECTION("Ambiguous level") { root["levels"].push_back(root["levels"][0]); }
+    SECTION("Missing layer") { root["levels"][0]["layerInstances"].erase(0); }
+    SECTION("Unknown collision value") { root["levels"][0]["layerInstances"][1]["intGridCsv"][0]=2; }
+    SECTION("Offset layer") { root["levels"][0]["layerInstances"][0]["__pxTotalOffsetX"]=16; }
+    SECTION("Bad spawn ID") { root["levels"][0]["layerInstances"][0]["entityInstances"][0]["fieldInstances"][0]["__value"]="zero"; }
+    REQUIRE_THROWS(parseArena(root.dump()));
+}
+TEST_CASE("LDtk level selection and native export round trip", "[maps][ldtk]")
+{
+    auto root=project();
+    auto second=root["levels"][0]; second["identifier"]="Other";
+    root["levels"].push_back(second);
+    auto arena=parseArena(root.dump(),"Other");
+    REQUIRE(arena.id=="other");
+    REQUIRE_THROWS(parseArena(root.dump(),"Missing"));
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"export.json";
+    saveArena(path,arena);
+    auto restored=loadArena(path);
+    REQUIRE(restored.id==arena.id);
+    REQUIRE(restored.spawns[1].position.y==arena.spawns[1].position.y);
+    REQUIRE(restored.obstacles.size()==arena.obstacles.size());
+}
+TEST_CASE("Settings defaults overrides and invalid values are explicit", "[settings]")
+{
+    const auto defaults=parseSettings(R"({"version":1})");
+    REQUIRE(defaults.matchRules().scoreLimit==10);
+    REQUIRE(defaults.matchRules().duration==9000);
+    const auto custom=parseSettings(R"({"version":1,"score_limit":3,"duration_seconds":60,"movement_deadzone":0.3,"animations":false})");
+    REQUIRE(custom.matchRules().scoreLimit==3);
+    REQUIRE(custom.matchRules().duration==1800);
+    REQUIRE_FALSE(custom.animations);
+    for (const auto* invalid:{R"({"version":2})",R"({"version":1,"score_limit":0})",
+        R"({"version":1,"aim_deadzone":0.7})",R"({"version":1,"pixel_scale":1.5})",
+        R"({"version":1,"duration_seconds":-30})",R"({"version":1,"animations":1})",
+        R"({"version":1,"map":""})",R"({"version":1,"score_limit":99999999999999999999})"})
+        REQUIRE_THROWS(parseSettings(invalid));
+}
+TEST_CASE("Settings replacement round trips and invalid saves preserve the file", "[settings]")
+{
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"config"/"settings.json";
+    Settings settings;
+    saveSettings(path,settings);
+    settings.scoreLimit=7; settings.movementDeadzone=.35F; settings.animations=false; settings.level="Other";
+    saveSettings(path,settings);
+    REQUIRE(loadSettings(path).scoreLimit==7);
+    REQUIRE(loadSettings(path).level=="Other");
+    REQUIRE(loadSettings(path).movementDeadzone==Catch::Approx(.35F));
+    REQUIRE_FALSE(loadSettings(path).animations);
+    settings.pixelScale=0;
+    REQUIRE_THROWS(saveSettings(path,settings));
+    REQUIRE(loadSettings(path).pixelScale==2);
+    REQUIRE(std::distance(std::filesystem::directory_iterator(path.parent_path()),std::filesystem::directory_iterator{})==1);
+}
+TEST_CASE("Malformed oversized and missing maps fail without entering simulation", "[maps]")
+{
+    REQUIRE_THROWS(parseArena("{"));
+    REQUIRE_THROWS(parseArena("[]"));
+    TemporaryDirectory temporary;
+    REQUIRE_THROWS(loadArena(temporary.path/"absent.json"));
+    const auto path=temporary.path/"huge.json";
+    { std::ofstream out(path); out << std::string(2*1024*1024+1,' '); }
+    REQUIRE_THROWS(loadArena(path));
+}
+TEST_CASE("Custom arena geometry controls movement and projectile collisions", "[maps][combat]")
+{
+    auto arena=defaultArena();
+    arena.obstacles={{8,{6,3},{7,5}}};
+    arena.spawns={{0,{4,4}},{1,{8,4}}};
+    World world({},arena);
+    for (int i=0;i<30;++i) world.step({{{1,0},{}}});
+    REQUIRE(world.players()[0].position.x<=6-World::playerRadius);
+    REQUIRE(world.players()[0].position.x>5.4F);
+    world.step({}, {true,false});
+    for (int i=0;i<20;++i) world.step({});
+    REQUIRE(world.snowballs().empty());
+    REQUIRE(world.players()[1].health==3);
+}
+
+TEST_CASE("Holiday props follow selected maps and survive native export", "[maps][obstacles]")
+{
+    TemporaryDirectory temporary;
+    for (const auto* name : {"frosty-clearing.json", "frosty-crossroads.json"})
+    {
+        auto arena=loadArena(maps/name);
+        REQUIRE(arena.props.size()==6);
+        World world({},arena);
+        REQUIRE(world.obstacles().size()==arena.props.size());
+        for (std::size_t i=0; i<arena.props.size(); ++i)
+        {
+            REQUIRE(world.obstacles()[i].id==arena.props[i].id);
+            REQUIRE(world.obstacles()[i].center.x==arena.props[i].center.x);
+            REQUIRE(world.obstacles()[i].center.y==arena.props[i].center.y);
+            REQUIRE(world.obstacles()[i].kind==arena.props[i].kind);
+        }
+        const auto path=temporary.path/name;
+        saveArena(path,arena);
+        const auto restored=loadArena(path);
+        REQUIRE(restored.props.size()==arena.props.size());
+        REQUIRE(restored.props[0].center.y==arena.props[0].center.y);
+        REQUIRE(restored.props.back().kind==arena.props.back().kind);
+    }
+    auto arena=defaultArena();
+    arena.props.clear();
+    World custom({},arena);
+    REQUIRE(custom.obstacles().empty());
+    saveArena(temporary.path/"empty.json",arena);
+    REQUIRE(loadArena(temporary.path/"empty.json").props.empty());
+}
+
+TEST_CASE("Holiday prop map validation rejects unsafe placements and malformed kinds", "[maps][obstacles]")
+{
+    auto arena=defaultArena();
+    SECTION("Spawn overlap") { arena.props[0].center={4,4}; }
+    SECTION("Cover overlap") { arena.props[0].center={12,12}; }
+    SECTION("Prop overlap") { arena.props[0].center=arena.props[1].center; }
+    SECTION("Outside footprint") { arena.props[0].center={0.5F,8}; }
+    SECTION("Duplicate ID") { arena.props[0].id=arena.props[1].id; }
+    SECTION("Reserved ID") { arena.props[0].id=1; }
+    SECTION("Nonfinite position") { arena.props[0].center.x=std::numeric_limits<float>::infinity(); }
+    SECTION("Invalid enum") { arena.props[0].kind=static_cast<ObstacleKind>(100); }
+    SECTION("Unknown JSON kind")
+    {
+        std::ifstream file(maps/"frosty-clearing.json");
+        auto root=J::parse(file);
+        root["props"][0]["kind"]="unknown";
+        REQUIRE_THROWS(parseArena(root.dump()));
+        return;
+    }
+    REQUIRE_THROWS(validateArena(arena));
+}
+
+TEST_CASE("Map prop IDs do not collide with new snowball IDs", "[maps][obstacles]")
+{
+    auto arena=defaultArena();
+    arena.props[0].id=1000;
+    World world({},arena);
+    world.step({}, {true,false});
+    REQUIRE(world.snowballs().size()==1);
+    REQUIRE(world.snowballs()[0].id>1000);
+}
