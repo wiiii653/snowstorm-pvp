@@ -72,6 +72,7 @@ The client opens the shared-screen combat prototype:
 | F / K | P1 / P2 throw one snowball per press |
 | G / L | P1 / P2 build a snow wall |
 | R | Start a fresh match, clearing scores, health, and projectiles |
+| F3 | Open/close the live controller check; match remains paused |
 
 Facing follows movement and is shown by a colored marker. Focus loss pauses the game;
 press Escape to resume, releasing movement keys before controlling players again.
@@ -118,6 +119,16 @@ The first two connected mapped pads become P1/P2. Tab swaps pad slots and pauses
 keyboard fallback remains available. Disconnecting pauses play. Return sticks to
 center and release buttons before resuming. Shots retain fixed speed/damage.
 
+For live stick/trigger/button testing, run:
+
+```sh
+./build-debug/snowstorm_client --controller-test
+```
+
+F3 opens this screen in-game. It shows raw/filtered stick positions, trigger
+pressure, normalized button IDs, and single-press counters for both players.
+C clears counters; Tab swaps pads. F3/Escape returns to the paused match.
+Follow the [physical playtest checklist](AgentDocs/CONTROLLER_PLAYTEST.md).
 Run `./build-debug/snowstorm_client --list-controllers` for detection diagnostics.
 See [controller support](AgentDocs/CONTROLLER_SUPPORT.md) for mappings, deadzones,
 USB/Bluetooth setup, and current hardware-test limitations. Physical controllers

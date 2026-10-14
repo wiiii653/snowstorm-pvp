@@ -19,6 +19,7 @@ This directory contains the design and implementation contract for Snowstorm PvP
 - [Asset pipeline](ASSET_PIPELINE.md)
 - [UI and UX](UI_UX_GUIDELINES.md)
 - [Controller support](CONTROLLER_SUPPORT.md)
+- [Physical controller playtest](CONTROLLER_PLAYTEST.md)
 - [Testing strategy](TESTING_STRATEGY.md)
 - [Task execution](TASK_EXECUTION_RULES.md)
 

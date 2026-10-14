@@ -50,6 +50,15 @@ Pause and clear pending actions on focus loss. Resume only through an explicit
 menu action; no stale key presses may fire on return. Reset inputs when changing
 screens. Do not include address entry or connecting screens until networking work.
 
+## Controller check screen
+
+F3 opens a two-player live controller check and pauses gameplay. Plot colored raw
+stick positions and white post-deadzone output; show pressure bars, device/slot
+names, and button/press counters. Raw readings must remain visible while gameplay
+input is gated. F3/Escape returns to the paused match; pad action/menu buttons in
+the check screen must never resume, rematch, throw, or build. C clears counters.
+Keep the same low-resolution bitmap style as the game.
+
 ## Accessibility and later work
 
 Maintain readable HUD text at the initial 1280x720 reference resolution and when

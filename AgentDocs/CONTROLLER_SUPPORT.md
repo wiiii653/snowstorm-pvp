@@ -67,13 +67,31 @@ names and mapped/unmapped status; the HUD shows PS4, PS5, Xbox, or generic PAD.
 No rumble, adaptive triggers, gyro, touchpad actions, or in-game Bluetooth pairing
 are implemented.
 
+## Live controller check
+
+Launch `--controller-test` or press F3 in-game. The paused test screen displays
+family/name/slot, raw and deadzone-filtered stick positions, pressure bars, current
+SDL button IDs, and cumulative throw/build/start press counters. Diagnostics remain
+visible while neutral gating blocks gameplay. Activation is marked at 55% on each
+trigger bar. Hold a trigger to verify its counter increments once; release below
+35% to permit another press. C clears counters without retriggering held buttons.
+
+F3/Escape returns to the paused match; use Escape/Options/Menu to resume after
+releasing controls. Tab swaps player slots. While testing, pad menu/action buttons
+are diagnostic input only: no shots, building, rematch, or match-time advancement.
+Focus loss and hotplug retain the normal pause/neutral-gating behavior.
+See the [physical playtest checklist and matrix](CONTROLLER_PLAYTEST.md).
+
 ## Verification
 
 Pure headless tests cover analog magnitude, arbitrary aiming angles, independent
 move/aim, aim retention, and aim-directed building. Separate display-free SDL
 virtual-controller tests exercise PS4/PS5/Xbox layouts, both triggers, trigger
 hysteresis, edge consumption, neutral gating, two-player assignment, swapping,
-unplug/replacement, and camera compensation. Core/server-only builds need no SDL.
+unplug/replacement, and camera compensation. Additional diagnostics tests check raw readings during
+neutral gating, disconnect cleanup, names, and press counts independent of held
+frames. Virtual tests select virtual devices only, so connected real pads cannot
+steal their player slots. Core/server-only builds need no SDL.
 
 Manual verification still required: one real pad from each family, USB/Bluetooth
 as available, two pads together, keyboard/pad combinations, pause/focus/unplug,

@@ -1,5 +1,6 @@
 #include "SceneRenderer.hpp"
 #include "InputProjection.hpp"
+#include "Controllers.hpp"
 
 #include <algorithm>
 #include <array>
@@ -351,5 +352,83 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         text(target, "ESC / START TO RESUME", {260, 198}, white);
         text(target, "TAB SWAPS PAD PLAYERS", {260, 211}, blue);
     }
+}
+void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
+                                      const std::array<std::string, 2>& labels,
+                                      const std::array<std::string, 2>& names) const
+{
+    target.clear(C(24,40,57));
+    panel(target, {8,5}, {624,32});
+    text(target, "CONTROLLER CHECK", {18,13}, white, 2);
+    text(target, "MATCH IS PAUSED", {524,18}, blue);
+    const auto percent = [](float value) { return std::to_string(static_cast<int>(std::round(value*100))); };
+    for (std::size_t i=0; i<2; ++i)
+    {
+        const float x = i == 0 ? 10.0F : 328.0F;
+        const auto color = i == 0 ? blue : orange;
+        const auto& pad = frame.players[i];
+        const auto& t = pad.telemetry;
+        panel(target, {x,48}, {302,250});
+        text(target, "P"+std::to_string(i+1)+" / "+(labels[i].empty() ? "NO PAD" : labels[i]), {x+10,58}, color);
+        if (!pad.connected)
+        {
+            text(target, "CONNECT A PS4 PS5 OR XBOX PAD", {x+10,95}, white);
+            text(target, "USB OR OS BLUETOOTH PAIRING", {x+10,115}, C(148,190,199));
+            text(target, "PAD NOT SHOWN", {x+10,162}, color);
+            text(target, "RUN WITH --LIST-CONTROLLERS", {x+10,182}, white);
+            text(target, "SEE CONTROLLER SUPPORT GUIDE", {x+10,202}, C(148,190,199));
+            continue;
+        }
+        std::string name;
+        for (const auto c : names[i])
+        {
+            if (name.size() == 46) break;
+            name += c >= 'a' && c <= 'z' ? static_cast<char>(c-'a'+'A') :
+                    ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-') ? c : ' ';
+        }
+        text(target, name, {x+10,73}, white);
+        text(target, t.ready ? "READY" : "CENTER STICKS AND RELEASE BUTTONS", {x+10,88}, t.ready ? color : C(228,155,105));
+        const std::array<Vector2,2> raw{t.rawMovement,t.rawAim};
+        const std::array<Vector2,2> filtered{t.filteredMovement,t.filteredAim};
+        for (std::size_t stick=0; stick<2; ++stick)
+        {
+            const float left = x+20+static_cast<float>(stick)*145;
+            const V center{left+43,157};
+            text(target, stick == 0 ? "LEFT / MOVE" : "RIGHT / AIM", {left,106}, white);
+            rect(target, {left,119}, {88,76}, ink);
+            rect(target, center-V{37,0}, {75,1}, C(67,93,113));
+            rect(target, center-V{0,33}, {1,67}, C(67,93,113));
+            // The deadzone ring and both dots use the same raw coordinate space.
+            const float radius = (stick == 0 ? 0.18F : 0.22F)*32;
+            for (int segment=0;segment<24;++segment)
+            {
+                const float angle = static_cast<float>(segment)*6.2831853F/24;
+                rect(target, center+V{std::cos(angle)*radius,std::sin(angle)*radius}, {1,1}, C(105,136,149));
+            }
+            rect(target, center+V{raw[stick].x*32,raw[stick].y*32}-V{2,2}, {5,5}, color);
+            rect(target, center+V{filtered[stick].x*32,filtered[stick].y*32}-V{1,1}, {3,3}, white);
+            text(target, "X "+percent(raw[stick].x)+" Y "+percent(raw[stick].y), {left,201}, color);
+            text(target, "OUT "+percent(std::hypot(filtered[stick].x,filtered[stick].y))+" PCT", {left,213}, white);
+        }
+        for (std::size_t trigger=0; trigger<2; ++trigger)
+        {
+            const float left=x+10+static_cast<float>(trigger)*145;
+            const float value=trigger == 0 ? t.leftTrigger : t.rightTrigger;
+            text(target, std::string(trigger == 0 ? "LT L2 " : "RT R2 ")+percent(value)+" PCT", {left,233}, white);
+            rect(target, {left,245}, {124,7}, ink);
+            rect(target, {left+1,246}, {std::round(value*122),5}, color);
+            rect(target, {left+1+std::round(0.55F*122),244}, {1,9}, white);
+        }
+        std::string buttons = "BUTTONS";
+        for (unsigned b=0;b<SDL_CONTROLLER_BUTTON_MAX;++b)
+            if (t.buttons & (1U<<b)) buttons += " "+std::to_string(b);
+        text(target, buttons.substr(0,46), {x+10,263}, color);
+        text(target, "THROW "+std::to_string(t.throwPresses)+" BUILD "+std::to_string(t.buildPresses)+
+                     " START "+std::to_string(t.pausePresses), {x+10,279}, white);
+    }
+    panel(target, {8,307}, {624,45});
+    text(target, "COLORED DOT RAW / WHITE DOT DEADZONE OUTPUT", {18,315}, white);
+    text(target, "COUNTS ARE SINGLE PRESSES / C CLEARS COUNTS", {18,328}, C(148,190,199));
+    text(target, "TAB SWAP PADS / F3 OR ESC BACK TO PAUSED MATCH", {18,341}, blue);
 }
 } // namespace snowstorm

@@ -64,3 +64,11 @@ uses SDL virtual pads for PS4/PS5/Xbox mappings, normalized axes/triggers, hyste
 neutral gating, swapping, disconnect/replacement, and visible camera angles.
 These are display-free tests, not physical USB/Bluetooth verification. Keep actual
 hardware checks and driver-specific limitations explicit in reports.
+
+Diagnostic checks validate raw stick/trigger/button readings even while input is
+gated, readiness status, device names, disconnect cleanup, and counters that count
+edges instead of held frames. Counters can be reset while held without generating
+another action. Virtual tests select virtual devices explicitly to remain
+repeatable even with real controllers plugged in.
+Use [the physical controller checklist](CONTROLLER_PLAYTEST.md) for device testing;
+leave its matrix unverified until actual hardware results are recorded.

@@ -69,6 +69,9 @@ Input compensates for the camera, preserves aim on release, and gates actions
 through neutral-state checks. Hotplug, stable slots, Tab swapping, pause/rematch,
 trigger/shoulder/face buttons, HUD hints, and mapping diagnostics are implemented.
 Virtual controller and analog tests pass; physical USB/Bluetooth testing is pending.
+A live F3/`--controller-test` screen now shows device assignments, raw/filtered
+sticks, trigger pressure, button IDs, and press counts without advancing gameplay.
+The physical playtest checklist/matrix records what still requires real hardware.
 
 ## Later milestones
 

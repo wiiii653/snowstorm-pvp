@@ -51,17 +51,23 @@ int run(int argc, char* argv[])
     std::optional<std::filesystem::path> screenshot;
     std::filesystem::path controllerMappings;
     bool listControllers = false;
+    bool controllerTest = false;
     for (int i = 1; i < argc; ++i)
     {
         const std::string_view argument(argv[i]);
         if (argument == "--help")
         {
             std::cout << "Usage: snowstorm_client [--assets DIR] [--screenshot FILE] [--list-controllers]\n"
-                         "       [--controller-mappings FILE]\n"
+                         "       [--controller-mappings FILE] [--controller-test]\n"
                          "P1 WASD / F throw / G build; P2 arrows / K throw / L build; Escape pause; R rematch.\n"
                          "Pads: LS move / RS aim / RT throw / LT build / Start pause / A rematch.\n"
-                         "Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
+                         "F3 tests pads. Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
             return 0;
+        }
+        if (argument == "--controller-test")
+        {
+            controllerTest = true;
+            continue;
         }
         if (argument == "--list-controllers")
         {
@@ -103,7 +109,13 @@ int run(int argc, char* argv[])
     if (screenshot)
     {
         sf::RenderTexture frame({1280, 720});
-        renderer.draw(pixelFrame, snowstorm::World{}, false);
+        if (controllerTest)
+        {
+            snowstorm::Controllers pads(controllerMappings);
+            const auto frame = pads.poll();
+            renderer.drawControllerTest(pixelFrame, frame, pads.labels(), pads.names());
+        }
+        else renderer.draw(pixelFrame, snowstorm::World{}, false);
         pixelFrame.display();
         present(frame, pixelFrame.getTexture());
         frame.display();
@@ -117,7 +129,7 @@ int run(int argc, char* argv[])
     snowstorm::World world;
     sf::Clock clock;
     double accumulator = 0.0;
-    bool paused = false;
+    bool paused = controllerTest;
     bool waitForRelease = false;
     std::array<bool, 2> pendingThrows{};
     std::array<bool, 2> pendingBuilds{};
@@ -147,9 +159,18 @@ int run(int argc, char* argv[])
             if (const auto* key = event->getIf<sf::Event::KeyPressed>())
             {
                 if (!window.hasFocus()) continue;
+                if (key->code == Key::F3)
+                {
+                    controllerTest = !controllerTest;
+                    paused = true;
+                    controllers.resetPressCounts();
+                    resetControls();
+                }
+                if (controllerTest && key->code == Key::C) controllers.resetPressCounts();
                 if (key->code == Key::Escape)
                 {
-                    paused = !paused;
+                    if (controllerTest) { controllerTest = false; paused = true; }
+                    else paused = !paused;
                     resetControls();
                 }
                 if (key->code == Key::Tab)
@@ -158,7 +179,7 @@ int run(int argc, char* argv[])
                     paused = true;
                     resetControls();
                 }
-                if (key->code == Key::R) rematch();
+                if (!controllerTest && key->code == Key::R) rematch();
                 if (!paused && !waitForRelease && world.result() == snowstorm::MatchResult::Playing)
                 {
                     if (key->code == Key::F) pendingThrows[0] = true;
@@ -175,7 +196,7 @@ int run(int argc, char* argv[])
             paused = true;
             resetControls();
         }
-        if (window.hasFocus() && !pads.disconnected)
+        if (!controllerTest && window.hasFocus() && !pads.disconnected)
         {
             const bool start = pads.players[0].pausePressed || pads.players[1].pausePressed;
             const bool confirm = pads.players[0].confirmPressed || pads.players[1].confirmPressed;
@@ -220,7 +241,7 @@ int run(int argc, char* argv[])
             pendingThrows = {};
             pendingBuilds = {};
         }
-        if (!paused)
+        if (!paused && !controllerTest)
         {
             accumulator = std::min(accumulator + elapsed, 5.0 * snowstorm::tickSeconds);
             while (accumulator >= snowstorm::tickSeconds)
@@ -231,10 +252,11 @@ int run(int argc, char* argv[])
                 accumulator -= snowstorm::tickSeconds;
             }
         }
-        window.setTitle(paused ? "Snowstorm PvP | PAUSED - Escape / Start to resume" :
+        window.setTitle(controllerTest ? "Snowstorm PvP | Controller check - F3 or Escape to return" : paused ? "Snowstorm PvP | PAUSED - Escape / Start to resume" :
                                   "Snowstorm PvP | Keyboard or PS4 / PS5 / Xbox | Tab swaps pads");
         if (window.getSize().x == 0 || window.getSize().y == 0) continue;
-        renderer.draw(pixelFrame, world, paused, controllers.labels());
+        if (controllerTest) renderer.drawControllerTest(pixelFrame, pads, controllers.labels(), controllers.names());
+        else renderer.draw(pixelFrame, world, paused, controllers.labels());
         pixelFrame.display();
         present(window, pixelFrame.getTexture());
         window.display();

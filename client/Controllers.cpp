@@ -30,7 +30,8 @@ bool edge(bool held, bool& previous)
 }
 namespace snowstorm
 {
-Controllers::Controllers(const std::filesystem::path& mappings)
+Controllers::Controllers(const std::filesystem::path& mappings, ControllerDevices devices)
+    : devices_(devices)
 {
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -65,6 +66,7 @@ ControllerFrame Controllers::poll()
     }
     for (int device=0; device<SDL_NumJoysticks(); ++device)
     {
+        if (devices_ == ControllerDevices::VirtualOnly && !SDL_JoystickIsVirtual(device)) continue;
         const auto id = SDL_JoystickGetDeviceInstanceID(device);
         const bool assigned = std::any_of(slots_.begin(), slots_.end(),
             [id](const auto& slot) { return slot.pad && slot.id == id; });
@@ -87,10 +89,23 @@ ControllerFrame Controllers::poll()
         if (!slot.pad) continue;
         auto* pad = slot.pad.get();
         input.connected = true;
-        const auto move = radialDeadzone({axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX)),
-                                          axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY))}, 0.18F);
-        const auto aim = radialDeadzone({axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_RIGHTX)),
-                                         axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_RIGHTY))}, 0.22F);
+        auto& telemetry = input.telemetry;
+        telemetry.throwPresses = slot.throwPresses;
+        telemetry.buildPresses = slot.buildPresses;
+        telemetry.pausePresses = slot.pausePresses;
+        telemetry.rawMovement = {axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX)),
+                                 axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY))};
+        telemetry.rawAim = {axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_RIGHTX)),
+                            axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_RIGHTY))};
+        const auto move = radialDeadzone(telemetry.rawMovement, 0.18F);
+        const auto aim = radialDeadzone(telemetry.rawAim, 0.22F);
+        telemetry.filteredMovement = move;
+        telemetry.filteredAim = aim;
+        telemetry.leftTrigger = std::max(0.0F, axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)));
+        telemetry.rightTrigger = std::max(0.0F, axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT)));
+        static_assert(SDL_CONTROLLER_BUTTON_MAX <= 32);
+        for (unsigned b=0; b<SDL_CONTROLLER_BUTTON_MAX; ++b)
+            if (button(pad, static_cast<SDL_GameControllerButton>(b))) telemetry.buttons |= (1U<<b);
         const bool rt = trigger(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, slot.rightTrigger);
         const bool lt = trigger(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT, slot.leftTrigger);
         const bool confirm = button(pad, SDL_CONTROLLER_BUTTON_A);
@@ -106,14 +121,22 @@ ControllerFrame Controllers::poll()
             slot.pausing = pausing;
             slot.confirming = confirm;
             if (!input.anyHeld) slot.armed = true;
+            telemetry.ready = slot.armed;
             continue;
         }
+        telemetry.ready = true;
         input.movement = move;
         input.aim = aim;
         input.throwPressed = edge(throwing, slot.throwing);
         input.buildPressed = edge(building, slot.building);
         input.pausePressed = edge(pausing, slot.pausing);
         input.confirmPressed = edge(confirm, slot.confirming);
+        if (input.throwPressed) ++slot.throwPresses;
+        if (input.buildPressed) ++slot.buildPresses;
+        if (input.pausePressed) ++slot.pausePresses;
+        telemetry.throwPresses = slot.throwPresses;
+        telemetry.buildPresses = slot.buildPresses;
+        telemetry.pausePresses = slot.pausePresses;
     }
     return frame;
 }
@@ -134,6 +157,17 @@ std::array<std::string, 2> Controllers::labels() const
     }
     return result;
 }
+std::array<std::string, 2> Controllers::names() const
+{
+    std::array<std::string, 2> result;
+    for (std::size_t i=0; i<slots_.size(); ++i)
+        if (slots_[i].pad)
+        {
+            const auto* name = SDL_GameControllerName(slots_[i].pad.get());
+            result[i] = name ? name : "Unnamed controller";
+        }
+    return result;
+}
 void Controllers::blockUntilNeutral()
 {
     for (auto& slot : slots_) slot.armed = false;
@@ -144,5 +178,10 @@ void Controllers::swapPlayers()
     for (std::size_t i=0; i<slots_.size(); ++i)
         if (slots_[i].pad) SDL_GameControllerSetPlayerIndex(slots_[i].pad.get(), static_cast<int>(i));
     blockUntilNeutral();
+}
+void Controllers::resetPressCounts()
+{
+    for (auto& slot : slots_)
+        slot.throwPresses = slot.buildPresses = slot.pausePresses = 0;
 }
 } // namespace snowstorm

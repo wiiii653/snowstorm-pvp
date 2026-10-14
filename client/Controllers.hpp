@@ -6,9 +6,24 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <cstdint>
 
 namespace snowstorm
 {
+struct ControllerTelemetry
+{
+    Vector2 rawMovement;
+    Vector2 rawAim;
+    Vector2 filteredMovement;
+    Vector2 filteredAim;
+    float leftTrigger{0};
+    float rightTrigger{0};
+    std::uint32_t buttons{0};
+    bool ready{false};
+    std::uint64_t throwPresses{0};
+    std::uint64_t buildPresses{0};
+    std::uint64_t pausePresses{0};
+};
 struct ControllerInput
 {
     Vector2 movement;
@@ -19,23 +34,29 @@ struct ControllerInput
     bool pausePressed{false};
     bool confirmPressed{false};
     bool anyHeld{false};
+    ControllerTelemetry telemetry;
 };
 struct ControllerFrame
 {
     std::array<ControllerInput, 2> players;
     bool disconnected{false};
 };
+enum class ControllerDevices { All, VirtualOnly };
+
 class Controllers
 {
 public:
-    explicit Controllers(const std::filesystem::path& mappings = {});
+    explicit Controllers(const std::filesystem::path& mappings = {},
+                         ControllerDevices devices = ControllerDevices::All);
     ~Controllers();
     Controllers(const Controllers&) = delete;
     Controllers& operator=(const Controllers&) = delete;
     [[nodiscard]] ControllerFrame poll();
     [[nodiscard]] std::array<std::string, 2> labels() const;
+    [[nodiscard]] std::array<std::string, 2> names() const;
     void blockUntilNeutral();
     void swapPlayers();
+    void resetPressCounts();
 
 private:
     struct Close { void operator()(SDL_GameController* pad) const { SDL_GameControllerClose(pad); } };
@@ -50,7 +71,11 @@ private:
         bool confirming{false};
         bool rightTrigger{false};
         bool leftTrigger{false};
+        std::uint64_t throwPresses{0};
+        std::uint64_t buildPresses{0};
+        std::uint64_t pausePresses{0};
     };
     std::array<Slot, 2> slots_;
+    ControllerDevices devices_;
 };
 } // namespace snowstorm

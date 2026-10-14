@@ -57,7 +57,7 @@ private:
 
 TEST_CASE("PS4 PS5 and Xbox normalized layouts expose analog movement and aim", "[controllers]")
 {
-    snowstorm::Controllers controllers;
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
     const char* name=nullptr;
     const char* type=nullptr;
     Uint16 vendor=0, product=0;
@@ -93,7 +93,7 @@ TEST_CASE("PS4 PS5 and Xbox normalized layouts expose analog movement and aim", 
 
 TEST_CASE("Triggers use hysteresis and cannot repeat while held", "[controllers]")
 {
-    snowstorm::Controllers controllers;
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
     VirtualPad pad("Virtual Xbox",0x045e,0x0b13,"XboxOne");
     (void)controllers.poll();
     pad.axis(5,12000); // 68% trigger pressure.
@@ -113,7 +113,7 @@ TEST_CASE("Triggers use hysteresis and cannot repeat while held", "[controllers]
 
 TEST_CASE("Connect and resume require neutral controls without phantom actions", "[controllers]")
 {
-    snowstorm::Controllers controllers;
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
     VirtualPad pad("Virtual DualSense",0x054c,0x0ce6,"PS5");
     pad.button(0,true);
     REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
@@ -133,7 +133,7 @@ TEST_CASE("Connect and resume require neutral controls without phantom actions",
 
 TEST_CASE("Two controller assignments survive hot unplug and support swapping", "[controllers]")
 {
-    snowstorm::Controllers controllers;
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
     VirtualPad first("Virtual PS4",0x054c,0x09cc,"PS4");
     VirtualPad second("Virtual Xbox",0x045e,0x0b13,"XboxOne");
     (void)controllers.poll();
@@ -176,7 +176,7 @@ TEST_CASE("Screen-to-world projection retains analog magnitude and visible angle
 
 TEST_CASE("Held sticks cannot move or aim until neutral after resume", "[controllers]")
 {
-    snowstorm::Controllers controllers;
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
     VirtualPad pad("Virtual PS4",0x054c,0x09cc,"PS4");
     (void)controllers.poll();
     pad.axis(0,32767); pad.axis(2,24000);
@@ -190,4 +190,58 @@ TEST_CASE("Held sticks cannot move or aim until neutral after resume", "[control
     (void)controllers.poll();
     pad.axis(0,32767);
     REQUIRE(controllers.poll().players[0].movement.x == 1);
+}
+
+TEST_CASE("Diagnostics show raw inputs while neutral gating blocks gameplay", "[controllers][diagnostics]")
+{
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
+    VirtualPad pad("Virtual Diagnostic PS5",0x054c,0x0ce6,"PS5");
+    pad.axis(0,19333);
+    pad.axis(2,-16384);
+    pad.button(2,true);
+    const auto frame=controllers.poll();
+    const auto& input=frame.players[0];
+    REQUIRE(input.connected);
+    REQUIRE_FALSE(input.telemetry.ready);
+    REQUIRE(input.movement.x == 0);
+    REQUIRE(input.aim.x == 0);
+    REQUIRE(input.telemetry.rawMovement.x == Catch::Approx(19333.0F/32767));
+    REQUIRE(input.telemetry.rawAim.x == -0.5F);
+    REQUIRE(input.telemetry.filteredMovement.x == Catch::Approx(0.5F).margin(0.001));
+    REQUIRE((input.telemetry.buttons & (1U<<SDL_CONTROLLER_BUTTON_X)) != 0);
+    REQUIRE(controllers.names()[0] == "Virtual Diagnostic PS5");
+    pad.axis(0,0); pad.axis(2,0); pad.button(2,false);
+    REQUIRE(controllers.poll().players[0].telemetry.ready);
+    pad.disconnect();
+    const auto disconnected=controllers.poll();
+    REQUIRE(disconnected.players[0].telemetry.buttons == 0);
+    REQUIRE(disconnected.players[0].telemetry.rawMovement.x == 0);
+    REQUIRE(controllers.names()[0].empty());
+}
+
+TEST_CASE("Diagnostic press counters count edges rather than held frames", "[controllers][diagnostics]")
+{
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
+    VirtualPad pad("Virtual Diagnostic Xbox",0x045e,0x0b13,"XboxOne");
+    (void)controllers.poll();
+    pad.axis(5,12000);
+    auto frame=controllers.poll();
+    REQUIRE(frame.players[0].telemetry.rightTrigger == Catch::Approx(0.6831F).margin(0.001));
+    REQUIRE(frame.players[0].telemetry.throwPresses == 1);
+    for(int i=0;i<10;++i) frame=controllers.poll();
+    REQUIRE(frame.players[0].telemetry.throwPresses == 1);
+    pad.button(2,true);
+    pad.button(6,true);
+    frame=controllers.poll();
+    REQUIRE(frame.players[0].telemetry.buildPresses == 1);
+    REQUIRE(frame.players[0].telemetry.pausePresses == 1);
+    controllers.resetPressCounts();
+    frame=controllers.poll();
+    REQUIRE(frame.players[0].telemetry.throwPresses == 0);
+    REQUIRE(frame.players[0].telemetry.buildPresses == 0);
+    REQUIRE(frame.players[0].telemetry.pausePresses == 0);
+    REQUIRE_FALSE(frame.players[0].throwPressed);
+    pad.axis(5,-32768); (void)controllers.poll();
+    pad.axis(5,12000);
+    REQUIRE(controllers.poll().players[0].telemetry.throwPresses == 1);
 }

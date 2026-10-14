@@ -7,6 +7,8 @@
 
 namespace snowstorm
 {
+struct ControllerFrame;
+
 class ResourceManager
 {
 public:
@@ -23,6 +25,10 @@ public:
     explicit SceneRenderer(const ResourceManager& resources);
     void draw(sf::RenderTarget& target, const World& world, bool paused,
               const std::array<std::string, 2>& controllers = {}) const;
+
+    void drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
+                            const std::array<std::string, 2>& labels,
+                            const std::array<std::string, 2>& names) const;
 
 private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,
