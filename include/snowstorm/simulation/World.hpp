@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/core/Movement.hpp"
+#include "snowstorm/simulation/Arena.hpp"
 #include "snowstorm/core/Tick.hpp"
 #include <array>
 #include <cstddef>
@@ -61,8 +62,6 @@ public:
     static constexpr float arenaSize = 24.0F;
     static constexpr float playerRadius = 0.35F;
     static constexpr float playerSpeed = 4.0F;
-    static constexpr float obstacleMin = 10.0F;
-    static constexpr float obstacleMax = 14.0F;
     static constexpr float snowballRadius = 0.10F;
     static constexpr float snowballSpeed = 12.0F;
     static constexpr Tick throwCooldown = 15;
@@ -73,7 +72,7 @@ public:
     static constexpr Tick wallLifetime = 300;
     static constexpr std::size_t maxWallsPerPlayer = 2;
 
-    explicit World(MatchRules rules = {});
+    explicit World(MatchRules rules = {}, Arena arena = defaultArena());
     // Each true throw/build flag is a single press, consumed on this tick only.
     void step(const std::array<Vector2, 2>& movement,
               const std::array<bool, 2>& throws = {},
@@ -85,6 +84,8 @@ public:
     [[nodiscard]] const std::vector<SnowWall>& walls() const noexcept;
     [[nodiscard]] BuildPlacement buildPlacement(std::size_t player) const;
     [[nodiscard]] const std::vector<Impact>& impacts() const noexcept;
+    [[nodiscard]] const Arena& arena() const noexcept;
+    [[nodiscard]] const MatchRules& rules() const noexcept;
     [[nodiscard]] Tick tick() const noexcept;
     [[nodiscard]] Tick remainingTicks() const noexcept;
     [[nodiscard]] MatchResult result() const noexcept;
@@ -93,6 +94,7 @@ private:
     [[nodiscard]] bool canOccupy(Vector2 position) const noexcept;
     void respawn(std::size_t player);
     void advanceSnowballs();
+    Arena arena_;
     std::array<Player, 2> players_;
     std::vector<Snowball> snowballs_;
     std::vector<SnowWall> walls_;

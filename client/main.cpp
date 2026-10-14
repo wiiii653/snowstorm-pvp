@@ -1,6 +1,7 @@
 #include "SceneRenderer.hpp"
 #include "Controllers.hpp"
 #include "InputProjection.hpp"
+#include "snowstorm/data/Files.hpp"
 
 #include <SFML/Graphics.hpp>
 
@@ -10,6 +11,8 @@
 #include <cmath>
 #include <filesystem>
 #include <optional>
+#include <cstdlib>
+#include <vector>
 #include <string_view>
 
 namespace
@@ -48,6 +51,14 @@ int run(int argc, char* argv[])
     if (error)
         executable = std::filesystem::absolute(argv[0]);
     auto assetRoot = executable.parent_path() / "assets";
+    auto dataRoot=executable.parent_path()/"data";
+    const auto* config=std::getenv("XDG_CONFIG_HOME");
+    const auto* userHome=std::getenv("HOME");
+    std::filesystem::path settingsPath = config && *config ? std::filesystem::path(config)/"snowstorm-pvp/settings.json" :
+        userHome && *userHome ? std::filesystem::path(userHome)/".config/snowstorm-pvp/settings.json" : executable.parent_path()/"settings.json";
+    std::optional<std::filesystem::path> mapOverride, validateMap, exportMap;
+    std::string level;
+    bool writeSettings=false;
     std::optional<std::filesystem::path> screenshot;
     std::filesystem::path controllerMappings;
     bool listControllers = false;
@@ -59,10 +70,25 @@ int run(int argc, char* argv[])
         {
             std::cout << "Usage: snowstorm_client [--assets DIR] [--screenshot FILE] [--list-controllers]\n"
                          "       [--controller-mappings FILE] [--controller-test]\n"
+                         "       [--data DIR] [--map FILE] [--level ID] [--settings FILE]\n"
+                         "       [--validate-map FILE] [--export-map FILE] [--save-settings]\n"
                          "P1 WASD / F throw / G build; P2 arrows / K throw / L build; Escape pause; R rematch.\n"
                          "Pads: LS move / RS aim / RT throw / LT build / Start pause / A rematch.\n"
-                         "F3 tests pads. Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
+                         "F2 match setup. F3 tests pads. Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
             return 0;
+        }
+        if (argument == "--save-settings") { writeSettings=true; continue; }
+        if ((argument == "--data" || argument == "--map" || argument == "--level" ||
+             argument == "--settings" || argument == "--validate-map" || argument == "--export-map") && i+1<argc)
+        {
+            const std::string value=argv[++i];
+            if (argument=="--data") dataRoot=value;
+            else if (argument=="--map") mapOverride=value;
+            else if (argument=="--level") level=value;
+            else if (argument=="--settings") settingsPath=value;
+            else if (argument=="--validate-map") validateMap=value;
+            else exportMap=value;
+            continue;
         }
         if (argument == "--controller-test")
         {
@@ -101,6 +127,23 @@ int run(int argc, char* argv[])
                       << (SDL_IsGameController(i) ? " [mapped]" : " [unmapped - supply a mapping]") << '\n';
         return 0;
     }
+    if (validateMap)
+    {
+        const auto arena=snowstorm::loadArena(*validateMap,level);
+        std::cout << "Valid arena: " << arena.name << " / " << arena.obstacles.size()
+                  << " obstacles / " << arena.spawns.size() << " spawns\n";
+        return 0;
+    }
+    auto settings=std::filesystem::exists(settingsPath) ? snowstorm::loadSettings(settingsPath) : snowstorm::Settings{};
+    if (mapOverride) settings.map=std::filesystem::absolute(*mapOverride).string();
+    if (mapOverride) settings.level.clear();
+    if (!level.empty()) settings.level=level;
+    const auto loadSelected=[&](const snowstorm::Settings& value) {
+        return snowstorm::loadArena(dataRoot/"maps"/value.map,value.level);
+    };
+    auto selectedArena=loadSelected(settings);
+    if (writeSettings) { snowstorm::saveSettings(settingsPath,settings); return 0; }
+    if (exportMap) { snowstorm::saveArena(*exportMap,selectedArena); return 0; }
     const snowstorm::ResourceManager resources(assetRoot);
     const snowstorm::SceneRenderer renderer(resources);
     sf::RenderTexture pixelFrame({snowstorm::SceneRenderer::pixelWidth,
@@ -112,21 +155,38 @@ int run(int argc, char* argv[])
         if (controllerTest)
         {
             snowstorm::Controllers pads(controllerMappings);
+            pads.setDeadzones(settings.movementDeadzone,settings.aimDeadzone);
             const auto frame = pads.poll();
             renderer.drawControllerTest(pixelFrame, frame, pads.labels(), pads.names());
         }
-        else renderer.draw(pixelFrame, snowstorm::World{}, false);
+        else renderer.draw(pixelFrame, snowstorm::World(settings.matchRules(),selectedArena), false);
         pixelFrame.display();
         present(frame, pixelFrame.getTexture());
         frame.display();
         return frame.getTexture().copyToImage().saveToFile(*screenshot) ? 0 : 1;
     }
     snowstorm::Controllers controllers(controllerMappings);
-    sf::RenderWindow window(sf::VideoMode({1280, 720}), "Snowstorm PvP | P1 WASD | P2 arrows");
+    controllers.setDeadzones(settings.movementDeadzone,settings.aimDeadzone);
+    sf::RenderWindow window(sf::VideoMode({snowstorm::SceneRenderer::pixelWidth*static_cast<unsigned>(settings.pixelScale),
+                                           snowstorm::SceneRenderer::pixelHeight*static_cast<unsigned>(settings.pixelScale)}), "Snowstorm PvP | P1 WASD | P2 arrows");
     window.setFramerateLimit(60);
     window.setKeyRepeatEnabled(false);
     window.setView(sf::View(sf::FloatRect({0.0F, 0.0F}, {1280.0F, 720.0F})));
-    snowstorm::World world;
+    snowstorm::World world(settings.matchRules(),selectedArena);
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    bool setupOpen=false;
+    auto draft=settings;
+    int setupRow=0;
+    std::string setupStatus;
+    std::vector<std::string> maps;
+    if (std::filesystem::is_directory(dataRoot/"maps"))
+        for (const auto& entry:std::filesystem::directory_iterator(dataRoot/"maps"))
+            if (entry.is_regular_file() && (entry.path().extension()==".json" || entry.path().extension()==".ldtk"))
+                maps.push_back(entry.path().filename().string());
+    maps.push_back(settings.map);
+    std::sort(maps.begin(),maps.end());
+    maps.erase(std::unique(maps.begin(),maps.end()),maps.end());
     sf::Clock clock;
     double accumulator = 0.0;
     bool paused = controllerTest;
@@ -142,7 +202,8 @@ int run(int argc, char* argv[])
         (void)clock.restart();
     };
     const auto rematch = [&] {
-        world = snowstorm::World{};
+        world = snowstorm::World(settings.matchRules(),selectedArena);
+        feedback.reset(world);
         paused = false;
         resetControls();
     };
@@ -159,6 +220,65 @@ int run(int argc, char* argv[])
             if (const auto* key = event->getIf<sf::Event::KeyPressed>())
             {
                 if (!window.hasFocus()) continue;
+                if (key->code == Key::F2)
+                {
+                    setupOpen=!setupOpen;
+                    controllerTest=false;
+                    paused=true;
+                    draft=settings;
+                    setupStatus="CHANGES START A NEW MATCH";
+                    resetControls();
+                    continue;
+                }
+                if (setupOpen)
+                {
+                    if (key->code==Key::Escape) { setupOpen=false; resetControls(); continue; }
+                    if (key->code==Key::Up) setupRow=(setupRow+6)%7;
+                    if (key->code==Key::Down) setupRow=(setupRow+1)%7;
+                    const int direction=key->code==Key::Right ? 1 : key->code==Key::Left ? -1 : 0;
+                    if (direction)
+                    {
+                        if (setupRow==0)
+                        {
+                            auto found=std::find(maps.begin(),maps.end(),draft.map);
+                            const auto index=found==maps.end() ? 0 : static_cast<int>(found-maps.begin());
+                            draft.map=maps[static_cast<std::size_t>((index+direction+static_cast<int>(maps.size()))%static_cast<int>(maps.size()))];
+                            draft.level.clear();
+                        }
+                        if (setupRow==1) draft.scoreLimit=std::clamp(draft.scoreLimit+direction,1,50);
+                        if (setupRow==2) draft.durationSeconds=std::clamp(draft.durationSeconds+direction*30,30,1800);
+                        if (setupRow==3) draft.movementDeadzone=std::clamp(std::round(draft.movementDeadzone*100+direction)/100,0.0F,0.5F);
+                        if (setupRow==4) draft.aimDeadzone=std::clamp(std::round(draft.aimDeadzone*100+direction)/100,0.0F,0.5F);
+                        if (setupRow==5) draft.animations=!draft.animations;
+                        if (setupRow==6) draft.pixelScale=std::clamp(draft.pixelScale+direction,1,4);
+                        setupStatus="CHANGES START A NEW MATCH";
+                    }
+                    if (key->code==Key::Enter)
+                    {
+                        try
+                        {
+                            auto arena=loadSelected(draft);
+                            snowstorm::World next(draft.matchRules(),arena);
+                            snowstorm::saveSettings(settingsPath,draft);
+                            selectedArena=std::move(arena);
+                            settings=draft;
+                            world=std::move(next);
+                            controllers.setDeadzones(settings.movementDeadzone,settings.aimDeadzone);
+                            feedback.reset(world);
+                            setupOpen=false;
+                            paused=false;
+                            window.setSize({snowstorm::SceneRenderer::pixelWidth*static_cast<unsigned>(settings.pixelScale),
+                                            snowstorm::SceneRenderer::pixelHeight*static_cast<unsigned>(settings.pixelScale)});
+                            resetControls();
+                        }
+                        catch (const std::exception& e)
+                        {
+                            std::cerr << "Cannot apply settings: " << e.what() << '\n';
+                            setupStatus="CANNOT APPLY / CHECK MAP AND SETTINGS PATH";
+                        }
+                    }
+                    continue;
+                }
                 if (key->code == Key::F3)
                 {
                     controllerTest = !controllerTest;
@@ -196,7 +316,7 @@ int run(int argc, char* argv[])
             paused = true;
             resetControls();
         }
-        if (!controllerTest && window.hasFocus() && !pads.disconnected)
+        if (!setupOpen && !controllerTest && window.hasFocus() && !pads.disconnected)
         {
             const bool start = pads.players[0].pausePressed || pads.players[1].pausePressed;
             const bool confirm = pads.players[0].confirmPressed || pads.players[1].confirmPressed;
@@ -241,12 +361,13 @@ int run(int argc, char* argv[])
             pendingThrows = {};
             pendingBuilds = {};
         }
-        if (!paused && !controllerTest)
+        if (!paused && !controllerTest && !setupOpen)
         {
             accumulator = std::min(accumulator + elapsed, 5.0 * snowstorm::tickSeconds);
             while (accumulator >= snowstorm::tickSeconds)
             {
                 world.step(input, pendingThrows, pendingBuilds, aim, twinStick);
+                feedback.observe(world);
                 pendingThrows = {};
                 pendingBuilds = {};
                 accumulator -= snowstorm::tickSeconds;
@@ -255,8 +376,10 @@ int run(int argc, char* argv[])
         window.setTitle(controllerTest ? "Snowstorm PvP | Controller check - F3 or Escape to return" : paused ? "Snowstorm PvP | PAUSED - Escape / Start to resume" :
                                   "Snowstorm PvP | Keyboard or PS4 / PS5 / Xbox | Tab swaps pads");
         if (window.getSize().x == 0 || window.getSize().y == 0) continue;
-        if (controllerTest) renderer.drawControllerTest(pixelFrame, pads, controllers.labels(), controllers.names());
-        else renderer.draw(pixelFrame, world, paused, controllers.labels());
+        if (setupOpen) renderer.drawSettings(pixelFrame,draft,setupRow,setupStatus);
+        else if (controllerTest) renderer.drawControllerTest(pixelFrame, pads, controllers.labels(), controllers.names());
+        else renderer.draw(pixelFrame, world, paused, controllers.labels(),
+                           settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{});
         pixelFrame.display();
         present(window, pixelFrame.getTexture());
         window.display();
@@ -273,7 +396,7 @@ int main(int argc, char* argv[])
     catch (const std::exception& error)
     {
         std::cerr << "Cannot start Snowstorm: " << error.what()
-                  << "\nCheck the pixel sprite assets or use --assets DIR.\n";
+                  << "\nUse --help for map, settings, and asset options.\n";
         return 1;
     }
 }

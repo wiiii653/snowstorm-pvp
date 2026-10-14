@@ -26,7 +26,9 @@ have fixed speed/damage, not pressure-dependent power. Four-direction sprite pos
 do not constrain projectile angles. Both sticks are compensated for the flattened
 camera so their angles match visible movement and aim.
 
-The movement radial deadzone is 18%, and the aim deadzone is 22%. Movement magnitude
+The default movement radial deadzone is 18%, and the aim deadzone is 22%.
+F2 setup allows 0..50% for each and saves values between launches. Changing them
+requires neutral controls before gameplay resumes. Movement magnitude
 is remapped continuously outside the deadzone. Trigger activation is 55%, with a
 35% release threshold to prevent noisy repeated presses. No automatic fire on hold.
 

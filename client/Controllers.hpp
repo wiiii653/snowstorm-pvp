@@ -19,6 +19,8 @@ struct ControllerTelemetry
     float leftTrigger{0};
     float rightTrigger{0};
     std::uint32_t buttons{0};
+    float movementDeadzone{0.18F};
+    float aimDeadzone{0.22F};
     bool ready{false};
     std::uint64_t throwPresses{0};
     std::uint64_t buildPresses{0};
@@ -57,6 +59,7 @@ public:
     void blockUntilNeutral();
     void swapPlayers();
     void resetPressCounts();
+    void setDeadzones(float movement, float aim);
 
 private:
     struct Close { void operator()(SDL_GameController* pad) const { SDL_GameControllerClose(pad); } };
@@ -77,5 +80,7 @@ private:
     };
     std::array<Slot, 2> slots_;
     ControllerDevices devices_;
+    float movementDeadzone_{0.18F};
+    float aimDeadzone_{0.22F};
 };
 } // namespace snowstorm

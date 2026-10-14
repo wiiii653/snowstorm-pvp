@@ -22,7 +22,8 @@ Do not make gameplay speed or aiming depend on viewport size or render frame rat
 | P2 | Arrow keys | K | L |
 
 F/K throwing, health pips, scores, timer, respawn countdowns, protection outlines,
-results, R rematch, and G/L building are implemented. Setup menus remain planned.
+results, R rematch, and G/L building are implemented. F2 keyboard setup is implemented; a main menu and player customization remain planned.
+See [maps and settings](MAPS_AND_SETTINGS.md) for setup controls and persistence.
 Show a player-colored placement outline when valid and a muted red outline when
 blocked/on cooldown. The HUD shows build readiness/countdown, active wall count,
 and brief success/rejection feedback. Walls have health pips and lifetime bars.

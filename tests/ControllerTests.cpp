@@ -245,3 +245,24 @@ TEST_CASE("Diagnostic press counters count edges rather than held frames", "[con
     pad.axis(5,12000);
     REQUIRE(controllers.poll().players[0].telemetry.throwPresses == 1);
 }
+
+TEST_CASE("Configured deadzones filter input and require neutral after changes", "[controllers][settings]")
+{
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
+    VirtualPad pad("Virtual settings Xbox",0x045e,0x0b13,"XboxOne");
+    (void)controllers.poll();
+    pad.axis(0,8192); pad.axis(2,8192);
+    REQUIRE(controllers.poll().players[0].movement.x>0);
+    controllers.setDeadzones(.3F,.4F);
+    auto sample=controllers.poll();
+    REQUIRE(sample.players[0].movement.x==0);
+    REQUIRE(sample.players[0].aim.x==0);
+    pad.axis(0,0); pad.axis(2,0); (void)controllers.poll();
+    pad.axis(0,22937); pad.axis(2,22937);
+    sample=controllers.poll();
+    REQUIRE(sample.players[0].movement.x==Catch::Approx((.7F-.3F)/.7F).margin(.001));
+    REQUIRE(sample.players[0].aim.x==Catch::Approx(.5F).margin(.001));
+    REQUIRE(sample.players[0].telemetry.movementDeadzone==.3F);
+    REQUIRE_THROWS(controllers.setDeadzones(.6F,.2F));
+    REQUIRE(controllers.poll().players[0].telemetry.movementDeadzone==.3F);
+}

@@ -9,7 +9,7 @@ players share a screen-filling orthographic arena with fixed-step movement, boun
 collision, facing indicators, pause, and reset. Headless simulation tests cover
 movement, combat, respawn/protection, scoring, and match outcomes. The retro pixel-art scene includes directional winter sprites, snow tiles, ice
 cover, pines, lanterns, crates, bitmap lettering, and a pause overlay. Snowballs, health, respawns, scores, timed matches, and results/rematches are
-implemented. Buildable snow walls are implemented; setup menus remain unfinished. Networking is deferred; its optional server is only a scaffold.
+implemented. Buildable snow walls are implemented; F2 match setup, JSON settings/maps, LDtk import, and tick-based combat effects are implemented. Networking is deferred; its optional server is only a scaffold.
 
 ## First playable release
 
@@ -24,7 +24,7 @@ and the [roadmap](AgentDocs/ROADMAP.md) for acceptance criteria.
 - C++17 and CMake 3.20 or newer.
 - SFML 3.0.2 for client graphics, windowing, input, audio, and networking.
 - SDL2 2.32.10 for client controller mappings (already installed locally).
-- Catch2 3.7.1 for tests; JSON map support is planned, with library selection pending.
+- Catch2 3.7.1 for tests; vendored MIT nlohmann/json 3.12.0 and Tweeny 4.0.0.
 - Linux first; Windows portability is a goal, not yet verified.
 
 Use the installed SFML 3.0.2 package through CMake; do not fetch an older SFML
@@ -72,15 +72,16 @@ The client opens the shared-screen combat prototype:
 | F / K | P1 / P2 throw one snowball per press |
 | G / L | P1 / P2 build a snow wall |
 | R | Start a fresh match, clearing scores, health, and projectiles |
+| F2 | Match setup: arena, rules, deadzones, animations, window scale |
 | F3 | Open/close the live controller check; match remains paused |
 
 Facing follows movement and is shown by a colored marker. Focus loss pauses the game;
 press Escape to resume, releasing movement keys before controlling players again.
-Players currently pass through each other; the central obstacle blocks movement.
+Players currently pass through each other; static cover blocks movement.
 Close the window to exit. Snowballs deal 1 damage; 3 hits eliminate a player.
 Respawn takes 3 seconds and grants 1 second of protection, which ends if that
 player throws. A throw has a 0.5-second cooldown; holding F/K does not auto-fire.
-The central ice cover and arena boundaries stop snowballs. First to 10 points wins;
+Static ice cover and arena boundaries stop snowballs. By default, first to 10 points wins;
 at 5 minutes the higher score wins, or equal scores draw. Results freeze gameplay;
 press R for a rematch. Health, scores, and remaining time appear in the HUD.
 G/L builds one grid-snapped wall ahead of the player. Walls block both players
@@ -106,6 +107,20 @@ sized; windows below 640x360 use nearest-neighbor downscaling.
 `--screenshot FILE.png` renders the initial arena and exits (requires a graphics
 context/display). Format C++ changes
 using the checked-in `.clang-format` configuration.
+
+## Arenas and match setup
+
+Press **F2** for setup. Up/Down selects a setting; Left/Right changes it;
+Enter saves and starts a new match. Escape cancels to the paused match.
+Choose Frosty Crossroads (default), the original Frosty Clearing, or the editable
+LDtk sample. Tune score/time limits, stick deadzones, combat effects, and window scale.
+
+Maps live in `data/maps/`, copied beside the executable during builds. Use
+`--map FILE`, `--data DIR`, or `--settings FILE` for custom paths.
+`--validate-map FILE` and `--export-map FILE` work without a display.
+See [maps and settings](AgentDocs/MAPS_AND_SETTINGS.md) for formats, saved settings,
+LDtk editing, examples, and current limits; see [third-party sources](third_party/README.md)
+for dependency versions and licenses.
 
 ## PS4 / PS5 / Xbox controllers
 

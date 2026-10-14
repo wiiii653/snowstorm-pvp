@@ -72,3 +72,16 @@ another action. Virtual tests select virtual devices explicitly to remain
 repeatable even with real controllers plugged in.
 Use [the physical controller checklist](CONTROLLER_PLAYTEST.md) for device testing;
 leave its matrix unverified until actual hardware results are recorded.
+
+## Maps, settings, and presentation feedback
+
+`DataTests.cpp` checks arena geometry/IDs/spawn validation, native/LDtk cover
+equivalence, level selection/export, unsupported LDtk data, malformed/oversized
+files, custom collision, settings defaults/ranges, replacement saves, and
+non-destructive invalid saves. `FeedbackTests.cpp` verifies accepted shot/damage/
+score effects, decay by simulation ticks, pause/reset behavior, and unchanged
+gameplay compared with a reference world. Controller tests exercise changed
+deadzones, neutral gating, telemetry, and invalid configuration rejection.
+The bundled LDtk project passes the official JSON schema. Render previews check
+the setup screen/new arena/effects; live F2 navigation, editor round-trip, and
+two-person/controller play remain manual checks.

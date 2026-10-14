@@ -3,7 +3,7 @@
 ## Formats and ownership
 
 - PNG textures; OGG audio; TTF fonts.
-- JSON maps for the MVP. TMX import may be added later through an explicit converter.
+- Version-1 JSON maps and embedded LDtk import; see [maps and settings](MAPS_AND_SETTINGS.md).
 - Client ResourceManager owns cached textures, fonts, and audio buffers. Entities
   store logical asset IDs only; shared simulation never loads rendering assets.
 - Shared map data lives in `data/maps/`; presentation assets live in `assets/`.
@@ -25,7 +25,7 @@ stable-ID spawn locations. Coordinates use world units, independent of texture
 pixels and isometric projection. Validate finite values, positive dimensions,
 bounds, unique IDs, nonoverlapping valid spawn footprints, and enough spawns for
 the two-player local MVP. Additional player counts follow later. Future network peers must agree on the map version/content identity
-before starting a round. Define the concrete JSON schema when map loading begins.
+before starting a round. The implemented JSON/LDtk contracts and validation limits are in [maps and settings](MAPS_AND_SETTINGS.md).
 
 ## Loading and failure
 
