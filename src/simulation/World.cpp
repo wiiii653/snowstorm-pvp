@@ -1,0 +1,273 @@
+#include "snowstorm/simulation/World.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+
+namespace
+{
+using snowstorm::Vector2;
+constexpr float miss = 2.0F;
+float circleHit(Vector2 start, Vector2 delta, Vector2 center, float radius)
+{
+    const Vector2 offset{start.x - center.x, start.y - center.y};
+    const float c = offset.x * offset.x + offset.y * offset.y - radius * radius;
+    if (c <= 0) return 0;
+    const float a = delta.x * delta.x + delta.y * delta.y;
+    if (a == 0) return miss;
+    const float b = offset.x * delta.x + offset.y * delta.y;
+    const float discriminant = b * b - a * c;
+    if (discriminant < 0) return miss;
+    const float t = (-b - std::sqrt(discriminant)) / a;
+    return t >= 0 && t <= 1 ? t : miss;
+}
+float boxHit(Vector2 start, Vector2 delta, Vector2 low, Vector2 high)
+{
+    float enter = 0;
+    float leave = 1;
+    const std::array<float, 2> s{start.x, start.y}, d{delta.x, delta.y};
+    const std::array<float, 2> lo{low.x, low.y}, hi{high.x, high.y};
+    for (std::size_t axis = 0; axis < 2; ++axis)
+    {
+        if (d[axis] == 0)
+        {
+            if (s[axis] < lo[axis] || s[axis] > hi[axis]) return miss;
+            continue;
+        }
+        const float a = (lo[axis] - s[axis]) / d[axis];
+        const float b = (hi[axis] - s[axis]) / d[axis];
+        enter = std::max(enter, std::min(a, b));
+        leave = std::min(leave, std::max(a, b));
+        if (enter > leave) return miss;
+    }
+    return enter;
+}
+// Sweep a circle against the actual rounded expansion, including corner arcs.
+float coverHit(Vector2 start, Vector2 delta, Vector2 low, Vector2 high)
+{
+    constexpr float r = snowstorm::World::snowballRadius;
+    float t = std::min(boxHit(start, delta, {low.x-r, low.y}, {high.x+r, high.y}),
+                       boxHit(start, delta, {low.x, low.y-r}, {high.x, high.y+r}));
+    for (const Vector2 corner : std::array<Vector2, 4>{{low, {low.x, high.y}, {high.x, low.y}, high}})
+        t = std::min(t, circleHit(start, delta, corner, r));
+    return t;
+}
+bool circleOverlaps(Vector2 p, float radius, Vector2 low, Vector2 high)
+{
+    const float dx = p.x-std::clamp(p.x, low.x, high.x);
+    const float dy = p.y-std::clamp(p.y, low.y, high.y);
+    return dx*dx+dy*dy < radius*radius;
+}
+constexpr std::array<Vector2, 4> spawns{{{4,4}, {20,20}, {20,4}, {4,20}}};
+
+float boundaryHit(Vector2 start, Vector2 delta)
+{
+    constexpr float lo = snowstorm::World::snowballRadius;
+    constexpr float hi = snowstorm::World::arenaSize - lo;
+    const Vector2 end{start.x + delta.x, start.y + delta.y};
+    float t = miss;
+    if (end.x < lo) t = std::min(t, (lo-start.x)/delta.x);
+    if (end.x > hi) t = std::min(t, (hi-start.x)/delta.x);
+    if (end.y < lo) t = std::min(t, (lo-start.y)/delta.y);
+    if (end.y > hi) t = std::min(t, (hi-start.y)/delta.y);
+    return t;
+}
+} // namespace
+
+namespace snowstorm
+{
+World::World(MatchRules rules)
+    : players_{{{{4.0F, 4.0F}, {0.70710678F, 0.70710678F}},
+                 {{20.0F, 20.0F}, {-0.70710678F, -0.70710678F}}}}, rules_(rules)
+{
+    if (rules.scoreLimit <= 0 || rules.duration == 0)
+        throw std::invalid_argument("Match score limit and duration must be positive");
+    snowballs_.reserve(16);
+    impacts_.reserve(16);
+    walls_.reserve(4);
+}
+bool World::canOccupy(Vector2 position) const noexcept
+{
+    if (position.x < playerRadius || position.y < playerRadius ||
+        position.x > arenaSize-playerRadius || position.y > arenaSize-playerRadius) return false;
+    if (circleOverlaps(position, playerRadius, {obstacleMin,obstacleMin}, {obstacleMax,obstacleMax}))
+        return false;
+    for (const auto& wall : walls_)
+        if (wall.health > 0 && circleOverlaps(position, playerRadius,
+            {wall.center.x-0.5F, wall.center.y-0.5F}, {wall.center.x+0.5F, wall.center.y+0.5F}))
+            return false;
+    return true;
+}
+BuildPlacement World::buildPlacement(std::size_t index) const
+{
+    const auto& p = players_.at(index);
+    const Vector2 center{std::floor(p.position.x+p.facing.x)+0.5F,
+                         std::floor(p.position.y+p.facing.y)+0.5F};
+    if (result_ != MatchResult::Playing) return {center, BuildStatus::Finished};
+    if (p.health == 0) return {center, BuildStatus::Dead};
+    if (tick_ < p.buildReady) return {center, BuildStatus::Cooldown};
+    const auto count = std::count_if(walls_.begin(), walls_.end(),
+        [index](const auto& w) { return w.owner == index && w.health > 0; });
+    if (static_cast<std::size_t>(count) >= maxWallsPerPlayer) return {center, BuildStatus::Limit};
+    const Vector2 low{center.x-0.5F,center.y-0.5F}, high{center.x+0.5F,center.y+0.5F};
+    if (low.x < 0 || low.y < 0 || high.x > arenaSize || high.y > arenaSize)
+        return {center, BuildStatus::Blocked};
+    if (low.x < obstacleMax && high.x > obstacleMin && low.y < obstacleMax && high.y > obstacleMin)
+        return {center, BuildStatus::Blocked};
+    for (const auto& other : players_)
+        if (other.health > 0 && circleOverlaps(other.position, playerRadius, low, high))
+            return {center, BuildStatus::Blocked};
+    for (const auto spawn : spawns)
+        if (circleOverlaps(spawn, playerRadius, low, high)) return {center, BuildStatus::Blocked};
+    for (const auto& wall : walls_)
+        if (wall.health > 0 && std::abs(center.x-wall.center.x) < 1 && std::abs(center.y-wall.center.y) < 1)
+            return {center, BuildStatus::Blocked};
+    return {center, BuildStatus::Ready};
+}
+
+void World::respawn(std::size_t index)
+{
+    const auto& other = players_[1-index];
+    float best = -1;
+    Vector2 selected = spawns[0];
+    for (auto point : spawns)
+    {
+        if (!canOccupy(point)) continue;
+        const float dx = point.x-other.position.x, dy = point.y-other.position.y;
+        const float distance = other.health > 0 ? dx*dx+dy*dy : 0;
+        if (other.health > 0 && distance < 4*playerRadius*playerRadius) continue;
+        if (distance > best) { best = distance; selected = point; }
+    }
+    if (best < 0) return; // Retry on the next tick if no valid spawn is available.
+    auto& p = players_[index];
+    p.position = selected;
+    const double length = std::hypot(12.0-selected.x, 12.0-selected.y);
+    p.facing = {static_cast<float>((12-selected.x)/length), static_cast<float>((12-selected.y)/length)};
+    p.health = 3;
+    p.respawnAt = 0;
+    p.protectedUntil = tick_+protectionDuration;
+    p.throwReady = tick_;
+}
+void World::advanceSnowballs()
+{
+    // Insertion order is monotonically increasing projectile ID order.
+    for (auto& ball : snowballs_)
+    {
+        if (tick_ >= ball.expiresAt) continue;
+        const Vector2 delta{ball.velocity.x / ticksPerSecond, ball.velocity.y / ticksPerSecond};
+        float hit = std::min(coverHit(ball.position, delta,
+            {obstacleMin,obstacleMin}, {obstacleMax,obstacleMax}), boundaryHit(ball.position, delta));
+        std::size_t hitWall = walls_.size();
+        for (std::size_t i = 0; i < walls_.size(); ++i)
+        {
+            const auto& wall = walls_[i];
+            if (wall.health == 0) continue;
+            const float t = coverHit(ball.position, delta,
+                {wall.center.x-0.5F,wall.center.y-0.5F}, {wall.center.x+0.5F,wall.center.y+0.5F});
+            if (t < hit) { hit = t; hitWall = i; }
+        }
+        std::size_t victim = players_.size();
+        for (std::size_t i = 0; i < players_.size(); ++i)
+        {
+            if (i == ball.owner || players_[i].health == 0) continue;
+            const float t = circleHit(ball.position, delta, players_[i].position,
+                                      playerRadius+snowballRadius);
+            // Geometry takes precedence for equal-time contact; lower player ID wins ties.
+            if (t < hit) { hit = t; victim = i; hitWall = walls_.size(); }
+        }
+        if (hit <= 1)
+        {
+            const Vector2 position{ball.position.x+delta.x*hit, ball.position.y+delta.y*hit};
+            impacts_.push_back({position, tick_+8});
+            ball.expiresAt = tick_;
+            if (hitWall < walls_.size()) --walls_[hitWall].health;
+            if (victim < players_.size())
+            {
+                auto& p = players_[victim];
+                if (tick_ >= p.protectedUntil)
+                {
+                    --p.health;
+                    if (p.health == 0)
+                    {
+                        p.respawnAt = tick_+respawnDelay;
+                        ++players_[ball.owner].score;
+                    }
+                }
+            }
+        }
+        else { ball.position.x += delta.x; ball.position.y += delta.y; }
+    }
+    snowballs_.erase(std::remove_if(snowballs_.begin(), snowballs_.end(),
+        [this](const auto& b) { return tick_ >= b.expiresAt; }), snowballs_.end());
+}
+void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 2>& throws,
+                 const std::array<bool, 2>& builds, const std::array<Vector2, 2>& aim,
+                 const std::array<bool, 2>& twinStick)
+{
+    if (result_ != MatchResult::Playing) return;
+    ++tick_;
+    walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
+        [this](const auto& w) { return tick_ >= w.expiresAt || w.health == 0; }), walls_.end());
+    impacts_.erase(std::remove_if(impacts_.begin(), impacts_.end(),
+        [this](const auto& impact) { return tick_ >= impact.expiresAt; }), impacts_.end());
+    constexpr float distance = playerSpeed / ticksPerSecond;
+    for (std::size_t i = 0; i < players_.size(); ++i)
+    {
+        auto& p = players_[i];
+        if (p.health == 0 && tick_ >= p.respawnAt) respawn(i);
+        if (p.health == 0) continue;
+        const auto intent = clampMovement(movement[i]);
+        const auto stickAim = clampMovement(aim[i]);
+        const bool hasAim = stickAim.x != 0 || stickAim.y != 0;
+        const auto direction = hasAim ? stickAim : intent;
+        if (hasAim || (!twinStick[i] && (intent.x != 0 || intent.y != 0)))
+        {
+            const auto length = std::hypot(static_cast<double>(direction.x), static_cast<double>(direction.y));
+            p.facing = {static_cast<float>(direction.x/length), static_cast<float>(direction.y/length)};
+        }
+        const Vector2 nextX{p.position.x+intent.x*distance, p.position.y};
+        if (canOccupy(nextX)) p.position = nextX;
+        const Vector2 nextY{p.position.x, p.position.y+intent.y*distance};
+        if (canOccupy(nextY)) p.position = nextY;
+    }
+    for (std::size_t i = 0; i < players_.size(); ++i)
+    {
+        auto& p = players_[i];
+        if (builds[i])
+        {
+            const auto placement = buildPlacement(i);
+            p.lastBuildStatus = placement.status;
+            p.buildFeedbackUntil = tick_+30;
+            if (placement.status == BuildStatus::Ready)
+            {
+                walls_.push_back({nextEntityId_++, placement.center, i, tick_+wallLifetime});
+                p.buildReady = tick_+buildCooldown;
+                p.protectedUntil = tick_;
+            }
+        }
+        if (p.health > 0 && throws[i] && tick_ >= p.throwReady)
+        {
+            p.protectedUntil = tick_;
+            p.throwReady = tick_+throwCooldown;
+            snowballs_.push_back({nextEntityId_++, p.position,
+                {p.facing.x*snowballSpeed, p.facing.y*snowballSpeed}, i, tick_+snowballLifetime});
+        }
+    }
+    advanceSnowballs();
+    walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
+        [](const auto& w) { return w.health == 0; }), walls_.end());
+    if (tick_ >= rules_.duration || players_[0].score >= rules_.scoreLimit || players_[1].score >= rules_.scoreLimit)
+    {
+        result_ = players_[0].score == players_[1].score ? MatchResult::Draw :
+                  players_[0].score > players_[1].score ? MatchResult::Player1 : MatchResult::Player2;
+    }
+}
+const std::array<Player, 2>& World::players() const noexcept { return players_; }
+const std::vector<Snowball>& World::snowballs() const noexcept { return snowballs_; }
+const std::vector<SnowWall>& World::walls() const noexcept { return walls_; }
+const std::vector<Impact>& World::impacts() const noexcept { return impacts_; }
+Tick World::tick() const noexcept { return tick_; }
+Tick World::remainingTicks() const noexcept { return tick_ >= rules_.duration ? 0 : rules_.duration-tick_; }
+MatchResult World::result() const noexcept { return result_; }
+} // namespace snowstorm

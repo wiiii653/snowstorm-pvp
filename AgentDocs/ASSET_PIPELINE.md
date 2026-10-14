@@ -1,0 +1,50 @@
+# Asset pipeline
+
+## Formats and ownership
+
+- PNG textures; OGG audio; TTF fonts.
+- JSON maps for the MVP. TMX import may be added later through an explicit converter.
+- Client ResourceManager owns cached textures, fonts, and audio buffers. Entities
+  store logical asset IDs only; shared simulation never loads rendering assets.
+- Shared map data lives in `data/maps/`; presentation assets live in `assets/`.
+
+Use lowercase descriptive filenames and stable logical IDs. Avoid absolute paths
+and dependence on the current working directory. The client resolves a configured
+asset root. Currently the default is the `assets/` folder beside the executable;
+`--assets DIR` overrides it. CMake stages this folder on each client build. The
+client ResourceManager owns the player atlas and pine texture in `assets/sprites/`.
+The original pixel patterns and palettes are editable in
+`tools/generate_pixel_assets.py`; running that script regenerates PNGs using only
+the Python standard library. Bitmap lettering and remaining pixel geometry are
+in `client/SceneRenderer.cpp`. Legacy DejaVu font files are retained but unused.
+
+## Map contract
+
+A versioned map defines its ID, world bounds, static collision rectangles, and
+stable-ID spawn locations. Coordinates use world units, independent of texture
+pixels and isometric projection. Validate finite values, positive dimensions,
+bounds, unique IDs, nonoverlapping valid spawn footprints, and enough spawns for
+the two-player local MVP. Additional player counts follow later. Future network peers must agree on the map version/content identity
+before starting a round. Define the concrete JSON schema when map loading begins.
+
+## Loading and failure
+
+Load and validate required resources at startup or screen transitions, outside the
+simulation tick. Missing required maps/fonts/textures cause a clear error screen
+or startup failure. Optional audio may fall back to silence with a diagnostic.
+Placeholder art is acceptable and must follow the same loading paths.
+
+## Licensing
+
+Record source, author, license, and required attribution for each imported asset
+in `assets/LICENSES.md` when assets are introduced. Commit only redistributable
+files. Keep editable originals separately if size warrants it; document conversion
+commands and do not commit generated caches.
+
+## Pixel-art rendering
+
+Use a 640x360 offscreen render texture, whole-pixel positions, and unsmoothed sprite
+textures. Present it with nearest-neighbor integer enlargement and centered margins
+when necessary. Small windows below the native resolution use nearest-neighbor
+reduction. Keep gameplay coordinates and fixed ticks independent of pixel snapping.
+Do not blend smooth vector text or filtered sprites into the retro scene.

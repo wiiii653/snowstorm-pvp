@@ -1,0 +1,66 @@
+# Testing strategy
+
+Use Catch2 3.x and CTest. Shared simulation and protocol tests must run headlessly,
+without a display, audio device, or graphics context. Prefer deterministic fixtures
+and injected tick/clock inputs over sleeps.
+
+## Required coverage
+
+| Area | Behaviors |
+| --- | --- |
+| Movement | Diagonal normalization, bounds, obstacle/wall collision |
+| Combat | Cooldown boundaries, swept hits, owner immunity, protection, elimination credit |
+| Cover | Invalid placement, active limit, destruction, expiry, disconnect cleanup |
+| Match | Spawn selection, respawn, score/time victory, ties, insufficient players, reset |
+| Reproducibility | Same seed and tick inputs produce the same state on the same build/platform |
+| Protocol | Round trips, truncated/coalesced frames, bad lengths/types/versions, non-finite values |
+| Sessions | Admission limit, readiness, late join, timeout, duplicate input, disconnect |
+
+Networking tests below are deferred until that milestone.
+Use loopback integration tests for transport and a two-client full-match scenario.
+Use ephemeral ports and explicit deadlines; tests must clean up sockets/processes.
+Inject latency or delayed delivery in a test harness to validate interpolation and
+stale-input behavior. Do not make public network access a test prerequisite.
+
+## Validation gates
+
+Every code change builds affected targets and runs relevant tests. Before each
+milestone is complete, run the full suite, Debug and Release builds, and a
+server-only build. Add sanitizer coverage where supported after bootstrap.
+Initially validate Linux; add Windows build coverage before claiming support.
+Document CI commands when CI is introduced.
+
+Manual local smoke checks cover two simultaneous input mappings on one shared
+screen, readable/resizable HUD, facing, pause/focus loss, audio fallback, and rematch.
+Test that pause freezes gameplay timers and clears pending actions. Network-session
+and disconnect smoke checks are deferred.
+Record actual commands and outcomes. Documentation-only edits require link and
+consistency checks, not fabricated build/test claims.
+
+## Implemented combat checks
+
+`CombatTests.cpp` exercises cooldown and lifetime boundaries, owner immunity,
+three-hit eliminations, dead-player input rejection, farthest-spawn respawn timing,
+protection absorbing a real incoming projectile, protection cancellation on throw,
+cover/boundary blocking, simultaneous elimination credit, score/time outcomes,
+frozen results, and fresh world state on rematch. Input focus/keyboard behavior
+still requires a manual smoke check; render previews do not replace that check.
+
+## Implemented cover checks
+
+`WallTests.cpp` covers snapped placement, self/opponent/static/arena/spawn/wall
+rejection, non-consuming invalid requests, exact cooldown/expiry boundaries,
+per-owner active bounds, movement blocking, three-hit destruction shielding a
+player, simultaneous placement conflicts, results gating, and rematch cleanup.
+Combat tests additionally check that building is rejected while dead, successful
+building ends protection, and rejected placement preserves protection.
+Manual keyboard/focus and two-person building playtests remain required.
+
+## Analog and controller checks
+
+`AnalogTests.cpp` checks radial deadzones, speed fractions, arbitrary independent
+shot angles, aim retention, and building while strafing. `ControllerTests.cpp`
+uses SDL virtual pads for PS4/PS5/Xbox mappings, normalized axes/triggers, hysteresis,
+neutral gating, swapping, disconnect/replacement, and visible camera angles.
+These are display-free tests, not physical USB/Bluetooth verification. Keep actual
+hardware checks and driver-specific limitations explicit in reports.

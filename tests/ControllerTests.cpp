@@ -1,0 +1,193 @@
+#include "Controllers.hpp"
+#include "InputProjection.hpp"
+#include "snowstorm/simulation/World.hpp"
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+namespace
+{
+class VirtualPad
+{
+public:
+    VirtualPad(const char* name, Uint16 vendor, Uint16 product, const char* type)
+    {
+        SDL_VirtualJoystickDesc desc{};
+        desc.version=SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+        desc.type=SDL_JOYSTICK_TYPE_GAMECONTROLLER;
+        desc.naxes=6;
+        desc.nbuttons=15;
+        desc.axis_mask=(1U<<6)-1;
+        desc.button_mask=(1U<<15)-1;
+        desc.vendor_id=vendor;
+        desc.product_id=product;
+        desc.name=name;
+        const int index=SDL_JoystickAttachVirtualEx(&desc);
+        REQUIRE(index>=0);
+        stick_=SDL_JoystickOpen(index);
+        REQUIRE(stick_!=nullptr);
+        id_=SDL_JoystickInstanceID(stick_);
+        char guid[33]{};
+        SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(stick_),guid,sizeof(guid));
+        const std::string mapping=std::string(guid)+","+name+
+            ",a:b0,b:b1,x:b2,y:b3,back:b4,guide:b5,start:b6,leftstick:b7,rightstick:b8,"
+            "leftshoulder:b9,rightshoulder:b10,leftx:a0,lefty:a1,rightx:a2,righty:a3,"
+            "lefttrigger:a4,righttrigger:a5,type:"+type+",";
+        REQUIRE(SDL_GameControllerAddMapping(mapping.c_str())>=0);
+        axis(4,-32768); axis(5,-32768);
+    }
+    ~VirtualPad() { disconnect(); }
+    void axis(int index, Sint16 value) { REQUIRE(SDL_JoystickSetVirtualAxis(stick_,index,value)==0); }
+    void button(int index, bool held) { REQUIRE(SDL_JoystickSetVirtualButton(stick_,index,held?1:0)==0); }
+    void disconnect()
+    {
+        if (!stick_) return;
+        SDL_JoystickClose(stick_);
+        stick_=nullptr;
+        for(int i=0;i<SDL_NumJoysticks();++i)
+            if (SDL_JoystickGetDeviceInstanceID(i)==id_) { SDL_JoystickDetachVirtual(i); break; }
+    }
+private:
+    SDL_Joystick* stick_{nullptr};
+    SDL_JoystickID id_{-1};
+};
+}
+
+TEST_CASE("PS4 PS5 and Xbox normalized layouts expose analog movement and aim", "[controllers]")
+{
+    snowstorm::Controllers controllers;
+    const char* name=nullptr;
+    const char* type=nullptr;
+    Uint16 vendor=0, product=0;
+    SECTION("DualShock 4") { name="Virtual DualShock4";type="PS4";vendor=0x054c;product=0x09cc; }
+    SECTION("DualSense") { name="Virtual DualSense";type="PS5";vendor=0x054c;product=0x0ce6; }
+    SECTION("Xbox") { name="Virtual Xbox";type="XboxOne";vendor=0x045e;product=0x0b13; }
+    VirtualPad pad(name,vendor,product,type);
+    const auto initial=controllers.poll();
+    REQUIRE(initial.players[0].connected);
+    pad.axis(0,19333); // Roughly 59% deflection -> 50% after radial deadzone.
+    pad.axis(2,24575);
+    pad.axis(3,-12000);
+    const auto sample=controllers.poll();
+    REQUIRE(sample.players[0].movement.x == Catch::Approx(0.5F).margin(0.001));
+    REQUIRE(sample.players[0].movement.y == 0);
+    REQUIRE(sample.players[0].aim.x > 0);
+    REQUIRE(sample.players[0].aim.y < 0);
+    REQUIRE(sample.players[0].aim.y/sample.players[0].aim.x == Catch::Approx((-12000.0F/32768)/(24575.0F/32767)));
+    pad.axis(4,12000);
+    pad.axis(5,12000);
+    const auto actions=controllers.poll();
+    REQUIRE(actions.players[0].throwPressed);
+    REQUIRE(actions.players[0].buildPressed);
+    REQUIRE(controllers.labels()[0] == (std::string(type) == "XboxOne" ? "XBOX" : type));
+    snowstorm::World world;
+    const auto aim=snowstorm::camera::worldInput(sample.players[0].aim);
+    world.step({}, {true,false}, {}, {{aim,{}}}, {true,false});
+    REQUIRE(world.snowballs().size() == 1);
+    const auto velocity=world.snowballs()[0].velocity;
+    REQUIRE((velocity.y*snowstorm::camera::yPixelsPerUnit)/(velocity.x*snowstorm::camera::xPixelsPerUnit)
+        == Catch::Approx(sample.players[0].aim.y/sample.players[0].aim.x));
+}
+
+TEST_CASE("Triggers use hysteresis and cannot repeat while held", "[controllers]")
+{
+    snowstorm::Controllers controllers;
+    VirtualPad pad("Virtual Xbox",0x045e,0x0b13,"XboxOne");
+    (void)controllers.poll();
+    pad.axis(5,12000); // 68% trigger pressure.
+    REQUIRE(controllers.poll().players[0].throwPressed);
+    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    pad.axis(5,0); // 50%: remains held above the release threshold.
+    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    pad.axis(5,12000);
+    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    pad.axis(5,-32768);
+    (void)controllers.poll();
+    pad.axis(5,12000);
+    REQUIRE(controllers.poll().players[0].throwPressed);
+    pad.axis(4,12000);
+    REQUIRE(controllers.poll().players[0].buildPressed);
+}
+
+TEST_CASE("Connect and resume require neutral controls without phantom actions", "[controllers]")
+{
+    snowstorm::Controllers controllers;
+    VirtualPad pad("Virtual DualSense",0x054c,0x0ce6,"PS5");
+    pad.button(0,true);
+    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    pad.button(0,false);
+    (void)controllers.poll();
+    pad.button(0,true);
+    REQUIRE(controllers.poll().players[0].throwPressed);
+    controllers.blockUntilNeutral();
+    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    pad.button(0,false);
+    (void)controllers.poll();
+    pad.button(6,true);
+    REQUIRE(controllers.poll().players[0].pausePressed);
+    REQUIRE_FALSE(controllers.poll().players[0].pausePressed);
+}
+
+TEST_CASE("Two controller assignments survive hot unplug and support swapping", "[controllers]")
+{
+    snowstorm::Controllers controllers;
+    VirtualPad first("Virtual PS4",0x054c,0x09cc,"PS4");
+    VirtualPad second("Virtual Xbox",0x045e,0x0b13,"XboxOne");
+    (void)controllers.poll();
+    first.axis(0,32767);
+    second.axis(1,-32768);
+    auto sample=controllers.poll();
+    REQUIRE(sample.players[0].movement.x == 1);
+    REQUIRE(sample.players[1].movement.y == -1);
+    controllers.swapPlayers();
+    first.axis(0,0); second.axis(1,0);
+    (void)controllers.poll();
+    first.axis(0,32767);
+    sample=controllers.poll();
+    REQUIRE(sample.players[1].movement.x == 1);
+    REQUIRE(sample.players[0].movement.x == 0);
+    first.disconnect();
+    sample=controllers.poll();
+    REQUIRE(sample.disconnected);
+    REQUIRE_FALSE(sample.players[1].connected);
+    REQUIRE(sample.players[0].connected);
+    REQUIRE(sample.players[1].movement.x == 0);
+    REQUIRE_FALSE(sample.players[1].throwPressed);
+    REQUIRE_FALSE(controllers.poll().disconnected);
+    VirtualPad replacement("Virtual PS5",0x054c,0x0ce6,"PS5");
+    sample=controllers.poll();
+    REQUIRE(sample.players[0].connected);
+    REQUIRE(sample.players[1].connected);
+    REQUIRE(controllers.labels()[0] == "XBOX");
+    REQUIRE(controllers.labels()[1] == "PS5");
+}
+
+TEST_CASE("Screen-to-world projection retains analog magnitude and visible angle", "[controllers][analog]")
+{
+    const snowstorm::Vector2 screen{0.4F,-0.2F};
+    const auto world=snowstorm::camera::worldInput(screen);
+    REQUIRE(std::hypot(world.x,world.y) == Catch::Approx(std::hypot(screen.x,screen.y)));
+    REQUIRE((world.y*snowstorm::camera::yPixelsPerUnit)/(world.x*snowstorm::camera::xPixelsPerUnit)
+        == Catch::Approx(screen.y/screen.x));
+}
+
+TEST_CASE("Held sticks cannot move or aim until neutral after resume", "[controllers]")
+{
+    snowstorm::Controllers controllers;
+    VirtualPad pad("Virtual PS4",0x054c,0x09cc,"PS4");
+    (void)controllers.poll();
+    pad.axis(0,32767); pad.axis(2,24000);
+    REQUIRE(controllers.poll().players[0].movement.x == 1);
+    controllers.blockUntilNeutral();
+    auto sample=controllers.poll();
+    REQUIRE(sample.players[0].movement.x == 0);
+    REQUIRE(sample.players[0].aim.x == 0);
+    REQUIRE(sample.players[0].anyHeld);
+    pad.axis(0,0); pad.axis(2,0);
+    (void)controllers.poll();
+    pad.axis(0,32767);
+    REQUIRE(controllers.poll().players[0].movement.x == 1);
+}

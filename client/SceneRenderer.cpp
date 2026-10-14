@@ -1,0 +1,355 @@
+#include "SceneRenderer.hpp"
+#include "InputProjection.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <string_view>
+#include <string>
+#include <vector>
+
+namespace
+{
+using V = sf::Vector2f;
+using C = sf::Color;
+constexpr C ink{28, 43, 65};
+constexpr C snow{222, 240, 235};
+constexpr C white{245, 253, 244};
+constexpr C blue{104, 188, 233};
+constexpr C orange{255, 170, 82};
+
+V project(float x, float y, float height = 0)
+{
+    return {std::round(24 + x * snowstorm::camera::xPixelsPerUnit), std::round(56 + y * snowstorm::camera::yPixelsPerUnit - height)};
+}
+void rect(sf::RenderTarget& target, V pos, V size, C color)
+{
+    sf::RectangleShape shape(size);
+    shape.setPosition({std::round(pos.x), std::round(pos.y)});
+    shape.setFillColor(color);
+    target.draw(shape);
+}
+// Original 5x7 bitmap alphabet. Each row is a five-bit mask; no font smoothing.
+constexpr std::array<std::array<unsigned, 7>, 36> glyphs{{
+    {{14,17,17,31,17,17,17}}, {{30,17,17,30,17,17,30}}, {{14,17,16,16,16,17,14}},
+    {{30,17,17,17,17,17,30}}, {{31,16,16,30,16,16,31}}, {{31,16,16,30,16,16,16}},
+    {{14,17,16,23,17,17,15}}, {{17,17,17,31,17,17,17}}, {{14,4,4,4,4,4,14}},
+    {{7,2,2,2,18,18,12}}, {{17,18,20,24,20,18,17}}, {{16,16,16,16,16,16,31}},
+    {{17,27,21,21,17,17,17}}, {{17,25,21,19,17,17,17}}, {{14,17,17,17,17,17,14}},
+    {{30,17,17,30,16,16,16}}, {{14,17,17,17,21,18,13}}, {{30,17,17,30,20,18,17}},
+    {{15,16,16,14,1,1,30}}, {{31,4,4,4,4,4,4}}, {{17,17,17,17,17,17,14}},
+    {{17,17,17,17,17,10,4}}, {{17,17,17,21,21,21,10}}, {{17,17,10,4,10,17,17}},
+    {{17,17,10,4,4,4,4}}, {{31,1,2,4,8,16,31}},
+    {{14,17,19,21,25,17,14}}, {{4,12,4,4,4,4,14}}, {{14,17,1,2,4,8,31}},
+    {{30,1,1,14,1,1,30}}, {{2,6,10,18,31,2,2}}, {{31,16,16,30,1,1,30}},
+    {{14,16,16,30,17,17,14}}, {{31,1,2,4,8,8,8}}, {{14,17,17,14,17,17,14}},
+    {{14,17,17,15,1,1,14}}
+}};
+void text(sf::RenderTarget& target, std::string_view value, V position, C color, int scale = 1)
+{
+    for (const char c : value)
+    {
+        const int index = c >= 'A' && c <= 'Z' ? c - 'A' :
+                          c >= '0' && c <= '9' ? 26 + c - '0' : -1;
+        if (index >= 0)
+        {
+            for (int y = 0; y < 7; ++y)
+                for (int x = 0; x < 5; ++x)
+                    if (glyphs[static_cast<std::size_t>(index)][static_cast<std::size_t>(y)] & (16U >> x))
+                        rect(target, position + V{static_cast<float>(x * scale), static_cast<float>(y * scale)},
+                             {static_cast<float>(scale), static_cast<float>(scale)}, color);
+        }
+        else if (c == '-' || c == '/')
+        {
+            if (c == '-') rect(target, position + V{0, 3.0F * scale}, {5.0F * scale, static_cast<float>(scale)}, color);
+            else for (int i = 0; i < 5; ++i)
+                rect(target, position + V{static_cast<float>((4-i)*scale), static_cast<float>((i+1)*scale)},
+                     {static_cast<float>(scale), static_cast<float>(scale)}, color);
+        }
+        position.x += static_cast<float>(6 * scale);
+    }
+}
+void panel(sf::RenderTarget& target, V position, V size)
+{
+    rect(target, position + V{2, 2}, size, C(13, 29, 44));
+    rect(target, position, size, C(70, 99, 117));
+    rect(target, position + V{1, 1}, size - V{2, 2}, C(33, 56, 76));
+    rect(target, position + V{2, 2}, {size.x - 4, 1}, C(99, 140, 153));
+}
+void shadow(sf::RenderTarget& target, V p, float width)
+{
+    rect(target, p + V{-width / 2, -2}, {width, 4}, C(153, 183, 185));
+    rect(target, p + V{-width / 2 + 2, 2}, {width - 4, 1}, C(153, 183, 185));
+}
+void crate(sf::RenderTarget& target, V p)
+{
+    rect(target, p - V{8, 13}, {16, 15}, ink);
+    rect(target, p - V{7, 10}, {14, 11}, C(143, 99, 70));
+    for (int i = 0; i < 3; ++i)
+        rect(target, p + V{-5 + static_cast<float>(i * 5), -10}, {2, 10}, C(198, 147, 91));
+    rect(target, p - V{7, 11}, {14, 3}, C(198, 147, 91));
+    rect(target, p - V{8, 14}, {16, 3}, white);
+    rect(target, p - V{5, 11}, {4, 2}, snow);
+}
+void lamp(sf::RenderTarget& target, V p)
+{
+    rect(target, p - V{2, 20}, {3, 21}, ink);
+    rect(target, p - V{4, 1}, {7, 2}, C(72, 100, 114));
+    rect(target, p - V{5, 28}, {9, 10}, ink);
+    rect(target, p - V{4, 27}, {7, 7}, C(246, 185, 82));
+    rect(target, p - V{2, 26}, {3, 5}, C(255, 235, 166));
+    rect(target, p - V{6, 29}, {11, 2}, white);
+}
+void wall(sf::RenderTarget& target, const snowstorm::SnowWall& w, snowstorm::Tick tick)
+{
+    const auto a = project(w.center.x-0.5F,w.center.y-0.5F);
+    const auto b = project(w.center.x+0.5F,w.center.y+0.5F);
+    rect(target, a-V{1,8}, b-a+V{2,10}, ink);
+    rect(target, a-V{0,7}, b-a+V{0,7}, C(182,218,225));
+    rect(target, a-V{0,7}, {b.x-a.x,2}, white);
+    rect(target, {a.x,b.y-7}, {b.x-a.x,7}, C(107,163,185));
+    rect(target, a-V{0,5}, {2,b.y-a.y+4}, w.owner == 0 ? blue : orange);
+    for (int hp=0;hp<w.health;++hp)
+        rect(target, {a.x+5+static_cast<float>(hp*5),b.y-5}, {3,2}, white);
+    const float fraction = static_cast<float>(w.expiresAt-tick)/snowstorm::World::wallLifetime;
+    rect(target, {a.x,b.y+3}, {std::floor((b.x-a.x)*fraction),1}, w.owner == 0 ? blue : orange);
+}
+const char* buildMessage(snowstorm::BuildStatus status)
+{
+    using B = snowstorm::BuildStatus;
+    switch (status)
+    {
+    case B::Ready: return "BUILT";
+    case B::Cooldown: return "COOLDOWN";
+    case B::Limit: return "WALL LIMIT";
+    case B::Blocked: return "BLOCKED";
+    case B::Dead: return "RESPAWNING";
+    case B::Finished: return "MATCH OVER";
+    }
+    return "";
+}
+void fort(sf::RenderTarget& target)
+{
+    const auto topLeft = project(snowstorm::World::obstacleMin, snowstorm::World::obstacleMin);
+    const auto bottomRight = project(snowstorm::World::obstacleMax, snowstorm::World::obstacleMax);
+    shadow(target, {topLeft.x + (bottomRight.x - topLeft.x) / 2, bottomRight.y}, bottomRight.x - topLeft.x + 6);
+    rect(target, topLeft - V{1, 13}, bottomRight - topLeft + V{2, 14}, ink);
+    rect(target, topLeft - V{0, 12}, bottomRight - topLeft, C(180, 218, 224));
+    for (int row = 0; row < 4; ++row)
+        for (int col = 0; col < 4; ++col)
+        {
+            const auto p = project(10 + static_cast<float>(col), 10 + static_cast<float>(row), 12);
+            rect(target, p, {24, 10}, C(185, 221, 228));
+            rect(target, p, {24, 2}, white);
+            rect(target, p, {2, 10}, C(228, 246, 241));
+            rect(target, p + V{17, 3}, {4, 1}, C(215, 239, 235));
+        }
+    const auto bottom = project(10, 14);
+    rect(target, bottom - V{0, 12}, {bottomRight.x - topLeft.x, 12}, C(107, 163, 185));
+    for (int col = 0; col < 4; ++col)
+    {
+        rect(target, bottom + V{static_cast<float>(col * 25), -11}, {1, 11}, C(162, 207, 215));
+        rect(target, bottom + V{static_cast<float>(col * 25) + 2, -10}, {19, 2}, C(144, 195, 209));
+    }
+}
+} // namespace
+
+namespace snowstorm
+{
+ResourceManager::ResourceManager(const std::filesystem::path& root)
+    : players(root / "sprites/players.png"), pine(root / "sprites/pine.png")
+{
+    players.setSmooth(false);
+    pine.setSmooth(false);
+}
+SceneRenderer::SceneRenderer(const ResourceManager& resources) : resources_(resources)
+{
+}
+void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_t index, Tick tick) const
+{
+    const auto ground = project(p.position.x, p.position.y);
+    if (p.health == 0)
+    {
+        rect(target, ground - V{7, 2}, {14, 3}, white);
+        rect(target, ground - V{4, 4}, {8, 2}, snow);
+        const auto seconds = p.respawnAt > tick ? (p.respawnAt-tick+ticksPerSecond-1)/ticksPerSecond : 0;
+        text(target, "BACK IN " + std::to_string(seconds), ground - V{24, 14}, index == 0 ? blue : orange);
+        return;
+    }
+    if (tick < p.protectedUntil)
+    {
+        rect(target, ground - V{10, 24}, {20, 1}, blue);
+        rect(target, ground - V{11, 23}, {1, 25}, blue);
+        rect(target, ground + V{10, -23}, {1, 25}, blue);
+        rect(target, ground + V{-10, 2}, {20, 1}, blue);
+    }
+    shadow(target, ground, 17);
+    const float screenX = p.facing.x*camera::xPixelsPerUnit;
+    const float screenY = p.facing.y*camera::yPixelsPerUnit;
+    const int direction = std::abs(screenX) > std::abs(screenY) ?
+                          (screenX > 0 ? 2 : 3) : (screenY > 0 ? 0 : 1);
+    // Two-frame ambient pose; movement-specific animation can follow combat work.
+    const int frame = static_cast<int>((tick / 15) % 2);
+    sf::Sprite sprite(resources_.players, sf::IntRect({direction * 16,
+        (static_cast<int>(index) * 2 + frame) * 24}, {16, 24}));
+    sprite.setPosition(ground - V{8, 22});
+    target.draw(sprite);
+    text(target, index == 0 ? "P1" : "P2", ground - V{5, 32}, index == 0 ? blue : orange);
+    const auto aim = project(p.position.x + p.facing.x * 0.8F, p.position.y + p.facing.y * 0.8F);
+    rect(target, aim - V{1, 1}, {3, 2}, index == 0 ? blue : orange);
+}
+void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
+                         const std::array<std::string, 2>& controllers) const
+{
+    target.clear(C(24, 40, 57));
+    for (int i = 0; i < 80; ++i)
+        rect(target, {static_cast<float>((i * 83 + 13) % 640), static_cast<float>((i * 43 + 7) % 360)},
+             {1, 1}, C(61, 86, 103));
+    const auto a = project(0, 0);
+    const auto b = project(24, 24);
+    rect(target, a + V{0, 6}, b - a + V{0, 6}, ink);
+    rect(target, a, b - a + V{0, 6}, C(87, 135, 157));
+    rect(target, a, b - a, snow);
+    // Deliberately sparse pixel clusters, not a smooth vector grid.
+    for (int y = 0; y < 24; ++y)
+        for (int x = 0; x < 24; ++x)
+        {
+            const auto p = project(static_cast<float>(x), static_cast<float>(y));
+            if ((x + y) % 2 == 0)
+                rect(target, p, {25, 10}, C(217, 235, 232));
+            const auto seed = x * 47 + y * 113;
+            if (seed % 4 == 0)
+            {
+                rect(target, p + V{7, 4}, {3, 1}, white);
+                rect(target, p + V{9, 3}, {2, 1}, white);
+            }
+            if (seed % 9 == 0)
+                rect(target, p + V{17, 7}, {2, 1}, C(181, 210, 216));
+        }
+    rect(target, a, {b.x-a.x, 2}, white);
+    rect(target, a, {2, b.y-a.y}, white);
+    rect(target, {b.x-2, a.y}, {2, b.y-a.y}, white);
+    rect(target, {a.x, b.y-2}, {b.x-a.x, 2}, white);
+    for (std::size_t i=0;i<world.players().size();++i)
+    {
+        if (world.players()[i].health == 0 || world.result() != MatchResult::Playing) continue;
+        const auto placement = world.buildPlacement(i);
+        const auto a = project(placement.center.x-0.5F,placement.center.y-0.5F);
+        const auto b = project(placement.center.x+0.5F,placement.center.y+0.5F);
+        const C color = placement.status == BuildStatus::Ready ? (i == 0 ? blue : orange) : C(189,100,104);
+        rect(target, a, {b.x-a.x,1}, color);
+        rect(target, a, {1,b.y-a.y}, color);
+        rect(target, {a.x,b.y-1}, {b.x-a.x,1}, color);
+        rect(target, {b.x-1,a.y}, {1,b.y-a.y}, color);
+    }
+    struct Item { float y; int kind; std::size_t index; V position; };
+    std::vector<Item> items{{project(12, 14).y, 0, 0, {}}};
+    constexpr std::array<V, 10> trees{{{-0.55F,3}, {-0.55F,9}, {-0.55F,19},
+        {4,-0.7F}, {10,-0.7F}, {19,-0.7F}, {24.55F,5}, {24.55F,19},
+        {5,24.7F}, {20,24.7F}}};
+    for (const auto tree : trees)
+    {
+        const auto p = project(tree.x, tree.y);
+        items.push_back({p.y, 1, 0, p});
+    }
+    for (std::size_t i = 0; i < world.walls().size(); ++i)
+        items.push_back({project(world.walls()[i].center.x, world.walls()[i].center.y+0.5F).y, 3, i, {}});
+    for (std::size_t i = 0; i < world.players().size(); ++i)
+        items.push_back({project(world.players()[i].position.x, world.players()[i].position.y).y, 2, i, {}});
+    std::stable_sort(items.begin(), items.end(), [](const auto& x, const auto& y) { return x.y < y.y; });
+    for (const auto& item : items)
+    {
+        if (item.kind == 0) fort(target);
+        else if (item.kind == 1)
+        {
+            sf::Sprite sprite(resources_.pine);
+            sprite.setPosition(item.position - V{10, 30});
+            target.draw(sprite);
+        }
+        else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick());
+        else player(target, world.players()[item.index], item.index, world.tick());
+    }
+    for (const auto& ball : world.snowballs())
+    {
+        const auto p = project(ball.position.x, ball.position.y, 8);
+        const auto trail = project(ball.position.x-ball.velocity.x*0.025F,
+                                   ball.position.y-ball.velocity.y*0.025F, 8);
+        rect(target, trail - V{1, 1}, {2, 2}, C(151, 192, 207));
+        rect(target, p - V{2, 2}, {5, 5}, ink);
+        rect(target, p - V{2, 1}, {4, 3}, white);
+        rect(target, p + V{0, 1}, {2, 1}, blue);
+    }
+    for (const auto& impact : world.impacts())
+    {
+        const auto p = project(impact.position.x, impact.position.y, 8);
+        const float spread = static_cast<float>(8-(impact.expiresAt-world.tick())) + 2;
+        for (const auto offset : std::array<V, 4>{{{-spread,0}, {spread,0}, {0,-spread}, {0,spread}}})
+            rect(target, p+offset, {2,2}, white);
+    }
+    lamp(target, project(-0.55F, 13));
+    lamp(target, project(15, -0.6F));
+    crate(target, project(24.55F, 12));
+    crate(target, project(12, 24.7F));
+    panel(target, {8, 5}, {624, 23});
+    text(target, "SNOWSTORM", {16, 10}, white, 2);
+    text(target, controllers[0].empty() && controllers[1].empty() ? "FROSTY CLEARING" : "LS MOVE RS AIM",
+         {250, 14}, C(148, 190, 199));
+    const auto seconds = (world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
+    const auto timer = std::to_string(seconds/60) + "-" + (seconds%60 < 10 ? "0" : "") + std::to_string(seconds%60);
+    text(target, "TIME " + timer, {420, 14}, white);
+    text(target, "LOCAL / 2P", {562, 14}, blue);
+    panel(target, {8, 324}, {624, 32});
+    text(target, controllers[0].empty() ? "P1 BLUE" : "P1 " + controllers[0], {16, 330}, blue);
+    const auto controls = [](const std::string& name, bool first) {
+        if (name.empty()) return first ? "WASD F THROW G BUILD" : "ARROWS K THROW L BUILD";
+        return name == "PS4" || name == "PS5" ? "R2 THROW L2 BUILD" : "RT THROW LT BUILD";
+    };
+    text(target, controls(controllers[0], true), {16, 339}, white);
+    text(target, controllers[1].empty() ? "P2 ORANGE" : "P2 " + controllers[1], {526, 330}, orange);
+    text(target, controls(controllers[1], false), {496, 339}, white);
+    for (std::size_t i = 0; i < 2; ++i)
+    {
+        const float x = i == 0 ? 68.0F : 590.0F;
+        for (int hp = 0; hp < 3; ++hp)
+            rect(target, {x + static_cast<float>(hp*7), 330}, {5, 6},
+                hp < world.players()[i].health ? (i == 0 ? blue : orange) : ink);
+        text(target, "PTS " + std::to_string(world.players()[i].score),
+             {i == 0 ? 105.0F : 472.0F, 330}, white);
+    }
+    for (std::size_t i=0;i<2;++i)
+    {
+        const auto& p = world.players()[i];
+        const auto count = std::count_if(world.walls().begin(),world.walls().end(),
+            [i](const auto& w) { return w.owner == i; });
+        const auto cooldown = p.buildReady > world.tick() ? (p.buildReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
+        const std::string state = p.health == 0 ? "RESPAWNING" :
+            p.buildFeedbackUntil > world.tick() ? buildMessage(p.lastBuildStatus) :
+            cooldown > 0 ? "BUILD IN " + std::to_string(cooldown) : "BUILD READY";
+        text(target, state+" / "+std::to_string(count)+" WALLS", {i == 0 ? 16.0F : 496.0F,348},
+             i == 0 ? blue : orange);
+    }
+    text(target, "FIRST TO 10 / 5 MIN", {266, 330}, white);
+    text(target, "ESC PAUSE / R REMATCH", {260, 341}, C(148, 190, 199));
+    if (world.result() != MatchResult::Playing)
+    {
+        rect(target, {0,0}, {640,360}, C(13, 29, 44, 180));
+        panel(target, {196, 132}, {248, 96});
+        const auto result = world.result();
+        const auto title = result == MatchResult::Draw ? "MATCH DRAW" :
+                           result == MatchResult::Player1 ? "BLUE WINS" : "ORANGE WINS";
+        text(target, title, {320.0F-static_cast<float>(std::string_view(title).size()*6), 145}, white, 2);
+        text(target, "BLUE " + std::to_string(world.players()[0].score) + " / ORANGE " +
+                     std::to_string(world.players()[1].score), {266, 177}, blue);
+        text(target, "R / A / CROSS TO REMATCH", {254, 205}, white);
+    }
+    if (paused && world.result() == MatchResult::Playing)
+    {
+        rect(target, {0,0}, {640,360}, C(13, 29, 44, 180));
+        panel(target, {202, 139}, {236, 82});
+        text(target, "SNOW BREAK", {260, 151}, white, 2);
+        text(target, "BOTH PLAYERS PAUSED", {266, 180}, blue);
+        text(target, "ESC / START TO RESUME", {260, 198}, white);
+        text(target, "TAB SWAPS PAD PLAYERS", {260, 211}, blue);
+    }
+}
+} // namespace snowstorm

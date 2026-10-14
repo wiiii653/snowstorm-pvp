@@ -1,0 +1,31 @@
+# Project instructions
+
+These instructions apply throughout this repository. Read the relevant guides in
+[AgentDocs](AgentDocs/AGENTS.md) before implementation.
+
+## Project constraints
+
+- Use C++17, CMake, and the SFML 3.0.2 API baseline.
+- Prefer the installed SFML package; use SFML 3 APIs and namespaced CMake targets.
+- Keep gameplay independent of SFML, rendering, audio, UI, and wall-clock time.
+- Prioritize simultaneous shared-screen local multiplayer. Run the authoritative
+  simulation locally; dedicated-server networking is deferred.
+- Prefer composition, RAII, explicit ownership, and small testable systems.
+- Use fixed simulation steps and seeded randomness; do not claim cross-platform
+  bitwise determinism without evidence.
+- Keep changes scoped to the current roadmap milestone. Do not add deferred
+  features or new dependencies without documenting their purpose.
+
+## Working procedure
+
+Inspect the existing files and dependency boundaries, implement a coherent change,
+then build and run relevant checks. Keep the project buildable once bootstrapped.
+Do not report planned commands as executed or passing. If a check cannot run,
+explain the blocker. Report changed behavior, validation, and remaining limitations.
+
+The build foundation and shared-screen combat prototype are implemented, including
+health, respawns, scoring, match results, and buildable snow walls. Setup menus
+and networking remain planned. PS4/PS5/Xbox input and independent proportional
+movement/aim are implemented through a client-only SDL adapter; hardware checks
+remain outstanding.
+Do not describe planned commands or features as already available.

@@ -1,0 +1,72 @@
+# Architecture
+
+## Current local-play priority
+
+The shared-screen game owns one authoritative simulation in the client process.
+Two local input adapters submit commands to that world; presentation reads it
+directly. Networking, sessions, and snapshot interpolation are deferred. Pause
+stops simulation ticks for both players. The boundaries below preserve a future
+server path, without requiring transport in the local client.
+
+## Future network dependency boundaries
+
+An arrow means “depends on”:
+
+```text
+client -> presentation -> simulation -> core
+client -> protocol -> core
+server -> simulation -> core
+server -> protocol -> core
+transport -> protocol -> core
+client/server -> transport
+```
+
+`core` contains IDs, math primitives, configuration, and tick types. `simulation`
+owns world state, collision, combat, cover, and match rules. `protocol` will contain
+bounded message structures and serialization when networking begins. `transport` owns sockets and session
+I/O. `presentation` owns SFML graphics, audio, input mapping, HUD, and screens.
+Neither simulation nor protocol depends on SFML. Transport may use SFML Network
+and System; the server must not link Graphics, Window, or Audio.
+
+## Authority and timing
+
+For future network play, the server alone changes authoritative world state. Clients send intentions, never
+accepted positions, damage, health, or score. Each server tick consumes validated
+input and advances the simulation by exactly 1/30 second.
+Use an accumulator with a bounded catch-up budget; never stretch the simulation
+step. Log sustained overload and reduce nonessential work rather than silently
+changing tick rate. Keep clocks and socket I/O outside simulation.
+
+## State and communication
+
+Entities contain state; systems own behavior. Prefer direct function calls and
+explicit command/event queues. A typed, tick-local event buffer carries events
+such as hit, elimination, and match-ended to consumers. Avoid a global EventBus
+with hidden ordering or ownership. Screen state uses an explicit state machine:
+main menu, local setup, playing, paused, and results. Connecting, lobby, and
+disconnected screens belong to future networking work.
+
+## Reproducibility
+
+Use stable entity iteration, explicit collision tie-breaking, a recorded random
+seed, and integer tick timers. Floating-point world math is acceptable initially.
+The target is reproducibility within the same build/platform, verified by replay
+checks. Cross-platform bitwise determinism and lockstep networking are not promised.
+Authoritative snapshots correct client state.
+
+## Lifetime and failure
+
+Each match owns its world and entity storage. Sessions reference stable IDs, not
+pointers into containers. ResourceManager belongs to the client. Network failures
+become explicit session events; malformed packets cannot mutate the world.
+Keep errors at process boundaries actionable, with context and nonzero exit codes
+for startup failures.
+
+## Controller adapter
+
+`client/Controllers` uses client-only SDL2 for device mapping and input. It creates
+no SDL window, renderer, or audio device. Normalized movement/aim and press events
+flow through the client loop into the headless simulation; no device types or
+SDL headers enter gameplay. `client/InputProjection.hpp` converts stick directions
+into world directions using the same scales as rendering. A separate virtual-pad
+test executable links SDL without SFML/display dependencies.

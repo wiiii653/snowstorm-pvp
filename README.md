@@ -1,0 +1,134 @@
+# Snowstorm PvP
+
+An isometric snowball arena game, working title **Izometryczna Śnieżna Zadymka PvP**.
+
+## Current status
+
+The build foundation and first local combat prototype are implemented: two
+players share a screen-filling orthographic arena with fixed-step movement, boundary/obstacle
+collision, facing indicators, pause, and reset. Headless simulation tests cover
+movement, combat, respawn/protection, scoring, and match outcomes. The retro pixel-art scene includes directional winter sprites, snow tiles, ice
+cover, pines, lanterns, crates, bitmap lettering, and a pause overlay. Snowballs, health, respawns, scores, timed matches, and results/rematches are
+implemented. Buildable snow walls are implemented; setup menus remain unfinished. Networking is deferred; its optional server is only a scaffold.
+
+## First playable release
+
+Two players share one computer, keyboard, and screen, moving simultaneously around
+one arena, throwing snowballs, building temporary cover, and competing in a
+free-for-all match. No server is needed; networking is deferred.
+See the [game design](AgentDocs/GAME_DESIGN_DOCUMENT.md) for proposed tuning values
+and the [roadmap](AgentDocs/ROADMAP.md) for acceptance criteria.
+
+## Intended toolchain
+
+- C++17 and CMake 3.20 or newer.
+- SFML 3.0.2 for client graphics, windowing, input, audio, and networking.
+- SDL2 2.32.10 for client controller mappings (already installed locally).
+- Catch2 3.7.1 for tests; JSON map support is planned, with library selection pending.
+- Linux first; Windows portability is a goal, not yet verified.
+
+Use the installed SFML 3.0.2 package through CMake; do not fetch an older SFML
+release. SFML 2.x APIs are outside the current baseline. The exact Catch2
+release is 3.7.1. CMake looks for an installed package first; downloading requires
+explicit opt-in with `-DSNOWSTORM_FETCH_CATCH2=ON`. The archive has a pinned SHA-256.
+
+## Build and run
+
+Install the SFML 3.0.2 development package and its platform dependencies first.
+On Linux, the client requires the SFML graphics/window/audio development
+prerequisites; the server only needs Network/System. See the
+[SFML build guide](https://www.sfml-dev.org/tutorials/3.0/getting-started/build-from-source/).
+Use `SFML_DIR` if its CMake package is outside standard search paths.
+
+With Catch2 3.7.1 installed:
+
+```sh
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build build-debug --parallel 4
+ctest --test-dir build-debug --output-on-failure
+./build-debug/snowstorm_client --help
+./build-debug/snowstorm_client
+```
+
+Without an installed Catch2 package, add `-DSNOWSTORM_FETCH_CATCH2=ON` to the
+configure command (requires network access on first configure), or supply an
+extracted 3.7.1 source tree with `-DFETCHCONTENT_SOURCE_DIR_CATCH2=/path/to/Catch2-3.7.1`.
+Downloads are disabled by default. Use `-DBUILD_TESTING=OFF` to omit tests entirely.
+
+Output paths above assume a single-configuration generator on Linux. For Release,
+use a separate `build-release` directory and `-DCMAKE_BUILD_TYPE=Release`.
+The server scaffold is disabled by default. To build it explicitly, use
+`-DSNOWSTORM_BUILD_CLIENT=OFF -DSNOWSTORM_BUILD_SERVER=ON`. A headless core/test-only
+build also sets `-DSNOWSTORM_BUILD_SERVER=OFF` and needs no SFML package.
+`-DSNOWSTORM_ENABLE_SANITIZERS=ON` enables ASan/UBSan on supported Unix compilers.
+
+The client opens the shared-screen combat prototype:
+
+| Input | Action |
+| --- | --- |
+| WASD | Move blue P1 |
+| Arrow keys | Move orange P2 |
+| Escape | Pause/resume both players |
+| F / K | P1 / P2 throw one snowball per press |
+| G / L | P1 / P2 build a snow wall |
+| R | Start a fresh match, clearing scores, health, and projectiles |
+
+Facing follows movement and is shown by a colored marker. Focus loss pauses the game;
+press Escape to resume, releasing movement keys before controlling players again.
+Players currently pass through each other; the central obstacle blocks movement.
+Close the window to exit. Snowballs deal 1 damage; 3 hits eliminate a player.
+Respawn takes 3 seconds and grants 1 second of protection, which ends if that
+player throws. A throw has a 0.5-second cooldown; holding F/K does not auto-fire.
+The central ice cover and arena boundaries stop snowballs. First to 10 points wins;
+at 5 minutes the higher score wins, or equal scores draw. Results freeze gameplay;
+press R for a rematch. Health, scores, and remaining time appear in the HUD.
+G/L builds one grid-snapped wall ahead of the player. Walls block both players
+and snowballs, take three hits to destroy, and expire after ten seconds. Building
+has a five-second cooldown and a maximum of two active walls per player. Your
+own snowballs damage your walls too. The placement outline shows the intended
+cell; blocked placements consume no cooldown. Move or turn if the cell overlaps
+a player, the arena edge, static cover, another wall, or a reserved spawn point.
+The HUD shows wall count, cooldown, and rejection feedback. Death does not remove
+walls or reset the build cooldown; rematching clears both.
+Some keyboards may suppress
+simultaneous key combinations; test your hardware before relying on those inputs.
+The optional server scaffold currently prints its configured tick rate and exits. `--connect` and
+`--port` are planned for the networking milestone and are not accepted yet.
+CMake copies `assets/` next to the executable at build time. Pixel sprite textures are loaded
+relative to that executable, so launching from a different working directory works.
+Use `--assets DIR` to override the resource root. Missing required sprites produce a startup
+error. Sprites can be rebuilt with `python3 tools/generate_pixel_assets.py`.
+The renderer uses original 5x7 bitmap lettering and needs no system fonts.
+The scene renders at 640x360 with nearest-neighbor integer enlargement (2x at
+1280x720). Resizing adds margins when needed to keep pixels square and evenly
+sized; windows below 640x360 use nearest-neighbor downscaling.
+`--screenshot FILE.png` renders the initial arena and exits (requires a graphics
+context/display). Format C++ changes
+using the checked-in `.clang-format` configuration.
+
+## PS4 / PS5 / Xbox controllers
+
+Use the left stick for proportional movement and the right stick for independent
+360-degree aiming. R2/RT throws, L2/LT builds, Options/Menu pauses, and Cross/A
+starts a rematch at results. R1/RB and Cross/A also throw; L1/LB and Square/X also
+build. Release and press again for another shot; holding does not auto-fire.
+The last aim direction is retained when the right stick returns to center.
+
+The first two connected mapped pads become P1/P2. Tab swaps pad slots and pauses;
+keyboard fallback remains available. Disconnecting pauses play. Return sticks to
+center and release buttons before resuming. Shots retain fixed speed/damage.
+
+Run `./build-debug/snowstorm_client --list-controllers` for detection diagnostics.
+See [controller support](AgentDocs/CONTROLLER_SUPPORT.md) for mappings, deadzones,
+USB/Bluetooth setup, and current hardware-test limitations. Physical controllers
+were not available here; PS4/PS5/Xbox mappings were tested with virtual devices.
+
+## Documentation
+
+Start with [agent instructions](AGENTS.md), [architecture](AgentDocs/ARCHITECTURE.md),
+[project structure](AgentDocs/PROJECT_STRUCTURE.md), and
+[networking](AgentDocs/NETWORKING_SPEC.md).
+The [documentation index](AgentDocs/AGENTS.md) links the remaining guides.
+
+Design defaults are implementation starting points, not claims about existing code.
+Change related documents together when a decision changes.
