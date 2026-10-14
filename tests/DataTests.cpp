@@ -28,6 +28,7 @@ struct TemporaryDirectory
 TEST_CASE("Arena validation rejects unsafe geometry and sorts stable IDs", "[maps]")
 {
     auto arena=defaultArena();
+    arena.obstacles={{1,{10,10},{14,14}}}; // Explicit geometry validation fixture.
     SECTION("Stable spawn ordering")
     {
         std::reverse(arena.spawns.begin(),arena.spawns.end());
@@ -49,7 +50,7 @@ TEST_CASE("Native and editable LDtk crossroads maps load the same cover", "[maps
 {
     const auto native=loadArena(maps/"frosty-crossroads.json");
     const auto editable=loadArena(maps/"frosty-crossroads.ldtk");
-    REQUIRE(native.obstacles.size()==7);
+    REQUIRE(native.obstacles.empty());
     REQUIRE(editable.obstacles.size()==native.obstacles.size());
     for (const auto& a:native.obstacles)
         REQUIRE(std::any_of(editable.obstacles.begin(),editable.obstacles.end(),[&](const auto& b) {
@@ -180,7 +181,11 @@ TEST_CASE("Holiday prop map validation rejects unsafe placements and malformed k
 {
     auto arena=defaultArena();
     SECTION("Spawn overlap") { arena.props[0].center={4,4}; }
-    SECTION("Cover overlap") { arena.props[0].center={12,12}; }
+    SECTION("Cover overlap")
+    {
+        arena.obstacles={{1,{10,10},{14,14}}};
+        arena.props[0].center={12,12};
+    }
     SECTION("Prop overlap") { arena.props[0].center=arena.props[1].center; }
     SECTION("Outside footprint") { arena.props[0].center={0.5F,8}; }
     SECTION("Duplicate ID") { arena.props[0].id=arena.props[1].id; }

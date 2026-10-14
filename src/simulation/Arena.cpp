@@ -9,7 +9,7 @@ namespace snowstorm
 Arena defaultArena()
 {
     return {"frosty-clearing", "FROSTY CLEARING", 24, 24,
-        {{1,{10,10},{14,14}}}, {{0,{4,4}}, {1,{20,20}}, {2,{20,4}}, {3,{4,20}}},
+        {}, {{0,{4,4}}, {1,{20,20}}, {2,{20,4}}, {3,{4,20}}},
         {{3,{6,8},ObstacleKind::Snowman}, {4,{18,16},ObstacleKind::Snowman},
          {5,{17,8},ObstacleKind::Tree}, {6,{7,16},ObstacleKind::Tree},
          {7,{12,6},ObstacleKind::BulbedTree}, {8,{12,18},ObstacleKind::BulbedTree}}};

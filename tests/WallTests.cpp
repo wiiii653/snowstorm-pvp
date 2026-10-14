@@ -49,6 +49,9 @@ TEST_CASE("Cover rejects arena boundaries static cover and spawn footprints", "[
     }
     SECTION("Central cover")
     {
+        auto arena = snowstorm::defaultArena();
+        arena.obstacles = {{1,{10,10},{14,14}}};
+        world = World({},arena);
         for(int i=0;i<41;++i) world.step({{{1,0},{}}});
         for(int i=0;i<46;++i) world.step({{{0,1},{}}});
         faceRight(world);

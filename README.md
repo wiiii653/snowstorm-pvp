@@ -8,7 +8,7 @@ The build foundation and first local combat prototype are implemented: two
 players share a screen-filling orthographic arena with fixed-step movement, boundary/obstacle
 collision, facing indicators, pause, and reset. Headless simulation tests cover
 movement, combat, respawn/protection, scoring, and match outcomes. The retro pixel-art scene includes directional winter sprites, snow tiles, ice
-cover, pines, lanterns, crates, bitmap lettering, and a pause overlay. Snowballs, health, respawns, scores, timed matches, and results/rematches are
+pines, lanterns, crates, bitmap lettering, and a pause overlay. Snowballs, health, respawns, scores, timed matches, and results/rematches are
 implemented. Buildable snow walls and six solid holiday obstacles are implemented. Bumping a lit
 tree breaks its bulbs and briefly stuns your player; bumping or shooting a snowman
 provokes a telegraphed return snowball. Plain trees provide cover. Bulbs reset on
@@ -17,7 +17,8 @@ seconds with a three-second cooldown: Left Shift (P1), Right Shift (P2), or Circ
 on a pad. Slides absorb opponent hits while allowing shots; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
-The main menu and player customization remain planned. Networking is deferred;
+Bundled arenas have no permanent rectangular ice blocks; players can still build
+temporary snow walls. The main menu and player customization remain planned. Networking is deferred;
 its optional server is only a scaffold.
 
 ## First playable release
@@ -87,11 +88,11 @@ The client opens the shared-screen combat prototype:
 
 Facing follows movement and is shown by a colored marker. Focus loss pauses the game;
 press Escape to resume, releasing movement keys before controlling players again.
-Players currently pass through each other; static cover blocks movement.
+Players currently pass through each other; trees, snowmen, and snow walls block movement.
 Close the window to exit. Snowballs deal 1 damage; 3 hits eliminate a player.
 Respawn takes 3 seconds and grants 1 second of protection, which ends if that
 player throws. A throw has a 0.5-second cooldown; holding F/K does not auto-fire.
-Static ice cover and arena boundaries stop snowballs. By default, first to 10 points wins;
+Holiday props, snow walls, and arena boundaries stop snowballs. By default, first to 10 points wins;
 at 5 minutes the higher score wins, or equal scores draw. Results freeze gameplay;
 press R for a rematch. Health, scores, and remaining time appear in the HUD.
 G/L builds one grid-snapped wall ahead of the player. Walls block both players

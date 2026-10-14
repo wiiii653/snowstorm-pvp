@@ -128,7 +128,9 @@ TEST_CASE("Protected respawn absorbs an incoming snowball without damage", "[com
 
 TEST_CASE("Central cover intercepts throws and snowballs expire", "[combat]")
 {
-    World world;
+    auto arena = snowstorm::defaultArena();
+    arena.obstacles = {{1,{10,10},{14,14}}}; // Explicit custom-cover fixture.
+    World world({},arena);
     world.step({}, {true,false}); // Initial aim points toward the central cover.
     idle(world, 30);
     REQUIRE(world.snowballs().empty());

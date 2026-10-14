@@ -20,7 +20,7 @@ non-solid with respect to each other. Validated JSON arenas, LDtk import, stable
 obstacle/spawn IDs, and map-defined respawn candidates are implemented. Current
 projectiles and walls also use stable IDs; randomness remains unused.
 The initial rendered scene was captured and visually inspected. It now includes
-retro pixel winter sprites, ice cover matching collision, pixel pines/lanterns/
+retro pixel winter sprites, holiday props, pixel pines/lanterns/
 crates, bitmap controls, and a pause overlay. Rendering uses a 640x360 internal
 frame with nearest-neighbor integer enlargement. Manual simultaneous-input smoke testing remains
 outstanding.
@@ -58,6 +58,10 @@ cover Circle/B mappings, neutral gating, edges, and diagnostic counts.
 Map/slide/hazard integration was verified with 67 Debug checks, 57 Release
 server-only checks, map validation/export and temporary settings save checks.
 Both bundled native map frames were rendered and visually inspected after merging.
+Permanent rectangular cover has been removed from default/native/LDtk bundled
+arenas. Holiday props and temporary snow walls remain; custom-map rectangular
+collision is supported. Regression checks cover traversal, shots, and building
+in the formerly blocked center.
 Manual two-person combat/building/hazard/slide playtesting remains outstanding.
 
 ### Remaining scope

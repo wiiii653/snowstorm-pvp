@@ -21,8 +21,8 @@ The game currently starts directly in a local match. F/K throws, health, respawn
 protection, elimination points, a five-minute timer, score/time results, and R rematch
 are implemented, together with G/L buildable snow walls and placement feedback.
 F2 match setup is implemented; the main menu remains planned. The default
-Frosty Crossroads has seven static cover blocks; Frosty Clearing retains the central
-block. JSON/LDtk maps define static cover and spawns; see [maps and settings](MAPS_AND_SETTINGS.md). Players currently pass through
+Frosty Crossroads and Frosty Clearing have no permanent rectangular ice cover.
+JSON/LDtk maps can define custom static cover and spawns; see [maps and settings](MAPS_AND_SETTINGS.md). Players currently pass through
 one another. Native bundled maps start at (4,4) and (20,20); respawns also use
 (20,4)/(4,20), farthest from the living opponent, breaking ties by stable spawn ID.
 Both bundled native JSON layouts also contain six solid holiday props:
@@ -99,7 +99,7 @@ and bulbed trees at (12,6)/(12,18). Each has a circular ground footprint of radi
 0.65 units, blocks movement and snowballs, and rejects overlapping wall placement.
 The layout preserves all four spawn footprints and the central diagonal route.
 Frosty Crossroads moves snowmen to (6,9)/(18,15) and plain trees to (18,8)/(6,16)
-to avoid its extra cover. Holiday props are optional native map data; custom maps
+retaining its distinct holiday-prop layout. Holiday props are optional native map data; custom maps
 and the current LDtk importer can define no props.
 
 Bumping an intact bulbed tree shatters its bulbs and freezes that player's movement,

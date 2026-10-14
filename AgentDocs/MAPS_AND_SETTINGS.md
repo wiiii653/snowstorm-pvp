@@ -12,8 +12,10 @@ Options are arena, score limit (1..50), duration (30..1800 seconds in 30-second
 steps), movement/aim radial deadzones (0..50%), combat animations, and window
 pixel scale (1..4). The default remains 10 points / 300 seconds / 18% movement /
 22% aim / animations on / 2x window size. The default arena is Frosty Crossroads;
-Frosty Clearing retains the original single central block. Both bundled native
-JSON maps also contain six holiday props, placed clear of cover and spawns.
+Frosty Clearing and Frosty Crossroads have no permanent rectangular cover. Both
+bundled native JSON maps contain six holiday props with different layouts.
+The bundled LDtk map also has an empty Collision layer. Custom map collision
+rectangles remain supported; temporary player-built snow walls are unchanged.
 
 Settings load from `$XDG_CONFIG_HOME/snowstorm-pvp/settings.json`, or
 `$HOME/.config/snowstorm-pvp/settings.json`. Without either environment variable,
@@ -88,8 +90,7 @@ has radius 0.65 units. At most 64 props are accepted, with unique IDs from 3 to
 outside the arena, overlaps with static cover/other props, and spawn overlap.
 Runtime bulb/reaction state belongs to the match and resets on rematch/setup;
 export saves only prop definitions. Dynamic snowball/wall IDs start above the
-largest prop ID. The bundled crossroads uses adjusted positions to preserve its
-extra cover blocks. The current LDtk import contract does not import holiday
+largest prop ID. The bundled crossroads uses a distinct holiday-prop layout. The current LDtk import contract does not import holiday
 props; export an arena to native JSON and add its optional `props` array to use them.
 
 ## Editing with LDtk

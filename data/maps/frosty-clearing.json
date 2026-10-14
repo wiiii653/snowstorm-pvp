@@ -6,15 +6,7 @@
     24,
     24
   ],
-  "obstacles": [
-    {
-      "id": 1,
-      "x": 10,
-      "y": 10,
-      "width": 4,
-      "height": 4
-    }
-  ],
+  "obstacles": [],
   "spawns": [
     {
       "id": 0,
