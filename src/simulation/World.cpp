@@ -97,6 +97,9 @@ bool World::canOccupy(Vector2 position) const noexcept
         if (wall.health > 0 && circleOverlaps(position, playerRadius,
             {wall.center.x-0.5F, wall.center.y-0.5F}, {wall.center.x+0.5F, wall.center.y+0.5F}))
             return false;
+    for (const auto& obstacle : obstacles_)
+        if (std::hypot(position.x-obstacle.center.x, position.y-obstacle.center.y) <
+            playerRadius+propRadius) return false;
     return true;
 }
 BuildPlacement World::buildPlacement(std::size_t index) const
@@ -106,6 +109,7 @@ BuildPlacement World::buildPlacement(std::size_t index) const
                          std::floor(p.position.y+p.facing.y)+0.5F};
     if (result_ != MatchResult::Playing) return {center, BuildStatus::Finished};
     if (p.health == 0) return {center, BuildStatus::Dead};
+    if (tick_ < p.stunnedUntil) return {center, BuildStatus::Stunned};
     if (tick_ < p.buildReady) return {center, BuildStatus::Cooldown};
     const auto count = std::count_if(walls_.begin(), walls_.end(),
         [index](const auto& w) { return w.owner == index && w.health > 0; });
@@ -115,6 +119,9 @@ BuildPlacement World::buildPlacement(std::size_t index) const
         return {center, BuildStatus::Blocked};
     if (low.x < obstacleMax && high.x > obstacleMin && low.y < obstacleMax && high.y > obstacleMin)
         return {center, BuildStatus::Blocked};
+    for (const auto& obstacle : obstacles_)
+        if (circleOverlaps(obstacle.center, propRadius, low, high))
+            return {center, BuildStatus::Blocked};
     for (const auto& other : players_)
         if (other.health > 0 && circleOverlaps(other.position, playerRadius, low, high))
             return {center, BuildStatus::Blocked};
@@ -148,6 +155,48 @@ void World::respawn(std::size_t index)
     p.respawnAt = 0;
     p.protectedUntil = tick_+protectionDuration;
     p.throwReady = tick_;
+    p.stunnedUntil = 0;
+    p.slideUntil = 0;
+    p.slideDirection = {};
+}
+void World::touchObstacle(std::size_t index, std::size_t player, bool bumped)
+{
+    auto& obstacle = obstacles_[index];
+    if (obstacle.kind == ObstacleKind::BulbedTree && obstacle.bulbsIntact)
+    {
+        obstacle.bulbsIntact = false;
+        obstacle.shatteredUntil = tick_+bulbStunDuration;
+        if (bumped && player < players_.size())
+        {
+            players_[player].stunnedUntil = tick_+bulbStunDuration;
+            players_[player].slideUntil = tick_;
+        }
+    }
+    if (obstacle.kind == ObstacleKind::Snowman && player < players_.size() &&
+        tick_ >= obstacle.reactionReady)
+    {
+        obstacle.reactionTarget = players_[player].position;
+        obstacle.reactionAt = tick_+snowmanWindup;
+        obstacle.reactionReady = tick_+snowmanCooldown;
+    }
+}
+void World::advanceObstacles()
+{
+    for (auto& obstacle : obstacles_)
+    {
+        if (obstacle.reactionAt == 0 || tick_ < obstacle.reactionAt) continue;
+        obstacle.reactionAt = 0;
+        const Vector2 offset{obstacle.reactionTarget.x-obstacle.center.x,
+                             obstacle.reactionTarget.y-obstacle.center.y};
+        const float length = std::hypot(offset.x, offset.y);
+        if (length == 0) continue;
+        const Vector2 direction{offset.x/length, offset.y/length};
+        constexpr float launchDistance = propRadius+snowballRadius+0.05F;
+        snowballs_.push_back({nextEntityId_++,
+            {obstacle.center.x+direction.x*launchDistance, obstacle.center.y+direction.y*launchDistance},
+            {direction.x*snowballSpeed, direction.y*snowballSpeed}, environmentOwner,
+            tick_+snowballLifetime});
+    }
 }
 void World::advanceSnowballs()
 {
@@ -159,13 +208,20 @@ void World::advanceSnowballs()
         float hit = std::min(coverHit(ball.position, delta,
             {obstacleMin,obstacleMin}, {obstacleMax,obstacleMax}), boundaryHit(ball.position, delta));
         std::size_t hitWall = walls_.size();
+        std::size_t hitObstacle = obstacles_.size();
+        for (std::size_t i = 0; i < obstacles_.size(); ++i)
+        {
+            const float t = circleHit(ball.position, delta, obstacles_[i].center,
+                                      propRadius+snowballRadius);
+            if (t < hit) { hit = t; hitObstacle = i; }
+        }
         for (std::size_t i = 0; i < walls_.size(); ++i)
         {
             const auto& wall = walls_[i];
             if (wall.health == 0) continue;
             const float t = coverHit(ball.position, delta,
                 {wall.center.x-0.5F,wall.center.y-0.5F}, {wall.center.x+0.5F,wall.center.y+0.5F});
-            if (t < hit) { hit = t; hitWall = i; }
+            if (t < hit) { hit = t; hitWall = i; hitObstacle = obstacles_.size(); }
         }
         std::size_t victim = players_.size();
         for (std::size_t i = 0; i < players_.size(); ++i)
@@ -174,7 +230,7 @@ void World::advanceSnowballs()
             const float t = circleHit(ball.position, delta, players_[i].position,
                                       playerRadius+snowballRadius);
             // Geometry takes precedence for equal-time contact; lower player ID wins ties.
-            if (t < hit) { hit = t; victim = i; hitWall = walls_.size(); }
+            if (t < hit) { hit = t; victim = i; hitWall = walls_.size(); hitObstacle = obstacles_.size(); }
         }
         if (hit <= 1)
         {
@@ -182,16 +238,19 @@ void World::advanceSnowballs()
             impacts_.push_back({position, tick_+8});
             ball.expiresAt = tick_;
             if (hitWall < walls_.size()) --walls_[hitWall].health;
+            if (hitObstacle < obstacles_.size()) touchObstacle(hitObstacle, ball.owner, false);
             if (victim < players_.size())
             {
                 auto& p = players_[victim];
-                if (tick_ >= p.protectedUntil)
+                const bool dodgingOpponent = ball.owner < players_.size() && tick_ < p.slideUntil;
+                if (tick_ >= p.protectedUntil && !dodgingOpponent)
                 {
                     --p.health;
                     if (p.health == 0)
                     {
                         p.respawnAt = tick_+respawnDelay;
-                        ++players_[ball.owner].score;
+                        p.slideUntil = tick_;
+                        if (ball.owner < players_.size()) ++players_[ball.owner].score;
                     }
                 }
             }
@@ -203,7 +262,7 @@ void World::advanceSnowballs()
 }
 void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 2>& throws,
                  const std::array<bool, 2>& builds, const std::array<Vector2, 2>& aim,
-                 const std::array<bool, 2>& twinStick)
+                 const std::array<bool, 2>& twinStick, const std::array<bool, 2>& slides)
 {
     if (result_ != MatchResult::Playing) return;
     ++tick_;
@@ -211,12 +270,11 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
         [this](const auto& w) { return tick_ >= w.expiresAt || w.health == 0; }), walls_.end());
     impacts_.erase(std::remove_if(impacts_.begin(), impacts_.end(),
         [this](const auto& impact) { return tick_ >= impact.expiresAt; }), impacts_.end());
-    constexpr float distance = playerSpeed / ticksPerSecond;
     for (std::size_t i = 0; i < players_.size(); ++i)
     {
         auto& p = players_[i];
         if (p.health == 0 && tick_ >= p.respawnAt) respawn(i);
-        if (p.health == 0) continue;
+        if (p.health == 0 || tick_ < p.stunnedUntil) continue;
         const auto intent = clampMovement(movement[i]);
         const auto stickAim = clampMovement(aim[i]);
         const bool hasAim = stickAim.x != 0 || stickAim.y != 0;
@@ -226,11 +284,32 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
             const auto length = std::hypot(static_cast<double>(direction.x), static_cast<double>(direction.y));
             p.facing = {static_cast<float>(direction.x/length), static_cast<float>(direction.y/length)};
         }
-        const Vector2 nextX{p.position.x+intent.x*distance, p.position.y};
+        if (slides[i] && tick_ >= p.slideReady && tick_ >= p.slideUntil)
+        {
+            const float length = std::hypot(intent.x, intent.y);
+            p.slideDirection = length > 0 ? Vector2{intent.x/length, intent.y/length} : p.facing;
+            p.slideUntil = tick_+slideDuration;
+            p.slideReady = tick_+slideCooldown;
+        }
+        const bool sliding = tick_ < p.slideUntil;
+        const auto travel = sliding ? p.slideDirection : intent;
+        const float distance = (sliding ? slideSpeed : playerSpeed)/ticksPerSecond;
+        const Vector2 nextX{p.position.x+travel.x*distance, p.position.y};
+        // Only attempted movement into a prop triggers its contact behavior.
+        const auto touch = [this, i](Vector2 next)
+        {
+            for (std::size_t j = 0; j < obstacles_.size(); ++j)
+                if (std::hypot(next.x-obstacles_[j].center.x, next.y-obstacles_[j].center.y) <
+                    playerRadius+propRadius) touchObstacle(j, i, true);
+        };
+        if (travel.x != 0) touch(nextX);
         if (canOccupy(nextX)) p.position = nextX;
-        const Vector2 nextY{p.position.x, p.position.y+intent.y*distance};
+        if (tick_ < p.stunnedUntil) continue;
+        const Vector2 nextY{p.position.x, p.position.y+travel.y*distance};
+        if (travel.y != 0) touch(nextY);
         if (canOccupy(nextY)) p.position = nextY;
     }
+    advanceObstacles();
     for (std::size_t i = 0; i < players_.size(); ++i)
     {
         auto& p = players_[i];
@@ -246,7 +325,7 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
                 p.protectedUntil = tick_;
             }
         }
-        if (p.health > 0 && throws[i] && tick_ >= p.throwReady)
+        if (p.health > 0 && tick_ >= p.stunnedUntil && throws[i] && tick_ >= p.throwReady)
         {
             p.protectedUntil = tick_;
             p.throwReady = tick_+throwCooldown;
@@ -266,6 +345,7 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
 const std::array<Player, 2>& World::players() const noexcept { return players_; }
 const std::vector<Snowball>& World::snowballs() const noexcept { return snowballs_; }
 const std::vector<SnowWall>& World::walls() const noexcept { return walls_; }
+const std::array<ArenaObstacle, 6>& World::obstacles() const noexcept { return obstacles_; }
 const std::vector<Impact>& World::impacts() const noexcept { return impacts_; }
 Tick World::tick() const noexcept { return tick_; }
 Tick World::remainingTicks() const noexcept { return tick_ >= rules_.duration ? 0 : rules_.duration-tick_; }

@@ -17,6 +17,7 @@ virtual mappings for all three families pass automated checks.
 | Independent 360-degree aim | Right stick | Right stick |
 | Throw, once per press | R2, R1, or Cross | RT, RB, or A |
 | Build, once per press | L2, L1, or Square | LT, LB, or X |
+| Slide, once per press | Circle | B |
 | Pause/resume | Options | Menu/Start |
 | Rematch at results | Cross or Options | A or Menu/Start |
 
@@ -71,14 +72,14 @@ are implemented.
 
 Launch `--controller-test` or press F3 in-game. The paused test screen displays
 family/name/slot, raw and deadzone-filtered stick positions, pressure bars, current
-SDL button IDs, and cumulative throw/build/start press counters. Diagnostics remain
+SDL button IDs, and cumulative throw/build/slide/start press counters. Diagnostics remain
 visible while neutral gating blocks gameplay. Activation is marked at 55% on each
 trigger bar. Hold a trigger to verify its counter increments once; release below
 35% to permit another press. C clears counters without retriggering held buttons.
 
 F3/Escape returns to the paused match; use Escape/Options/Menu to resume after
 releasing controls. Tab swaps player slots. While testing, pad menu/action buttons
-are diagnostic input only: no shots, building, rematch, or match-time advancement.
+are diagnostic input only: no shots, building, sliding, rematch, or match-time advancement.
 Focus loss and hotplug retain the normal pause/neutral-gating behavior.
 See the [physical playtest checklist and matrix](CONTROLLER_PLAYTEST.md).
 

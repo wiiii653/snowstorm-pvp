@@ -92,6 +92,7 @@ ControllerFrame Controllers::poll()
         auto& telemetry = input.telemetry;
         telemetry.throwPresses = slot.throwPresses;
         telemetry.buildPresses = slot.buildPresses;
+        telemetry.slidePresses = slot.slidePresses;
         telemetry.pausePresses = slot.pausePresses;
         telemetry.rawMovement = {axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX)),
                                  axis(SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY))};
@@ -111,13 +112,15 @@ ControllerFrame Controllers::poll()
         const bool confirm = button(pad, SDL_CONTROLLER_BUTTON_A);
         const bool throwing = rt || button(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) || confirm;
         const bool building = lt || button(pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) || button(pad, SDL_CONTROLLER_BUTTON_X);
+        const bool sliding = button(pad, SDL_CONTROLLER_BUTTON_B);
         const bool pausing = button(pad, SDL_CONTROLLER_BUTTON_START);
-        input.anyHeld = move.x != 0 || move.y != 0 || aim.x != 0 || aim.y != 0 || throwing || building || pausing;
+        input.anyHeld = move.x != 0 || move.y != 0 || aim.x != 0 || aim.y != 0 || throwing || building || sliding || pausing;
         // Connect/resume with all controls neutral before accepting actions.
         if (!slot.armed)
         {
             slot.throwing = throwing;
             slot.building = building;
+            slot.sliding = sliding;
             slot.pausing = pausing;
             slot.confirming = confirm;
             if (!input.anyHeld) slot.armed = true;
@@ -129,13 +132,16 @@ ControllerFrame Controllers::poll()
         input.aim = aim;
         input.throwPressed = edge(throwing, slot.throwing);
         input.buildPressed = edge(building, slot.building);
+        input.slidePressed = edge(sliding, slot.sliding);
         input.pausePressed = edge(pausing, slot.pausing);
         input.confirmPressed = edge(confirm, slot.confirming);
         if (input.throwPressed) ++slot.throwPresses;
         if (input.buildPressed) ++slot.buildPresses;
+        if (input.slidePressed) ++slot.slidePresses;
         if (input.pausePressed) ++slot.pausePresses;
         telemetry.throwPresses = slot.throwPresses;
         telemetry.buildPresses = slot.buildPresses;
+        telemetry.slidePresses = slot.slidePresses;
         telemetry.pausePresses = slot.pausePresses;
     }
     return frame;
@@ -182,6 +188,6 @@ void Controllers::swapPlayers()
 void Controllers::resetPressCounts()
 {
     for (auto& slot : slots_)
-        slot.throwPresses = slot.buildPresses = slot.pausePresses = 0;
+        slot.throwPresses = slot.buildPresses = slot.slidePresses = slot.pausePresses = 0;
 }
 } // namespace snowstorm

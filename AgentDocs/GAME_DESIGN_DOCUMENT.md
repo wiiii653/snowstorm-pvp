@@ -21,7 +21,8 @@ The game currently starts directly in a local match. F/K throws, health, respawn
 protection, elimination points, a five-minute timer, score/time results, and R rematch
 are implemented, together with G/L buildable snow walls and placement feedback.
 Menus remain planned. The built-in
-central ice block is indestructible static cover. Players currently pass through
+central ice block is indestructible static cover. Six solid holiday props now
+occupy the side lanes: two snowmen, two plain trees, and two bulbed trees. Players currently pass through
 one another. Initial spawns are (4,4) and (20,20); respawns choose among those and
 (20,4)/(4,20), farthest from the living opponent, using list order to break ties.
 
@@ -34,6 +35,7 @@ one another. Initial spawns are (4,4) and (20,20); respawns choose among those a
 | Player | Circle radius 0.35 units; 3 hit points |
 | Movement | 4 units/second; normalize diagonal input; no jumping |
 | Snowball | Radius 0.10 units; speed 12 units/second; lifetime 2 seconds |
+| Slide | 0.4-second burst at 8 units/second; 3-second cooldown from activation |
 | Throwing | Unlimited ammo; 0.5-second cooldown; 1 damage per hit |
 | Respawn | 3 seconds after elimination; 1 second of protection |
 | Scoring | 1 point per opponent elimination; no points for self/environment deaths |
@@ -43,7 +45,7 @@ one another. Initial spawns are (4,4) and (20,20); respawns choose among those a
 
 Spawn selection chooses the valid predefined location farthest from living players;
 break equal-distance ties by spawn ID. If no location is valid, retry next tick.
-Eliminated players cannot move, throw, or build. Protected players cannot take
+Eliminated players cannot move, throw, build, or slide. Protected players cannot take
 damage; throwing or building ends protection immediately.
 
 Snowballs are removed on their first collision with a player, wall, static obstacle,
@@ -66,6 +68,53 @@ walls, and both players' snowballs damage them by 1 per hit. Expired walls are
 removed before movement on the expiry tick. Success ends respawn protection;
 rejected placement preserves it. Simultaneous conflicting builds resolve in player
 slot order; the rejected request does not consume cooldown.
+
+## Slide dodge
+
+P1 Left Shift, P2 Right Shift, or controller Circle/B starts a slide. Slide movement
+locks to the current movement direction, normalized even for partial stick input;
+without movement it uses the current facing. The 12-tick (0.4-second) burst moves
+at 8 units/second and consumes a 90-tick (3-second) cooldown from activation.
+Ordinary proportional movement resumes on the exact end tick. Cooldown persists
+through death/respawn and resets on rematch. Requests during cooldown, death, or
+stun are consumed without queuing a later slide. Pause/results freeze deadlines.
+
+During the slide, opponent snowballs are consumed on contact without damage.
+Immunity ends exactly at the slide deadline. Independent aiming, throwing, and
+building remain available with their normal cooldowns; throwing/building still
+ends respawn protection but does not cancel slide immunity. Own-projectile immunity
+is unchanged. Environment snowballs still damage sliding players unless respawn
+protection applies. Boundaries, ice cover, walls, and holiday props remain solid;
+a blocked slide runs out its timer. Bulb contact stuns and cancels the slide,
+without refunding cooldown. Elimination also cancels it. A low pose, snow trail,
+blue outline, and separate readiness/countdown hints communicate slide state.
+Duration, speed, and cooldown need two-person balance testing.
+
+## Holiday obstacles
+
+The built-in map contains snowmen at (6,8)/(18,16), plain trees at (17,8)/(7,16),
+and bulbed trees at (12,6)/(12,18). Each has a circular ground footprint of radius
+0.65 units, blocks movement and snowballs, and rejects overlapping wall placement.
+The layout preserves all four spawn footprints and the central diagonal route.
+
+Bumping an intact bulbed tree shatters its bulbs and freezes that player's movement,
+aim, throwing, and building for 24 ticks (0.8 seconds), with a face-covering pose
+and recovery bar. It causes no health damage; the other player remains active.
+Recovery allows actions exactly at the deadline. A snowball can also break the
+bulbs without stunning its shooter. Broken trees remain solid cover, never stun
+again that round, and restore their bulbs on rematch. Stunned action presses are
+consumed rather than queued for recovery. Respawning clears any remaining stun.
+
+Bumping or shooting a snowman provokes one return snowball after a 15-tick
+(0.5-second) windup. A raised arm, LOOK OUT text, and target cross mark show the
+reaction. Aim locks to the offender's position at provocation, so moving dodges it.
+Each snowman has a 90-tick (3-second) cooldown measured from provocation; further
+contacts during cooldown do not extend its windup. Snowmen remain stationary,
+indestructible cover. Their snowballs obey normal collision/protection rules and
+cause one damage to either player, with no elimination points. Environment shots
+never provoke another snowman. All hazard timers use simulation ticks and freeze
+with pause/results; rematch clears every hazard state. Numeric defaults still need
+two-person playtesting.
 
 ## Match flow
 

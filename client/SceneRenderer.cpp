@@ -125,9 +125,83 @@ const char* buildMessage(snowstorm::BuildStatus status)
     case B::Limit: return "WALL LIMIT";
     case B::Blocked: return "BLOCKED";
     case B::Dead: return "RESPAWNING";
+    case B::Stunned: return "STUNNED";
     case B::Finished: return "MATCH OVER";
     }
     return "";
+}
+void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacle,
+               snowstorm::Tick tick)
+{
+    const auto p = project(obstacle.center.x, obstacle.center.y);
+    // Snow footprint matches the circular collision radius in the flattened camera.
+    shadow(target, p, 32);
+    rect(target, p+V{-13,-4}, {26,8}, C(190,217,219));
+    if (obstacle.kind == snowstorm::ObstacleKind::Snowman)
+    {
+        rect(target, p+V{-12,-15}, {24,15}, ink);
+        rect(target, p+V{-10,-17}, {20,17}, white);
+        rect(target, p+V{-7,-26}, {14,12}, ink);
+        rect(target, p+V{-6,-26}, {12,10}, white);
+        rect(target, p+V{-9,-29}, {18,3}, ink);
+        rect(target, p+V{-6,-35}, {12,7}, ink);
+        rect(target, p+V{-6,-30}, {12,2}, C(219,93,90));
+        rect(target, p+V{-4,-23}, {2,2}, ink);
+        rect(target, p+V{3,-23}, {2,2}, ink);
+        rect(target, p+V{0,-21}, {7,2}, orange);
+        rect(target, p+V{-8,-16}, {16,3}, C(219,93,90));
+        rect(target, p+V{4,-14}, {3,7}, C(219,93,90));
+        rect(target, p+V{-1,-10}, {2,2}, ink);
+        rect(target, p+V{-1,-5}, {2,2}, ink);
+        const bool winding = obstacle.reactionAt > tick;
+        rect(target, p+V{-18,winding ? -23.0F : -14.0F}, {7,2}, C(119,83,64));
+        rect(target, p+V{11,-14}, {7,2}, C(119,83,64));
+        if (winding)
+        {
+            rect(target, p+V{-20,-27}, {5,5}, white);
+            text(target, "LOOK OUT", p+V{20,-30}, orange);
+            const auto aim = project(obstacle.reactionTarget.x, obstacle.reactionTarget.y);
+            rect(target, aim-V{5,0}, {11,1}, orange);
+            rect(target, aim-V{0,4}, {1,9}, orange);
+        }
+        return;
+    }
+    rect(target, p+V{-3,-5}, {6,7}, C(119,83,64));
+    for (int tier=0; tier<3; ++tier)
+    {
+        const float y = -34+static_cast<float>(tier*9);
+        for (int row=0; row<10; ++row)
+        {
+            const float half = static_cast<float>(1+tier*3+row);
+            rect(target, p+V{-half,y+static_cast<float>(row)}, {half*2+1,1}, ink);
+            if (row < 9)
+                rect(target, p+V{-half+1,y+static_cast<float>(row)}, {half*2-1,1},
+                     row < 3 ? white : C(39,102,91));
+        }
+        rect(target, p+V{-4,y+6}, {5,1}, C(72,142,115));
+    }
+    if (obstacle.kind == snowstorm::ObstacleKind::BulbedTree)
+    {
+        rect(target, p+V{-2,-38}, {5,5}, C(255,218,105));
+        constexpr std::array<V,6> bulbs{{{-4,-26},{4,-22},{-7,-18},{7,-14},{-10,-10},{1,-8}}};
+        for (std::size_t i=0; i<bulbs.size(); ++i)
+        {
+            const C color = i%2 == 0 ? C(248,101,107) : C(255,218,105);
+            if (obstacle.bulbsIntact)
+            {
+                rect(target, p+bulbs[i]-V{1,1}, {4,4}, ink);
+                rect(target, p+bulbs[i], {2,2}, color);
+            }
+            else
+            {
+                rect(target, p+bulbs[i], {2,1}, ink);
+                const float spread = static_cast<float>(i)*5-13;
+                rect(target, p+V{spread,4+static_cast<float>(i%2)*2}, {2,1}, color);
+                if (tick < obstacle.shatteredUntil)
+                    rect(target, p+V{spread,-12-static_cast<float>(i%3)*5}, {2,2}, color);
+            }
+        }
+    }
 }
 void fort(sf::RenderTarget& target)
 {
@@ -194,7 +268,31 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
     sf::Sprite sprite(resources_.players, sf::IntRect({direction * 16,
         (static_cast<int>(index) * 2 + frame) * 24}, {16, 24}));
     sprite.setPosition(ground - V{8, 22});
+    if (tick < p.slideUntil)
+    {
+        const V trail{-p.slideDirection.x*camera::xPixelsPerUnit*0.45F,
+                      -p.slideDirection.y*camera::yPixelsPerUnit*0.45F};
+        for (int i=1; i<=3; ++i)
+            rect(target, ground+trail*static_cast<float>(i)-V{2,1}, {5,2}, white);
+        rect(target, ground-V{11,13}, {22,1}, blue);
+        rect(target, ground+V{-11,1}, {22,1}, blue);
+        sprite.setScale({1.0F,0.5F});
+        sprite.setPosition(ground-V{8,11});
+    }
     target.draw(sprite);
+    if (tick < p.stunnedUntil)
+    {
+        // Both mittens cover the face, with raised sleeves and a recovery bar.
+        const auto coat = index == 0 ? blue : orange;
+        rect(target, ground+V{-7,-15}, {4,6}, coat);
+        rect(target, ground+V{3,-15}, {4,6}, coat);
+        rect(target, ground+V{-5,-19}, {5,5}, C(255,218,173));
+        rect(target, ground+V{0,-19}, {5,5}, C(255,218,173));
+        text(target, "OUCH", ground-V{11,43}, orange);
+        rect(target, ground-V{9,35}, {18,2}, ink);
+        rect(target, ground-V{9,35},
+             {18*static_cast<float>(p.stunnedUntil-tick)/World::bulbStunDuration,2}, orange);
+    }
     text(target, index == 0 ? "P1" : "P2", ground - V{5, 32}, index == 0 ? blue : orange);
     const auto aim = project(p.position.x + p.facing.x * 0.8F, p.position.y + p.facing.y * 0.8F);
     rect(target, aim - V{1, 1}, {3, 2}, index == 0 ? blue : orange);
@@ -255,6 +353,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     }
     for (std::size_t i = 0; i < world.walls().size(); ++i)
         items.push_back({project(world.walls()[i].center.x, world.walls()[i].center.y+0.5F).y, 3, i, {}});
+    for (std::size_t i = 0; i < world.obstacles().size(); ++i)
+        items.push_back({project(world.obstacles()[i].center.x, world.obstacles()[i].center.y).y, 4, i, {}});
     for (std::size_t i = 0; i < world.players().size(); ++i)
         items.push_back({project(world.players()[i].position.x, world.players()[i].position.y).y, 2, i, {}});
     std::stable_sort(items.begin(), items.end(), [](const auto& x, const auto& y) { return x.y < y.y; });
@@ -268,8 +368,13 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             target.draw(sprite);
         }
         else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick());
+        else if (item.kind == 4) arenaProp(target, world.obstacles()[item.index], world.tick());
         else player(target, world.players()[item.index], item.index, world.tick());
     }
+    // Keep the brief face-covering reaction readable when a tall tree occludes it.
+    for (std::size_t i=0; i<world.players().size(); ++i)
+        if (world.players()[i].health > 0 && world.tick() < world.players()[i].stunnedUntil)
+            player(target, world.players()[i], i, world.tick());
     for (const auto& ball : world.snowballs())
     {
         const auto p = project(ball.position.x, ball.position.y, 8);
@@ -299,6 +404,20 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     const auto timer = std::to_string(seconds/60) + "-" + (seconds%60 < 10 ? "0" : "") + std::to_string(seconds%60);
     text(target, "TIME " + timer, {420, 14}, white);
     text(target, "LOCAL / 2P", {562, 14}, blue);
+    for (std::size_t i=0; i<2; ++i)
+    {
+        const auto& p = world.players()[i];
+        const auto cooldown = p.slideReady > world.tick() ?
+            (p.slideReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
+        const std::string key = controllers[i].empty() ? (i == 0 ? "LSHIFT" : "RSHIFT") :
+            (controllers[i] == "PS4" || controllers[i] == "PS5" ? "CIRCLE" : "B");
+        const std::string state = p.health == 0 ? "RESPAWNING" :
+            world.tick() < p.stunnedUntil ? "STUNNED" :
+            world.tick() < p.slideUntil ? "SLIDING" :
+            cooldown > 0 ? "SLIDE IN "+std::to_string(cooldown) : "SLIDE READY";
+        panel(target, {i == 0 ? 8.0F : 476.0F,32}, {156,19});
+        text(target, key+" / "+state, {i == 0 ? 16.0F : 484.0F,38}, i == 0 ? blue : orange);
+    }
     panel(target, {8, 324}, {624, 32});
     text(target, controllers[0].empty() ? "P1 BLUE" : "P1 " + controllers[0], {16, 330}, blue);
     const auto controls = [](const std::string& name, bool first) {
@@ -324,6 +443,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             [i](const auto& w) { return w.owner == i; });
         const auto cooldown = p.buildReady > world.tick() ? (p.buildReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
         const std::string state = p.health == 0 ? "RESPAWNING" :
+            world.tick() < p.stunnedUntil ? "STUNNED" :
             p.buildFeedbackUntil > world.tick() ? buildMessage(p.lastBuildStatus) :
             cooldown > 0 ? "BUILD IN " + std::to_string(cooldown) : "BUILD READY";
         text(target, state+" / "+std::to_string(count)+" WALLS", {i == 0 ? 16.0F : 496.0F,348},
@@ -425,6 +545,7 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
         text(target, buttons.substr(0,46), {x+10,263}, color);
         text(target, "THROW "+std::to_string(t.throwPresses)+" BUILD "+std::to_string(t.buildPresses)+
                      " START "+std::to_string(t.pausePresses), {x+10,279}, white);
+        text(target, "SLIDE "+std::to_string(t.slidePresses)+" / CIRCLE OR B", {x+10,290}, color);
     }
     panel(target, {8,307}, {624,45});
     text(target, "COLORED DOT RAW / WHITE DOT DEADZONE OUTPUT", {18,315}, white);

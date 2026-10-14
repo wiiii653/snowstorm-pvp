@@ -22,6 +22,7 @@ struct ControllerTelemetry
     bool ready{false};
     std::uint64_t throwPresses{0};
     std::uint64_t buildPresses{0};
+    std::uint64_t slidePresses{0};
     std::uint64_t pausePresses{0};
 };
 struct ControllerInput
@@ -31,6 +32,7 @@ struct ControllerInput
     bool connected{false};
     bool throwPressed{false};
     bool buildPressed{false};
+    bool slidePressed{false};
     bool pausePressed{false};
     bool confirmPressed{false};
     bool anyHeld{false};
@@ -67,12 +69,14 @@ private:
         bool armed{false};
         bool throwing{false};
         bool building{false};
+        bool sliding{false};
         bool pausing{false};
         bool confirming{false};
         bool rightTrigger{false};
         bool leftTrigger{false};
         std::uint64_t throwPresses{0};
         std::uint64_t buildPresses{0};
+        std::uint64_t slidePresses{0};
         std::uint64_t pausePresses{0};
     };
     std::array<Slot, 2> slots_;

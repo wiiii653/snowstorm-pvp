@@ -59,8 +59,9 @@ int run(int argc, char* argv[])
         {
             std::cout << "Usage: snowstorm_client [--assets DIR] [--screenshot FILE] [--list-controllers]\n"
                          "       [--controller-mappings FILE] [--controller-test]\n"
-                         "P1 WASD / F throw / G build; P2 arrows / K throw / L build; Escape pause; R rematch.\n"
-                         "Pads: LS move / RS aim / RT throw / LT build / Start pause / A rematch.\n"
+                         "P1 WASD / F throw / G build / LShift slide;\n"
+                         "P2 arrows / K throw / L build / RShift slide; Escape pause; R rematch.\n"
+                         "Pads: LS move / RS aim / RT throw / LT build / Circle or B slide / Start pause / A rematch.\n"
                          "F3 tests pads. Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
             return 0;
         }
@@ -133,9 +134,11 @@ int run(int argc, char* argv[])
     bool waitForRelease = false;
     std::array<bool, 2> pendingThrows{};
     std::array<bool, 2> pendingBuilds{};
+    std::array<bool, 2> pendingSlides{};
     const auto resetControls = [&] {
         pendingThrows = {};
         pendingBuilds = {};
+        pendingSlides = {};
         waitForRelease = true;
         controllers.blockUntilNeutral();
         accumulator = 0;
@@ -186,6 +189,8 @@ int run(int argc, char* argv[])
                     if (key->code == Key::K) pendingThrows[1] = true;
                     if (key->code == Key::G) pendingBuilds[0] = true;
                     if (key->code == Key::L) pendingBuilds[1] = true;
+                    if (key->code == Key::LShift) pendingSlides[0] = true;
+                    if (key->code == Key::RShift) pendingSlides[1] = true;
                 }
             }
         }
@@ -225,13 +230,15 @@ int run(int argc, char* argv[])
                 {
                     pendingThrows[i] = pendingThrows[i] || pad.throwPressed;
                     pendingBuilds[i] = pendingBuilds[i] || pad.buildPressed;
+                    pendingSlides[i] = pendingSlides[i] || pad.slidePressed;
                 }
             }
         }
         if (waitForRelease)
         {
             constexpr std::array keys{Key::W, Key::A, Key::S, Key::D, Key::Up, Key::Left,
-                                      Key::Down, Key::Right, Key::F, Key::K, Key::G, Key::L};
+                                      Key::Down, Key::Right, Key::F, Key::K, Key::G, Key::L,
+                                      Key::LShift, Key::RShift};
             const bool keyboardHeld = std::any_of(keys.begin(), keys.end(),
                 [](Key key) { return sf::Keyboard::isKeyPressed(key); });
             const bool padHeld = pads.players[0].anyHeld || pads.players[1].anyHeld;
@@ -240,15 +247,17 @@ int run(int argc, char* argv[])
             aim = {};
             pendingThrows = {};
             pendingBuilds = {};
+            pendingSlides = {};
         }
         if (!paused && !controllerTest)
         {
             accumulator = std::min(accumulator + elapsed, 5.0 * snowstorm::tickSeconds);
             while (accumulator >= snowstorm::tickSeconds)
             {
-                world.step(input, pendingThrows, pendingBuilds, aim, twinStick);
+                world.step(input, pendingThrows, pendingBuilds, aim, twinStick, pendingSlides);
                 pendingThrows = {};
                 pendingBuilds = {};
+                pendingSlides = {};
                 accumulator -= snowstorm::tickSeconds;
             }
         }

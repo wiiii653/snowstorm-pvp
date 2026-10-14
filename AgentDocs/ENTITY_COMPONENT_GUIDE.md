@@ -8,14 +8,15 @@ as IDs and validate lookup results. Participant IDs and entity IDs are distinct 
 
 | Entity | State |
 | --- | --- |
-| Player | Transform, radius, movement intent, health, score, throw/build cooldowns, build feedback, respawn/protection ticks, participant ID (local slot for MVP) |
+| Player | Transform, radius, movement intent, health, score, throw/build cooldowns, build feedback, respawn/protection/stun ticks, slide direction/duration/cooldown, participant ID (local slot for MVP) |
 | Snowball | Transform, velocity, radius, owner ID, expiry tick |
 | SnowWall | Bounds, health, owner ID, expiry tick |
+| ArenaObstacle | Stable ID, center, kind, bulb state, shatter effect tick, reaction target/deadline/cooldown |
 
 Static obstacles and spawn points belong to map state. Pickups and bots are deferred.
 Keep rendering handles, sockets, textures, and audio out of entities.
 
-Current projectiles and walls share a monotonically increasing ID allocator.
+Current holiday props reserve IDs 3–8; subsequent projectiles and walls share a monotonically increasing ID allocator.
 Wall ownership refers to a local player slot, not a rendering object. Queries for
 placement status are read-only and used by both the renderer and command handler.
 
@@ -23,10 +24,10 @@ placement status are read-only and used by both the renderer and command handler
 
 1. Validate and collect commands in stable player-ID order.
 2. Remove expired walls/effects and apply due respawns.
-3. Move players and resolve static/wall collisions.
-4. Process throw/build requests in stable player-ID order.
+3. Activate eligible slide requests, move players, and resolve static/wall/prop collisions.
+4. Launch due snowman reactions, then process throw/build requests in stable player-ID order.
 5. Sweep projectiles; choose earliest impact, breaking equal-time ties by entity ID.
-6. Apply wall damage and player eliminations in stable projectile-ID order.
+6. Apply prop reactions, wall damage, and player eliminations in stable projectile-ID order.
 7. Remove destroyed/expired entities and evaluate match-end conditions.
 8. Publish tick events and any due snapshot.
 

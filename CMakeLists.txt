@@ -67,7 +67,7 @@ endif()
 
 if(BUILD_TESTING)
     include(cmake/Testing.cmake)
-    add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp)
+    add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp)
     target_link_libraries(snowstorm_tests PRIVATE snowstorm_simulation Catch2::Catch2WithMain)
     snowstorm_configure_target(snowstorm_tests)
     include(Catch)

@@ -78,9 +78,11 @@ TEST_CASE("PS4 PS5 and Xbox normalized layouts expose analog movement and aim", 
     REQUIRE(sample.players[0].aim.y/sample.players[0].aim.x == Catch::Approx((-12000.0F/32768)/(24575.0F/32767)));
     pad.axis(4,12000);
     pad.axis(5,12000);
+    pad.button(1,true);
     const auto actions=controllers.poll();
     REQUIRE(actions.players[0].throwPressed);
     REQUIRE(actions.players[0].buildPressed);
+    REQUIRE(actions.players[0].slidePressed);
     REQUIRE(controllers.labels()[0] == (std::string(type) == "XboxOne" ? "XBOX" : type));
     snowstorm::World world;
     const auto aim=snowstorm::camera::worldInput(sample.players[0].aim);
@@ -244,4 +246,34 @@ TEST_CASE("Diagnostic press counters count edges rather than held frames", "[con
     pad.axis(5,-32768); (void)controllers.poll();
     pad.axis(5,12000);
     REQUIRE(controllers.poll().players[0].telemetry.throwPresses == 1);
+}
+
+TEST_CASE("Slide buttons require neutral and count only fresh edges", "[controllers][slide]")
+{
+    snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
+    VirtualPad pad("Virtual Slide PS5",0x054c,0x0ce6,"PS5");
+    pad.button(1,true);
+    auto sample=controllers.poll();
+    REQUIRE(sample.players[0].anyHeld);
+    REQUIRE_FALSE(sample.players[0].slidePressed);
+    REQUIRE_FALSE(sample.players[0].telemetry.ready);
+    pad.button(1,false);
+    (void)controllers.poll();
+    pad.button(1,true);
+    sample=controllers.poll();
+    REQUIRE(sample.players[0].slidePressed);
+    REQUIRE(sample.players[0].telemetry.slidePresses == 1);
+    REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
+    controllers.resetPressCounts();
+    sample=controllers.poll();
+    REQUIRE(sample.players[0].telemetry.slidePresses == 0);
+    REQUIRE_FALSE(sample.players[0].slidePressed);
+    controllers.blockUntilNeutral();
+    REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
+    pad.button(1,false);
+    (void)controllers.poll();
+    pad.button(1,true);
+    REQUIRE(controllers.poll().players[0].slidePressed);
+    pad.disconnect();
+    REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
 }

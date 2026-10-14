@@ -9,7 +9,13 @@ players share a screen-filling orthographic arena with fixed-step movement, boun
 collision, facing indicators, pause, and reset. Headless simulation tests cover
 movement, combat, respawn/protection, scoring, and match outcomes. The retro pixel-art scene includes directional winter sprites, snow tiles, ice
 cover, pines, lanterns, crates, bitmap lettering, and a pause overlay. Snowballs, health, respawns, scores, timed matches, and results/rematches are
-implemented. Buildable snow walls are implemented; setup menus remain unfinished. Networking is deferred; its optional server is only a scaffold.
+implemented. Buildable snow walls and six solid holiday obstacles are implemented. Bumping a lit
+tree breaks its bulbs and briefly stuns your player; bumping or shooting a snowman
+provokes a telegraphed return snowball. Plain trees provide cover. Bulbs reset on
+rematch, and snowman eliminations award no points. Players can slide for 0.4
+seconds with a three-second cooldown: Left Shift (P1), Right Shift (P2), or Circle/B
+on a pad. Slides absorb opponent hits while allowing shots; obstacles and
+environment snowballs remain dangerous. Setup menus remain unfinished. Networking is deferred; its optional server is only a scaffold.
 
 ## First playable release
 
@@ -71,6 +77,7 @@ The client opens the shared-screen combat prototype:
 | Escape | Pause/resume both players |
 | F / K | P1 / P2 throw one snowball per press |
 | G / L | P1 / P2 build a snow wall |
+| Left Shift / Right Shift | P1 / P2 slide dodge |
 | R | Start a fresh match, clearing scores, health, and projectiles |
 | F3 | Open/close the live controller check; match remains paused |
 
@@ -110,7 +117,7 @@ using the checked-in `.clang-format` configuration.
 ## PS4 / PS5 / Xbox controllers
 
 Use the left stick for proportional movement and the right stick for independent
-360-degree aiming. R2/RT throws, L2/LT builds, Options/Menu pauses, and Cross/A
+360-degree aiming. R2/RT throws, L2/LT builds, Circle/B slides, Options/Menu pauses, and Cross/A
 starts a rematch at results. R1/RB and Cross/A also throw; L1/LB and Square/X also
 build. Release and press again for another shot; holding does not auto-fire.
 The last aim direction is retained when the right stick returns to center.

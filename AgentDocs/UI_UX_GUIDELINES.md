@@ -16,10 +16,10 @@ Do not make gameplay speed or aiming depend on viewport size or render frame rat
 
 ## MVP controls and screens
 
-| Player | Movement | Throw | Build |
-| --- | --- | --- | --- |
-| P1 | WASD | F | G |
-| P2 | Arrow keys | K | L |
+| Player | Movement | Throw | Build | Slide |
+| --- | --- | --- | --- | --- |
+| P1 | WASD | F | G | Left Shift |
+| P2 | Arrow keys | K | L | Right Shift |
 
 F/K throwing, health pips, scores, timer, respawn countdowns, protection outlines,
 results, R rematch, and G/L building are implemented. Setup menus remain planned.
@@ -28,8 +28,12 @@ blocked/on cooldown. The HUD shows build readiness/countdown, active wall count,
 and brief success/rejection feedback. Walls have health pips and lifetime bars.
 R also resets a running or paused match. A throw press is consumed once on the next
 simulation tick; presses during pause, results, or release gating are discarded.
-Pause/focus transitions clear pending throws and builds. Releasing movement, throw, and build keys
+Pause/focus transitions clear pending throws and builds. Releasing movement, throw, build, and slide keys
 is required after resume/reset to prevent held-key replay.
+
+Slide hints above the board show Left/Right Shift or Circle/B, readiness, and
+cooldown. A low pose, snow trail, and blue outline mark active sliding. Slide
+presses follow the same pause/focus/reset release gating as throws and builds.
 
 Keyboard aim follows the last nonzero movement direction; controller aim uses
 an independent right stick with retained aim on release (see

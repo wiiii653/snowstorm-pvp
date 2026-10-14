@@ -44,7 +44,18 @@ Implemented next: G/L grid-snapped snow walls, player/projectile collisions,
 three-hit destruction, exact lifetime/cooldown boundaries, owner limits, spawn
 reservations, placement outlines, rejection feedback, health pips, and lifetime
 bars. Wall placement and damaged-wall frames were visually inspected.
-Manual two-person combat/building playtesting remains outstanding.
+Six solid holiday props are implemented: plain trees, one-shot bulb-break contact
+stuns with face-covering feedback, and stationary snowmen with telegraphed
+retaliation/cooldowns. Headless obstacle tests cover collision, building exclusion,
+exact stun/windup/cooldown deadlines, neutral eliminations, replay, and rematch.
+Arena, bulb-stun, and snowman-windup frames were rendered and visually inspected.
+Slide dodges are implemented with a locked 12-tick burst, 90-tick cooldown,
+opponent-hit immunity while retaining shooting, keyboard/pad input, visible pose
+and readiness hints. Active-slide and cooldown frames were rendered and visually
+inspected. Headless tests cover timing, immunity, shooting, collisions,
+stun cancellation, environment damage, and lifecycle gating. Controller tests
+cover Circle/B mappings, neutral gating, edges, and diagnostic counts.
+Manual two-person combat/building/hazard/slide playtesting remains outstanding.
 
 ### Remaining scope
 

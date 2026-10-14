@@ -206,9 +206,9 @@ TEST_CASE("Snowball lifetime expires at the exact tick without an impact", "[com
 {
     World world;
     for (int i = 0; i < 30; ++i) world.step({{{-1,0},{}}});
-    for (int i = 0; i < 15; ++i) world.step({{{0,1},{}}});
-    // A diagonal lane misses the obstacle and remains inside the arena for 2s.
-    world.step({{{1,1},{}}}, {true,false});
+    for (int i = 0; i < 8; ++i) world.step({{{0,1},{}}});
+    // A shallow lane misses the central cover and holiday props for the full lifetime.
+    world.step({}, {true,false}, {}, {{{1,0.25F},{}}}, {true,false});
     REQUIRE(world.snowballs().size() == 1);
     const auto expiry = world.snowballs()[0].expiresAt;
     while (world.tick()+1 < expiry) world.step({});

@@ -1,0 +1,188 @@
+#include "snowstorm/simulation/World.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+
+namespace
+{
+using snowstorm::World;
+using snowstorm::Vector2;
+void idle(World& world, int ticks)
+{
+    for (int i=0; i<ticks; ++i) world.step({});
+}
+// Travel only through known clear lanes; fail if a fixture route becomes blocked.
+void moveTo(World& world, Vector2 target)
+{
+    for (int i=0; i<300; ++i)
+    {
+        const auto position = world.players()[0].position;
+        const Vector2 delta{target.x-position.x, target.y-position.y};
+        if (std::hypot(delta.x, delta.y) < 0.001F) return;
+        constexpr float step = World::playerSpeed/snowstorm::ticksPerSecond;
+        world.step({{{delta.x/step,delta.y/step},{}}});
+    }
+    FAIL("Obstacle fixture route was blocked");
+}
+void faceDown(World& world, bool fire = false)
+{
+    world.step({}, {fire,false}, {}, {{{0,1},{}}}, {true,false});
+}
+}
+
+TEST_CASE("Holiday props block movement projectiles and building", "[obstacles]")
+{
+    World world;
+    SECTION("Plain tree")
+    {
+        moveTo(world, {17,4});
+        moveTo(world, {17,6});
+        for (int i=0; i<30; ++i) world.step({{{0,1},{}}});
+        REQUIRE(world.players()[0].position.y <= 8-World::propRadius-World::playerRadius);
+        REQUIRE(world.players()[0].stunnedUntil == 0);
+        REQUIRE(world.players()[0].health == 3);
+        faceDown(world, true);
+        REQUIRE(world.snowballs().empty());
+        REQUIRE_FALSE(world.impacts().empty());
+        REQUIRE(world.buildPlacement(0).status == snowstorm::BuildStatus::Blocked);
+        world.step({}, {}, {true,false});
+        REQUIRE(world.walls().empty());
+        REQUIRE(world.players()[0].buildReady == 0);
+    }
+    SECTION("Bulbed tree projectile contact")
+    {
+        moveTo(world, {12,4});
+        faceDown(world, true);
+        idle(world, 5);
+        REQUIRE_FALSE(world.obstacles()[4].bulbsIntact);
+        REQUIRE(world.snowballs().empty());
+        REQUIRE(world.players()[0].stunnedUntil == 0);
+        REQUIRE(world.players()[0].health == 3);
+        for (int i=0; i<60; ++i) world.step({{{0,1},{}}});
+        REQUIRE(world.players()[0].position.y <= 6-World::propRadius-World::playerRadius);
+        REQUIRE(world.players()[0].stunnedUntil == 0);
+    }
+}
+
+TEST_CASE("Bumping bulbs stuns only the offender until the exact recovery tick", "[obstacles]")
+{
+    World world;
+    moveTo(world, {12,4});
+    for (int i=0; i<30 && world.players()[0].stunnedUntil == 0; ++i)
+        world.step({{{0,1},{}}});
+    REQUIRE_FALSE(world.obstacles()[4].bulbsIntact);
+    const auto deadline = world.players()[0].stunnedUntil;
+    REQUIRE(deadline == world.tick()+World::bulbStunDuration);
+    const auto position = world.players()[0].position;
+    const auto facing = world.players()[0].facing;
+    const auto other = world.players()[1].position;
+    while (world.tick()+1 < deadline)
+    {
+        world.step({{{-1,0},{1,0}}}, {true,false}, {true,false}, {{{1,0},{}}});
+        REQUIRE(world.players()[0].position.x == position.x);
+        REQUIRE(world.players()[0].position.y == position.y);
+        REQUIRE(world.players()[0].facing.x == facing.x);
+        REQUIRE(world.buildPlacement(0).status == snowstorm::BuildStatus::Stunned);
+        REQUIRE(world.players()[0].lastBuildStatus == snowstorm::BuildStatus::Stunned);
+        REQUIRE(world.players()[0].throwReady == 0);
+        REQUIRE(world.players()[0].buildReady == 0);
+        REQUIRE(world.walls().empty());
+        REQUIRE(world.snowballs().empty());
+    }
+    REQUIRE(world.players()[1].position.x > other.x);
+    REQUIRE(world.players()[0].health == 3);
+    world.step({{{-1,0},{}}}, {true,false});
+    REQUIRE(world.tick() == deadline);
+    REQUIRE(world.players()[0].position.x < position.x);
+    REQUIRE(world.players()[0].throwReady == world.tick()+World::throwCooldown);
+    // Continued bumps against the broken tree never refresh the penalty.
+    for (int i=0; i<60; ++i) world.step({{{0,1},{}}});
+    REQUIRE(world.players()[0].stunnedUntil == deadline);
+    world = World{};
+    REQUIRE(world.obstacles()[4].bulbsIntact);
+    REQUIRE(world.players()[0].stunnedUntil == 0);
+}
+
+TEST_CASE("Snowmen wind up retaliate and respect the exact cooldown", "[obstacles]")
+{
+    World world;
+    moveTo(world, {6,4});
+    faceDown(world, true);
+    for (int i=0; i<30 && world.obstacles()[0].reactionAt == 0; ++i) world.step({});
+    REQUIRE(world.obstacles()[0].reactionAt != 0);
+    const auto launch = world.obstacles()[0].reactionAt;
+    const auto ready = world.obstacles()[0].reactionReady;
+    REQUIRE(launch == world.tick()+World::snowmanWindup);
+    REQUIRE(ready == world.tick()+World::snowmanCooldown);
+    while (world.tick()+1 < launch) world.step({});
+    REQUIRE(world.snowballs().empty());
+    world.step({});
+    REQUIRE(world.snowballs().size() == 1);
+    REQUIRE(world.snowballs()[0].owner == World::environmentOwner);
+    REQUIRE(world.players()[0].health == 3);
+    idle(world, 15);
+    REQUIRE(world.players()[0].health == 2);
+    REQUIRE(world.players()[0].score == 0);
+    REQUIRE(world.players()[1].score == 0);
+    // Move into the snowman and keep bumping through the cooldown deadline.
+    moveTo(world, {6,6});
+    while (world.tick()+1 < ready) world.step({{{0,1},{}}});
+    REQUIRE(world.obstacles()[0].reactionAt == 0);
+    REQUIRE(world.obstacles()[0].reactionReady == ready);
+    world.step({{{0,1},{}}});
+    REQUIRE(world.obstacles()[0].reactionAt == ready+World::snowmanWindup);
+    REQUIRE(world.obstacles()[0].reactionReady == ready+World::snowmanCooldown);
+}
+
+TEST_CASE("Environmental snowballs eliminate without awarding points", "[obstacles][combat]")
+{
+    World world;
+    moveTo(world, {6,4});
+    for (int hit=0; hit<3; ++hit)
+    {
+        faceDown(world, true);
+        for (int i=0; i<100 && world.players()[0].health == 3-hit; ++i) world.step({});
+        REQUIRE(world.players()[0].health == 2-hit);
+        REQUIRE(world.players()[0].score == 0);
+        REQUIRE(world.players()[1].score == 0);
+        if (hit < 2)
+            while (world.tick() < world.obstacles()[0].reactionReady) world.step({});
+    }
+    REQUIRE(world.players()[0].respawnAt == world.tick()+World::respawnDelay);
+    const auto deadline = world.players()[0].respawnAt;
+    while (world.tick() < deadline) world.step({});
+    REQUIRE(world.players()[0].health == 3);
+    REQUIRE(world.players()[0].protectedUntil == deadline+World::protectionDuration);
+}
+
+TEST_CASE("Obstacle reactions replay identically and results freeze hazard timers", "[obstacles][match]")
+{
+    World first;
+    World second;
+    for (auto* world : {&first, &second})
+    {
+        moveTo(*world, {12,4});
+        for (int i=0; i<40; ++i) world->step({{{0,1},{}}});
+        moveTo(*world, {6,world->players()[0].position.y});
+        faceDown(*world, true);
+        idle(*world, 40);
+    }
+    REQUIRE(first.tick() == second.tick());
+    REQUIRE(first.players()[0].position.x == second.players()[0].position.x);
+    REQUIRE(first.players()[0].health == second.players()[0].health);
+    REQUIRE(first.players()[0].stunnedUntil == second.players()[0].stunnedUntil);
+    REQUIRE(first.obstacles()[0].reactionReady == second.obstacles()[0].reactionReady);
+    REQUIRE(first.obstacles()[4].bulbsIntact == second.obstacles()[4].bulbsIntact);
+    World ended({10,first.tick()});
+    moveTo(ended, {6,4});
+    faceDown(ended, true);
+    while (ended.result() == snowstorm::MatchResult::Playing) ended.step({});
+    const auto tick = ended.tick();
+    const auto ready = ended.obstacles()[0].reactionReady;
+    ended.step({{{0,1},{}}}, {true,false});
+    REQUIRE(ended.tick() == tick);
+    REQUIRE(ended.obstacles()[0].reactionReady == ready);
+    ended = World{};
+    REQUIRE(ended.obstacles()[0].reactionReady == 0);
+    REQUIRE(ended.obstacles()[0].reactionAt == 0);
+}

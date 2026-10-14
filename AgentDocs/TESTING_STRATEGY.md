@@ -72,3 +72,22 @@ another action. Virtual tests select virtual devices explicitly to remain
 repeatable even with real controllers plugged in.
 Use [the physical controller checklist](CONTROLLER_PLAYTEST.md) for device testing;
 leave its matrix unverified until actual hardware results are recorded.
+
+## Holiday obstacle checks
+
+`ObstacleTests.cpp` covers prop movement/projectile collision and placement
+exclusion, projectile bulb breaking without shooter stun, contact stun action
+gating and exact recovery, independent opponent movement, one-shot bulb state,
+snowman windup and cooldown deadlines, environmental damage/elimination without
+points, respawn protection, same-build replay, results freeze, and rematch reset.
+Two-person tuning and hardware input playtests remain outstanding.
+
+## Slide checks
+
+`SlideTests.cpp` covers normalized locked movement, exact duration/cooldown
+deadlines, incoming hits before/on immunity expiry, simultaneous shooting while
+sliding, independent aim, both local slots, cover/prop collisions, bulb stun
+cancellation, environmental damage, dead/results gating, and rematch reset.
+Virtual controller tests cover Circle/B on PS4/PS5/Xbox, neutral gating, edge
+consumption, diagnostic counters, count reset while held, and disconnect cleanup.
+Real-pad and two-person slide balance checks remain outstanding.
