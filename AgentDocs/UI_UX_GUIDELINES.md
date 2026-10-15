@@ -33,7 +33,10 @@ Pause/focus transitions clear pending throws and builds. Releasing movement, thr
 is required after resume/reset to prevent held-key replay.
 
 Slide hints above the board show Left/Right Shift or Circle/B, readiness, and
-cooldown. A low pose, snow trail, and blue outline mark active sliding. Slide
+cooldown. Dedicated feet-first side profiles for horizontal slides and overhead
+poses for vertical and diagonal slides cover all eight projected travel directions,
+independently of aim.
+Native-resolution sprites, a snow trail, and blue glints mark active sliding. Slide
 presses follow the same pause/focus/reset release gating as throws and builds.
 
 Keyboard aim follows the last nonzero movement direction; controller aim uses

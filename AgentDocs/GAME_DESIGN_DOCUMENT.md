@@ -88,8 +88,8 @@ ends respawn protection but does not cancel slide immunity. Own-projectile immun
 is unchanged. Environment snowballs still damage sliding players unless respawn
 protection applies. Boundaries, ice cover, walls, and holiday props remain solid;
 a blocked slide runs out its timer. Bulb contact stuns and cancels the slide,
-without refunding cooldown. Elimination also cancels it. A low pose, snow trail,
-blue outline, and separate readiness/countdown hints communicate slide state.
+without refunding cooldown. Elimination also cancels it. Side-profile or overhead slide sprites follow projected travel direction; a snow
+trail, blue glints, and separate readiness/countdown hints communicate slide state.
 Duration, speed, and cooldown need two-person balance testing.
 
 ## Holiday obstacles

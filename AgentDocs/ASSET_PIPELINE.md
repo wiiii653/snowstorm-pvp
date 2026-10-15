@@ -12,7 +12,7 @@ Use lowercase descriptive filenames and stable logical IDs. Avoid absolute paths
 and dependence on the current working directory. The client resolves a configured
 asset root. Currently the default is the `assets/` folder beside the executable;
 `--assets DIR` overrides it. CMake stages this folder on each client build. The
-client ResourceManager owns the player atlas and pine texture in `assets/sprites/`.
+client ResourceManager owns the standing/slide player atlases and pine texture in `assets/sprites/`.
 The original pixel patterns and palettes are editable in
 `tools/generate_pixel_assets.py`; running that script regenerates PNGs using only
 the Python standard library. Bitmap lettering and remaining pixel geometry are

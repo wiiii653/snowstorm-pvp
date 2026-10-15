@@ -245,9 +245,11 @@ void fort(sf::RenderTarget& target, const snowstorm::Obstacle& obstacle)
 namespace snowstorm
 {
 ResourceManager::ResourceManager(const std::filesystem::path& root)
-    : players(root / "sprites/players.png"), pine(root / "sprites/pine.png")
+    : players(root / "sprites/players.png"), slides(root / "sprites/players_slide.png"),
+      pine(root / "sprites/pine.png")
 {
     players.setSmooth(false);
+    slides.setSmooth(false);
     pine.setSmooth(false);
 }
 SceneRenderer::SceneRenderer(const ResourceManager& resources) : resources_(resources)
@@ -290,10 +292,23 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
                       -p.slideDirection.y*camera::yPixelsPerUnit*0.45F};
         for (int i=1; i<=3; ++i)
             rect(target, ground+trail*static_cast<float>(i)-V{2,1}, {5,2}, white);
-        rect(target, ground-V{11,13}, {22,1}, blue);
-        rect(target, ground+V{-11,1}, {22,1}, blue);
-        sprite.setScale({1.0F,0.5F});
-        sprite.setPosition(ground-V{8,11});
+        const V travel{p.slideDirection.x*camera::xPixelsPerUnit,
+                       p.slideDirection.y*camera::yPixelsPerUnit};
+        // Octants use projected travel so the pose agrees with the visible path.
+        constexpr float octantSlope = 0.41421356F; // tan(22.5 degrees)
+        const bool profile = std::abs(travel.y) < std::abs(travel.x)*octantSlope;
+        const bool vertical = std::abs(travel.x) < std::abs(travel.y)*octantSlope;
+        const int slideDirection = profile ? (travel.x > 0 ? 2 : 3) :
+            vertical ? (travel.y > 0 ? 0 : 1) :
+            travel.y > 0 ? (travel.x > 0 ? 4 : 5) : (travel.x < 0 ? 6 : 7);
+        sprite.setTexture(resources_.slides);
+        sprite.setTextureRect(sf::IntRect({slideDirection*32,static_cast<int>(index)*32},{32,32}));
+        sprite.setPosition(ground-(profile ? V{16,20} : V{16,16}));
+        // Small glints retain the dodge cue without framing the pose in a box.
+        const float travelLength = std::hypot(travel.x,travel.y);
+        const V glint{-travel.y/travelLength*10,travel.x/travelLength*10};
+        rect(target, ground+glint-V{1,1}, {3,1}, blue);
+        rect(target, ground-glint-V{1,1}, {3,1}, blue);
     }
     const auto tint=static_cast<std::uint8_t>(std::clamp(255-150*feedback.flash,0.0F,255.0F));
     sprite.setColor(C(255,tint,tint));
