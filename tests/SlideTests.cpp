@@ -121,10 +121,11 @@ TEST_CASE("Slides respect cover and bulb stuns cancel them without refunding coo
         for (int i=0; i<60; ++i) world.step({{{1,0},{}}});
         slide(world, {0,1});
         const auto ready = world.players()[0].slideReady;
-        for (int i=0; i<10 && world.players()[0].stunnedUntil == 0; ++i) world.step({});
+        for (snowstorm::Tick i=0; i<World::slideDuration && world.players()[0].stunnedUntil == 0; ++i) world.step({});
         REQUIRE_FALSE(world.obstacles()[4].bulbsIntact);
         REQUIRE(world.players()[0].stunnedUntil > world.tick());
         REQUIRE(world.players()[0].slideUntil == world.tick());
+        REQUIRE(world.players()[0].slideShotsRemaining == 0);
         slide(world);
         REQUIRE(world.players()[0].slideReady == ready);
     }
@@ -141,7 +142,7 @@ TEST_CASE("Snowman shots still damage sliding players", "[slide][obstacles]")
     while (world.tick()+1 < launch) world.step({});
     // Slide toward the returning environmental snowball rather than out of its lane.
     slide(world, {0,1});
-    for (int i=0; i<10 && world.players()[0].health == 3; ++i) world.step({});
+    for (snowstorm::Tick i=0; i<World::slideDuration-1 && world.players()[0].health == 3; ++i) world.step({});
     REQUIRE(world.tick() < world.players()[0].slideUntil);
     REQUIRE(world.players()[0].health == 2);
 }
@@ -171,4 +172,87 @@ TEST_CASE("Dead players and results reject slides and rematch resets slide state
     world = World{};
     REQUIRE(world.players()[0].slideUntil == 0);
     REQUIRE(world.players()[0].slideReady == 0);
+}
+
+TEST_CASE("Slow-motion slides retain range while the opponent and shots run at normal speed", "[slide][combat]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.props.clear();
+    arena.obstacles.clear();
+    World world({},arena);
+    REQUIRE(World::slideSpeed < World::playerSpeed);
+    REQUIRE(World::slideDuration == 36);
+    snowstorm::Vector2 firstShotPosition{};
+    for (snowstorm::Tick tick=0;tick<World::slideDuration;++tick)
+    {
+        world.step({{{1,0},{-1,0}}}, {tick%World::throwCooldown==0,false}, {},
+                   {{{0,1},{}}}, {true,false}, {tick==0,false});
+        REQUIRE(world.players()[0].slideUntil > world.tick());
+        REQUIRE(world.tick()==tick+1);
+        if (tick==0) firstShotPosition=world.snowballs().front().position;
+        if (tick==1)
+        {
+            REQUIRE(world.snowballs().size()==1);
+            // Projectile advances normally on each tick, even while its owner slides.
+            const auto first=world.snowballs()[0].position;
+            REQUIRE(world.snowballs()[0].velocity.y==World::snowballSpeed);
+            REQUIRE(first.y-firstShotPosition.y==Catch::Approx(World::snowballSpeed/snowstorm::ticksPerSecond));
+        }
+    }
+    REQUIRE(world.players()[0].position.x==Catch::Approx(7.2F));
+    REQUIRE(world.players()[1].position.x==Catch::Approx(15.2F));
+    REQUIRE(world.snowballs().size()==3); // Multiple normal-cooldown shots during the dodge.
+    REQUIRE(world.players()[0].throwReady==31+World::throwCooldown);
+    world.step({});
+    REQUIRE(world.tick()==world.players()[0].slideUntil);
+    REQUIRE(world.players()[0].position.x==Catch::Approx(7.2F));
+}
+
+TEST_CASE("Each slide grants three pressed shots bypassing cooldown then resumes normal firing", "[slide][combat]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.props.clear();
+    arena.obstacles.clear();
+    World world({},arena);
+    // Establish a normal cooldown before starting the slide.
+    world.step({}, {true,true}, {}, {{{0,1},{0,-1}}}, {true,true});
+    for (unsigned shot=0;shot<3;++shot)
+    {
+        world.step({}, {true,true}, {}, {}, {true,true}, {shot==0,shot==0});
+        for (const auto& player:world.players())
+            REQUIRE(player.slideShotsRemaining==2-shot);
+        REQUIRE(world.snowballs().size()==(shot+2)*2);
+    }
+    const auto ready=world.players()[0].throwReady;
+    world.step({}, {true,true});
+    REQUIRE(world.snowballs().size()==8); // Fourth rapid press is rejected.
+    REQUIRE(world.players()[0].throwReady==ready);
+    while (world.tick()+1<ready) world.step({});
+    world.step({}, {true,true});
+    REQUIRE(world.snowballs().size()==10);
+    REQUIRE(world.players()[0].slideShotsRemaining==0);
+    REQUIRE(world.players()[1].slideShotsRemaining==0);
+}
+
+TEST_CASE("Unused rapid shots expire and only a new accepted slide refills them", "[slide][combat]")
+{
+    World world;
+    slide(world,{1,0});
+    REQUIRE(world.players()[0].slideShotsRemaining==3);
+    world.step({}, {true,false});
+    REQUIRE(world.players()[0].slideShotsRemaining==2);
+    slide(world); // Rejected reactivation must not refill.
+    REQUIRE(world.players()[0].slideShotsRemaining==2);
+    const auto until=world.players()[0].slideUntil;
+    while (world.tick()+1<until) world.step({});
+    world.step({}, {true,false});
+    REQUIRE(world.players()[0].slideShotsRemaining==0);
+    const auto ready=world.players()[0].throwReady;
+    world.step({}, {true,false});
+    REQUIRE(world.players()[0].throwReady==ready);
+    while (world.tick()+1<world.players()[0].slideReady) world.step({});
+    slide(world,{1,0});
+    REQUIRE(world.players()[0].slideShotsRemaining==3);
+    world=World{};
+    REQUIRE(world.players()[0].slideShotsRemaining==0);
 }

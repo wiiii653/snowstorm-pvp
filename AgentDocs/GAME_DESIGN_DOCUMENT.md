@@ -37,7 +37,7 @@ two snowmen, two plain trees, and two bulbed trees.
 | Player | Circle radius 0.35 units; 3 hit points |
 | Movement | 4 units/second; normalize diagonal input; no jumping |
 | Snowball | Radius 0.10 units; speed 12 units/second; lifetime 2 seconds |
-| Slide | 0.4-second burst at 8 units/second; 3-second cooldown from activation |
+| Slide | 1.2-second slow-motion dodge at 2⅔ units/second; 3-second cooldown from activation |
 | Throwing | Unlimited ammo; 0.5-second cooldown; 1 damage per hit |
 | Respawn | 3 seconds after elimination; 1 second of protection |
 | Scoring | 1 point per opponent elimination; no points for self/environment deaths |
@@ -75,15 +75,21 @@ slot order; the rejected request does not consume cooldown.
 
 P1 Left Shift, P2 Right Shift, or controller Circle/B starts a slide. Slide movement
 locks to the current movement direction, normalized even for partial stick input;
-without movement it uses the current facing. The 12-tick (0.4-second) burst moves
-at 8 units/second and consumes a 90-tick (3-second) cooldown from activation.
+without movement it uses the current facing. The 36-tick (1.2-second) slow-motion dodge moves
+at two-thirds walking speed (2⅔ units/second) and consumes a 90-tick (3-second) cooldown from activation.
+It covers 3.2 units when unobstructed. Only the sliding player slows down;
+opponent movement, snowballs, firing cooldowns, and the match clock run normally.
 Ordinary proportional movement resumes on the exact end tick. Cooldown persists
 through death/respawn and resets on rematch. Requests during cooldown, death, or
 stun are consumed without queuing a later slide. Pause/results freeze deadlines.
 
 During the slide, opponent snowballs are consumed on contact without damage.
 Immunity ends exactly at the slide deadline. Independent aiming, throwing, and
-building remain available with their normal cooldowns; throwing/building still
+building remain available. Each activation grants three rapid shots, one per fresh
+throw press, bypassing even a pre-existing throw cooldown. Every shot starts the
+normal firing cooldown; after the three rapid shots it gates further shots again.
+Unused shots expire when sliding ends or is cancelled; they never carry over.
+Building retains its normal cooldown. Throwing/building still
 ends respawn protection but does not cancel slide immunity. Own-projectile immunity
 is unchanged. Environment snowballs still damage sliding players unless respawn
 protection applies. Boundaries, ice cover, walls, and holiday props remain solid;

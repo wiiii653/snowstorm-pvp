@@ -87,3 +87,18 @@ alongside World on rematch/setup; disabling effects changes presentation only.
 F2 uses a draft Settings value while gameplay remains paused. Applying first loads
 and validates the candidate arena/world, then writes settings, then replaces the
 active match. Failed map loading or file writing keeps the current match intact.
+
+## Arcade presentation
+
+CombatFeedback also exposes tick-local accepted-action cues and a bounded set of
+24-tick snow bursts. Re-observing a tick clears cues without advancing animation;
+reset clears both. Respawn timer resets must not be interpreted as throws.
+SceneRenderer derives particle motion from burst age; no rendering randomness or
+wall clock enters gameplay. Ambient copper bands and snow freeze with the world.
+The effects setting disables the new ambient/particle/trail animation.
+
+Client-only ArcadeAudio owns eight optional PCM buffers and twelve bounded voices.
+The main loop consumes cues immediately after observing each simulation tick.
+Pause/focus/setup/rematch transitions stop voices; M toggles session mute.
+`--no-audio` skips constructing the audio system, including its device context.
+Screenshots and headless tests never initialize audio. No new dependencies.

@@ -16,3 +16,10 @@ Standing-player, sliding-player, and pine PNG sprites are original hand-authored
 snow, and HUD are original project code in `client/SceneRenderer.cpp`.
 No third-party art or AI-generated images are used. See `sprites/README.md` for
 atlas dimensions and reproduction instructions.
+
+## Arcade sound cues
+
+All eight WAV files in `audio/` are original project assets synthesized by
+`tools/generate_arcade_audio.py`. No sampled recordings, imported music, or
+third-party assets are used. Editable source and reproducible generation are
+included in the repository.

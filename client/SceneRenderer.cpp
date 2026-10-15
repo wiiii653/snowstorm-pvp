@@ -288,10 +288,10 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
     sprite.setPosition(ground - V{8, 22});
     if (tick < p.slideUntil)
     {
-        const V trail{-p.slideDirection.x*camera::xPixelsPerUnit*0.45F,
-                      -p.slideDirection.y*camera::yPixelsPerUnit*0.45F};
-        for (int i=1; i<=3; ++i)
-            rect(target, ground+trail*static_cast<float>(i)-V{2,1}, {5,2}, white);
+        const V trail{-p.slideDirection.x*camera::xPixelsPerUnit*0.15F,
+                      -p.slideDirection.y*camera::yPixelsPerUnit*0.15F};
+        for (int i=1; i<=2; ++i)
+            rect(target, ground+trail*static_cast<float>(i)-V{1,1}, {3,1}, white);
         const V travel{p.slideDirection.x*camera::xPixelsPerUnit,
                        p.slideDirection.y*camera::yPixelsPerUnit};
         // Octants use projected travel so the pose agrees with the visible path.
@@ -338,17 +338,34 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
 }
 void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
                          const std::array<std::string, 2>& controllers,
-                         const std::array<PlayerFeedback,2>& feedback) const
+                         const std::array<PlayerFeedback,2>& feedback,
+                         const std::vector<SnowBurst>& bursts, bool effects, bool muted) const
 {
-    target.clear(C(24, 40, 57));
+    target.clear(C(18, 27, 49));
+    const float phase=effects ? static_cast<float>(world.tick()%720)*6.2831853F/720 : 0;
+    // Quantized copper-style aurora bands stay outside the playing surface.
+    for (int x=0;x<640;x+=4)
+        for (int band=0;band<3;++band)
+        {
+            const float y=29+std::sin(static_cast<float>(x)*0.014F+phase+band*0.6F)*7+band*5;
+            rect(target,{static_cast<float>(x),y},{4,3},
+                 band==0 ? C(44,71,100) : band==1 ? C(44,99,119) : C(69,140,145));
+        }
     for (int i = 0; i < 80; ++i)
         rect(target, {static_cast<float>((i * 83 + 13) % 640), static_cast<float>((i * 43 + 7) % 360)},
              {1, 1}, C(61, 86, 103));
     const auto a = project(0, 0);
     const auto b = project(24, 24);
+    rect(target,a-V{3,3},b-a+V{6,15},C(10,20,39));
     rect(target, a + V{0, 6}, b - a + V{0, 6}, ink);
     rect(target, a, b - a + V{0, 6}, C(87, 135, 157));
     rect(target, a, b - a, snow);
+    // Ice strata give the board a cartridge-era floating-arena silhouette.
+    for (int x=0;x<592;x+=16)
+    {
+        rect(target,{a.x+static_cast<float>(x),b.y+2},{12,3},C(132,188,203));
+        rect(target,{a.x+static_cast<float>(x)+2,b.y+6},{7,2},C(58,96,131));
+    }
     // Deliberately sparse pixel clusters, not a smooth vector grid.
     for (int y = 0; y < 24; ++y)
         for (int x = 0; x < 24; ++x)
@@ -417,11 +434,47 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     for (std::size_t i=0; i<world.players().size(); ++i)
         if (world.players()[i].health > 0 && world.tick() < world.players()[i].stunnedUntil)
             player(target, world.players()[i], i, world.tick(),feedback[i]);
+    if (effects)
+        for (const auto& burst:bursts)
+        {
+            if (world.tick()<burst.born || world.tick()-burst.born>=24) continue;
+            const float age=static_cast<float>(world.tick()-burst.born);
+            const auto center=project(burst.event.position.x,burst.event.position.y,7);
+            const bool knockout=burst.event.cue==ArcadeCue::Knockout;
+            const bool shatter=burst.event.cue==ArcadeCue::Shatter;
+            const auto accent=burst.event.player==0 ? blue : orange;
+            const int count=knockout ? 18 : 10;
+            for (int n=0;n<count;++n)
+            {
+                const float angle=static_cast<float>(n)*6.2831853F/static_cast<float>(count);
+                const float speed=(knockout ? 2.0F : 1.1F)+static_cast<float>(n%3)*0.35F;
+                const V offset{std::cos(angle)*age*speed,
+                    std::sin(angle)*age*speed*0.55F-age*1.4F+age*age*0.07F};
+                auto color=n%3==0 ? accent : white;
+                if (shatter) color=n%3==0 ? C(244,112,151) : n%3==1 ? C(255,213,107) : blue;
+                color.a=static_cast<std::uint8_t>(255*(1-age/24));
+                rect(target,center+offset,{age<8 ? 3.0F : 2.0F,2},C(117,164,185,color.a));
+                rect(target,center+offset,{2,1},color);
+            }
+            if (knockout)
+            {
+                const auto label=center+V{-17,-27-age*0.6F};
+                text(target,"KO",label+V{1,1},ink,3);
+                text(target,"KO",label,white,3);
+            }
+        }
     for (const auto& ball : world.snowballs())
     {
         const auto p = project(ball.position.x, ball.position.y, 8);
         const auto trail = project(ball.position.x-ball.velocity.x*0.025F,
                                    ball.position.y-ball.velocity.y*0.025F, 8);
+        if (effects)
+            for (int segment=3;segment>0;--segment)
+            {
+                const auto tail=project(ball.position.x-ball.velocity.x*0.025F*segment,
+                                        ball.position.y-ball.velocity.y*0.025F*segment,8);
+                rect(target,tail-V{1,1},{3,2},segment==1 ? C(111,160,181) : C(183,209,215));
+            }
         rect(target, trail - V{1, 1}, {2, 2}, C(151, 192, 207));
         rect(target, p - V{2, 2}, {5, 5}, ink);
         rect(target, p - V{2, 1}, {4, 3}, white);
@@ -434,20 +487,36 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         for (const auto offset : std::array<V, 4>{{{-spread,0}, {spread,0}, {0,-spread}, {0,spread}}})
             rect(target, p+offset, {2,2}, white);
     }
+    // A few small flakes; no opaque overlay or camera shake obscures combat.
+    if (effects)
+        for (unsigned i=0;i<28;++i)
+        {
+            const auto tick=world.tick();
+            const float x=static_cast<float>(28+(i*97+tick/(2+i%3))%582);
+            const float y=static_cast<float>(59+(i*53+tick/(2+i%2))%238);
+            rect(target,{x,y},{i%5==0 ? 2.0F : 1.0F,1},C(245,253,244,170));
+        }
     lamp(target, project(-0.55F, 13));
     lamp(target, project(15, -0.6F));
     crate(target, project(24.55F, 12));
     crate(target, project(12, 24.7F));
     panel(target, {8, 5}, {624, 23});
-    text(target, "SNOWSTORM", {16, 10}, white, 2);
+    text(target, "SNOWSTORM", {17, 11}, C(18,27,49), 2);
+    text(target, "SNOWSTORM", {16, 9}, C(159,222,233), 2);
+    rect(target,{16,24},{106,1},C(104,188,233));
     auto mapName=world.arena().name;
     for (auto& c:mapName) if (c>='a'&&c<='z') c=static_cast<char>(c-'a'+'A');
     text(target, controllers[0].empty() && controllers[1].empty() ? mapName.substr(0,25) : "LS MOVE RS AIM",
          {250, 14}, C(148, 190, 199));
     const auto seconds = (world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
     const auto timer = std::to_string(seconds/60) + "-" + (seconds%60 < 10 ? "0" : "") + std::to_string(seconds%60);
-    text(target, "TIME " + timer, {420, 14}, white);
+    text(target, "TIME " + timer, {420, 14}, seconds<=30 ? orange : white);
     text(target, "LOCAL / 2P", {562, 14}, blue);
+    panel(target,{250,31},{140,21});
+    text(target,"P1",{258,38},blue);
+    const auto score=std::to_string(world.players()[0].score)+" - "+std::to_string(world.players()[1].score);
+    text(target,score,{320-static_cast<float>(score.size())*6,34},white,2);
+    text(target,"P2",{370,38},orange);
     for (std::size_t i=0; i<2; ++i)
     {
         const auto& p = world.players()[i];
@@ -457,10 +526,15 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             (controllers[i] == "PS4" || controllers[i] == "PS5" ? "CIRCLE" : "B");
         const std::string state = p.health == 0 ? "RESPAWNING" :
             world.tick() < p.stunnedUntil ? "STUNNED" :
-            world.tick() < p.slideUntil ? "SLIDING" :
+            world.tick() < p.slideUntil ? "SLOWMO "+std::to_string(p.slideShotsRemaining) :
             cooldown > 0 ? "SLIDE IN "+std::to_string(cooldown) : "SLIDE READY";
         panel(target, {i == 0 ? 8.0F : 476.0F,32}, {156,19});
-        text(target, key+" / "+state, {i == 0 ? 16.0F : 484.0F,38}, i == 0 ? blue : orange);
+        text(target, key+" / "+state, {i == 0 ? 16.0F : 484.0F,36}, i == 0 ? blue : orange);
+        const float remaining=p.slideReady>world.tick() ? static_cast<float>(p.slideReady-world.tick()) : 0;
+        const float ready=std::clamp(1-remaining/static_cast<float>(World::slideCooldown),0.0F,1.0F);
+        const float left=i==0 ? 16.0F : 484.0F;
+        rect(target,{left,46},{140,2},ink);
+        rect(target,{left,46},{std::floor(140*ready),2},i==0 ? blue : orange);
     }
     panel(target, {8, 324}, {624, 32});
     text(target, controllers[0].empty() ? "P1 BLUE" : "P1 " + controllers[0], {16, 330}, blue);
@@ -495,14 +569,19 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     }
     text(target, "FIRST TO "+std::to_string(world.rules().scoreLimit), {266, 330}, white);
     text(target, "F2 SETUP / R REMATCH", {260, 341}, C(148, 190, 199));
+    text(target,muted ? "M SOUND OFF" : "M SOUND ON",{278,350},C(148,190,199));
     if (world.result() != MatchResult::Playing)
     {
         rect(target, {0,0}, {640,360}, C(13, 29, 44, 180));
-        panel(target, {196, 132}, {248, 96});
+        panel(target, {184, 118}, {272, 116});
+        for (int stripe=0;stripe<5;++stripe)
+            rect(target,{190,123+static_cast<float>(stripe*2)},{260,1},
+                 C(static_cast<std::uint8_t>(60+stripe*22),static_cast<std::uint8_t>(90+stripe*24),180));
+        text(target,"SNOWSTORM / MATCH COMPLETE",{245,136},C(148,190,199));
         const auto result = world.result();
         const auto title = result == MatchResult::Draw ? "MATCH DRAW" :
                            result == MatchResult::Player1 ? "BLUE WINS" : "ORANGE WINS";
-        text(target, title, {320.0F-static_cast<float>(std::string_view(title).size()*6), 145}, white, 2);
+        text(target, title, {320.0F-static_cast<float>(std::string_view(title).size()*6), 153}, white, 2);
         text(target, "BLUE " + std::to_string(world.players()[0].score) + " / ORANGE " +
                      std::to_string(world.players()[1].score), {266, 177}, blue);
         text(target, "R / A / CROSS TO REMATCH", {254, 205}, white);

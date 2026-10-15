@@ -1,19 +1,44 @@
 #include "CombatFeedback.hpp"
+#include <algorithm>
 
 namespace snowstorm
 {
 void CombatFeedback::reset(const World& world)
 {
     tracks_={};
+    events_.clear();
+    bursts_.clear();
+    props_=world.obstacles();
+    result_=world.result();
     previous_=world.players();
     tick_=world.tick();
 }
 void CombatFeedback::observe(const World& world)
 {
+    events_.clear();
     if (world.tick()<tick_) { reset(world); return; }
     if (world.tick()==tick_) return; // Paused/results renders cannot advance effects.
+    bursts_.erase(std::remove_if(bursts_.begin(),bursts_.end(),[&](const auto& burst) {
+        return world.tick()-burst.born>=24;
+    }),bursts_.end());
+    const auto emit=[&](ArcadeCue cue, Vector2 position, std::size_t player) {
+        events_.push_back({cue,position,player});
+        if (cue!=ArcadeCue::Throw && cue!=ArcadeCue::Finish)
+        {
+            if (bursts_.size()==64) bursts_.erase(bursts_.begin());
+            bursts_.push_back({events_.back(),world.tick()});
+        }
+    };
     for (std::size_t i=0;i<2;++i)
     {
+        const auto& now=world.players()[i];
+        const auto& old=previous_[i];
+        if (now.throwReady>old.throwReady && now.throwReady>world.tick()) emit(ArcadeCue::Throw,now.position,i);
+        if (now.slideReady>old.slideReady) emit(ArcadeCue::Slide,now.position,i);
+        if (now.buildReady>old.buildReady) emit(ArcadeCue::Build,world.buildPlacement(i).center,i);
+        if (now.health<old.health)
+            emit(now.health==0 ? ArcadeCue::Knockout : ArcadeCue::Hit,now.position,i);
+        if (old.health==0 && now.health>0) emit(ArcadeCue::Respawn,now.position,i);
         auto& t=tracks_[i];
         const auto& player=world.players()[i];
         t.recoil.step(1); t.flash.step(1); t.score.step(1);
@@ -24,6 +49,16 @@ void CombatFeedback::observe(const World& world)
         if (player.score>previous_[i].score)
             t.score=tweeny::from(1.0F).to(0.0F).via(tweeny::easing::cubicOut).during(15U).build();
     }
+    for (const auto& prop:world.obstacles())
+    {
+        const auto old=std::find_if(props_.begin(),props_.end(),[&](const auto& value) { return value.id==prop.id; });
+        if (old!=props_.end() && old->bulbsIntact && !prop.bulbsIntact)
+            emit(ArcadeCue::Shatter,prop.center,2);
+    }
+    if (result_==MatchResult::Playing && world.result()!=MatchResult::Playing)
+        emit(ArcadeCue::Finish,{},2);
+    props_=world.obstacles();
+    result_=world.result();
     previous_=world.players();
     tick_=world.tick();
 }

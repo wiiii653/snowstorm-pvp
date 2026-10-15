@@ -12,9 +12,10 @@ pines, lanterns, crates, bitmap lettering, and a pause overlay. Snowballs, healt
 implemented. Buildable snow walls and six solid holiday obstacles are implemented. Bumping a lit
 tree breaks its bulbs and briefly stuns your player; bumping or shooting a snowman
 provokes a telegraphed return snowball. Plain trees provide cover. Bulbs reset on
-rematch, and snowman eliminations award no points. Players can slide for 0.4
-seconds with a three-second cooldown: Left Shift (P1), Right Shift (P2), or Circle/B
-on a pad. Slides absorb opponent hits while allowing shots; obstacles and
+rematch, and snowman eliminations award no points. Players can perform a slow-motion slide for 1.2
+seconds at two-thirds walking speed with a three-second cooldown: Left Shift (P1), Right Shift (P2), or Circle/B
+on a pad. Slides absorb opponent hits and grant three rapid shots, one per press, bypassing
+the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
 Bundled arenas have no permanent rectangular ice blocks; players can still build
@@ -169,3 +170,12 @@ The [documentation index](AgentDocs/AGENTS.md) links the remaining guides.
 
 Design defaults are implementation starting points, not claims about existing code.
 Change related documents together when a decision changes.
+
+### Arcade presentation
+
+The local client includes Amiga-inspired copper bands, snow particles, a central
+scoreboard, slide recharge meters, and eight original synthesized sound cues.
+Press **M** to mute/unmute for the session. Use `--no-audio` to skip audio-device
+initialization. The F2 effects setting also controls the new ambient snow, bursts,
+and projectile trails. Regenerate sound assets with
+`python3 tools/generate_arcade_audio.py`.

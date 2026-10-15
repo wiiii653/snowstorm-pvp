@@ -1,0 +1,27 @@
+#pragma once
+
+#include "CombatFeedback.hpp"
+#include <SFML/Audio.hpp>
+#include <array>
+#include <filesystem>
+#include <memory>
+
+namespace snowstorm
+{
+// Client-only voice pool. Buffers outlive every sound that borrows them.
+class ArcadeAudio
+{
+public:
+    explicit ArcadeAudio(const std::filesystem::path& root);
+    void play(const std::vector<ArcadeEvent>& events);
+    void silence();
+    void toggleMute();
+    [[nodiscard]] bool muted() const { return muted_; }
+private:
+    std::array<sf::SoundBuffer,8> buffers_;
+    std::array<bool,8> loaded_{};
+    std::array<std::unique_ptr<sf::Sound>,12> voices_;
+    std::size_t next_{0};
+    bool muted_{false};
+};
+}

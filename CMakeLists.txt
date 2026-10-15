@@ -64,7 +64,7 @@ if(SNOWSTORM_BUILD_CLIENT)
     target_link_libraries(snowstorm_controllers PUBLIC snowstorm_core SDL2::SDL2)
     target_compile_definitions(snowstorm_controllers PUBLIC SDL_MAIN_HANDLED)
     snowstorm_configure_target(snowstorm_controllers)
-    add_executable(snowstorm_client client/main.cpp client/SceneRenderer.cpp)
+    add_executable(snowstorm_client client/main.cpp client/SceneRenderer.cpp client/ArcadeAudio.cpp)
     target_link_libraries(snowstorm_client PRIVATE snowstorm_data snowstorm_controllers snowstorm_feedback
         SFML::Graphics SFML::Window SFML::Audio)
     snowstorm_configure_target(snowstorm_client)

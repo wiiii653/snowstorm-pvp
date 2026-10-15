@@ -174,6 +174,7 @@ void World::respawn(std::size_t index)
     p.stunnedUntil = 0;
     p.slideUntil = 0;
     p.slideDirection = {};
+    p.slideShotsRemaining = 0;
 }
 void World::touchObstacle(std::size_t index, std::size_t player, bool bumped)
 {
@@ -186,6 +187,7 @@ void World::touchObstacle(std::size_t index, std::size_t player, bool bumped)
         {
             players_[player].stunnedUntil = tick_+bulbStunDuration;
             players_[player].slideUntil = tick_;
+            players_[player].slideShotsRemaining = 0;
         }
     }
     if (obstacle.kind == ObstacleKind::Snowman && player < players_.size() &&
@@ -266,6 +268,7 @@ void World::advanceSnowballs()
                     {
                         p.respawnAt = tick_+respawnDelay;
                         p.slideUntil = tick_;
+                        p.slideShotsRemaining = 0;
                         if (ball.owner < players_.size()) ++players_[ball.owner].score;
                     }
                 }
@@ -289,6 +292,7 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
     for (std::size_t i = 0; i < players_.size(); ++i)
     {
         auto& p = players_[i];
+        if (tick_ >= p.slideUntil) p.slideShotsRemaining = 0;
         if (p.health == 0 && tick_ >= p.respawnAt) respawn(i);
         if (p.health == 0 || tick_ < p.stunnedUntil) continue;
         const auto intent = clampMovement(movement[i]);
@@ -306,6 +310,7 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
             p.slideDirection = length > 0 ? Vector2{intent.x/length, intent.y/length} : p.facing;
             p.slideUntil = tick_+slideDuration;
             p.slideReady = tick_+slideCooldown;
+            p.slideShotsRemaining = slideShotAllowance;
         }
         const bool sliding = tick_ < p.slideUntil;
         const auto travel = sliding ? p.slideDirection : intent;
@@ -341,10 +346,13 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
                 p.protectedUntil = tick_;
             }
         }
-        if (p.health > 0 && tick_ >= p.stunnedUntil && throws[i] && tick_ >= p.throwReady)
+        const bool rapidShot = tick_ < p.slideUntil && p.slideShotsRemaining > 0;
+        if (p.health > 0 && tick_ >= p.stunnedUntil && throws[i] &&
+            (rapidShot || tick_ >= p.throwReady))
         {
             p.protectedUntil = tick_;
             p.throwReady = tick_+throwCooldown;
+            if (rapidShot) --p.slideShotsRemaining;
             snowballs_.push_back({nextEntityId_++, p.position,
                 {p.facing.x*snowballSpeed, p.facing.y*snowballSpeed}, i, tick_+snowballLifetime});
         }

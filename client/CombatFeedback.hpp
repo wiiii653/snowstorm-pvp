@@ -3,6 +3,7 @@
 #include "snowstorm/simulation/World.hpp"
 #include <tweeny/tweeny.h>
 #include <array>
+#include <vector>
 
 namespace snowstorm
 {
@@ -12,6 +13,18 @@ struct PlayerFeedback
     float flash{0};
     float scorePop{0};
 };
+enum class ArcadeCue { Throw, Slide, Hit, Knockout, Build, Shatter, Respawn, Finish };
+struct ArcadeEvent
+{
+    ArcadeCue cue;
+    Vector2 position;
+    std::size_t player;
+};
+struct SnowBurst
+{
+    ArcadeEvent event;
+    Tick born;
+};
 class CombatFeedback
 {
 public:
@@ -19,6 +32,8 @@ public:
     // Called once after every simulation tick, never from rendering.
     void observe(const World& world);
     [[nodiscard]] std::array<PlayerFeedback,2> values() const;
+    [[nodiscard]] const std::vector<ArcadeEvent>& events() const { return events_; }
+    [[nodiscard]] const std::vector<SnowBurst>& bursts() const { return bursts_; }
 private:
     struct Track
     {
@@ -29,5 +44,9 @@ private:
     std::array<Track,2> tracks_;
     std::array<Player,2> previous_{};
     Tick tick_{0};
+    MatchResult result_{MatchResult::Playing};
+    std::vector<ArenaObstacle> props_;
+    std::vector<ArcadeEvent> events_;
+    std::vector<SnowBurst> bursts_;
 };
 }

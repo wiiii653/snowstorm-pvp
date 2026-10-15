@@ -2,7 +2,7 @@
 
 ## Formats and ownership
 
-- PNG textures; OGG audio; TTF fonts.
+- PNG textures; PCM WAV sound cues (OGG for future music); TTF fonts.
 - Version-1 JSON maps and embedded LDtk import; see [maps and settings](MAPS_AND_SETTINGS.md).
 - Client ResourceManager owns cached textures, fonts, and audio buffers. Entities
   store logical asset IDs only; shared simulation never loads rendering assets.
@@ -48,3 +48,11 @@ textures. Present it with nearest-neighbor integer enlargement and centered marg
 when necessary. Small windows below the native resolution use nearest-neighbor
 reduction. Keep gameplay coordinates and fixed ticks independent of pixel snapping.
 Do not blend smooth vector text or filtered sprites into the retro scene.
+
+## Original arcade sounds
+
+Run `python3 tools/generate_arcade_audio.py` to reproduce the eight short
+22.05 kHz mono PCM WAV cues in `assets/audio/`. The generator uses deterministic
+noise and triangle oscillators with attack/release envelopes, with no third-party
+samples or dependencies. ArcadeAudio owns these optional buffers separately from
+the texture ResourceManager; missing cues log a diagnostic and remain silent.

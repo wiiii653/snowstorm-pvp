@@ -36,7 +36,8 @@ Slide hints above the board show Left/Right Shift or Circle/B, readiness, and
 cooldown. Dedicated feet-first side profiles for horizontal slides and overhead
 poses for vertical and diagonal slides cover all eight projected travel directions,
 independently of aim.
-Native-resolution sprites, a snow trail, and blue glints mark active sliding. Slide
+Native-resolution sprites, a short snow trail, blue glints, a low stretched sound,
+and a SLOWMO HUD label with remaining rapid shots mark the 1.2-second personal slow-motion slide. Slide
 presses follow the same pause/focus/reset release gating as throws and builds.
 
 Keyboard aim follows the last nonzero movement direction; controller aim uses
@@ -80,3 +81,18 @@ Render the scene at 640x360 and enlarge with nearest-neighbor integer scaling.
 Keep positions on internal pixel boundaries; use letterboxing for other window
 sizes to avoid inconsistent pixel widths. Small windows below native resolution
 may downscale with nearest-neighbor filtering. No antialiasing or smooth fonts.
+
+## Implemented arcade polish
+
+Amiga-inspired copper bands frame the arena, with crisp ice edging, sparse falling
+snow, a central score display, slide recharge bars, a final-30-seconds timer accent,
+and a striped results card. Snow bursts mark hits, knockouts, slide starts,
+building, bulb shattering and respawns; knockout labels distinguish eliminations.
+Longer projectile trails retain the dark-outlined snowball head. The existing F2
+effects toggle disables these ambient/burst/trail animations alongside combat
+tweens. The camera stays fixed.
+
+Eight original synthesized cues distinguish throw, slide, hit, knockout, build,
+bulb break, respawn, and match completion. M mutes/unmutes for the current session;
+`--no-audio` runs without opening an audio device. Mute is shown below the central
+HUD controls. Audio volume settings and music remain future work.

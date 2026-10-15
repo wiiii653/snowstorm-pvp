@@ -29,7 +29,9 @@ public:
     explicit SceneRenderer(const ResourceManager& resources);
     void draw(sf::RenderTarget& target, const World& world, bool paused,
               const std::array<std::string, 2>& controllers = {},
-              const std::array<PlayerFeedback,2>& feedback = {}) const;
+              const std::array<PlayerFeedback,2>& feedback = {},
+              const std::vector<SnowBurst>& bursts = {}, bool effects = true,
+              bool muted = false) const;
 
     void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
                       std::string_view status) const;

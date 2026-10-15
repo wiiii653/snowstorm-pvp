@@ -42,6 +42,7 @@ struct Player
     Tick slideUntil{0};
     Tick slideReady{0};
     Vector2 slideDirection{};
+    unsigned slideShotsRemaining{0};
 };
 struct Snowball
 {
@@ -90,9 +91,11 @@ public:
     static constexpr Tick bulbStunDuration = 24;
     static constexpr Tick snowmanWindup = 15;
     static constexpr Tick snowmanCooldown = 90;
-    static constexpr Tick slideDuration = 12;
+    // Personal slow-motion dodge: 3.2 units over 1.2 seconds.
+    static constexpr Tick slideDuration = 36;
     static constexpr Tick slideCooldown = 90;
-    static constexpr float slideSpeed = 8.0F;
+    static constexpr unsigned slideShotAllowance = 3;
+    static constexpr float slideSpeed = playerSpeed * (2.0F / 3.0F);
     // Environment projectiles damage players but award no elimination points.
     static constexpr std::size_t environmentOwner = 2;
 

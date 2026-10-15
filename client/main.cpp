@@ -1,4 +1,5 @@
 #include "SceneRenderer.hpp"
+#include "ArcadeAudio.hpp"
 #include "Controllers.hpp"
 #include "InputProjection.hpp"
 #include "snowstorm/data/Files.hpp"
@@ -11,6 +12,7 @@
 #include <cmath>
 #include <filesystem>
 #include <optional>
+#include <memory>
 #include <cstdlib>
 #include <vector>
 #include <string_view>
@@ -63,21 +65,23 @@ int run(int argc, char* argv[])
     std::filesystem::path controllerMappings;
     bool listControllers = false;
     bool controllerTest = false;
+    bool noAudio = false;
     for (int i = 1; i < argc; ++i)
     {
         const std::string_view argument(argv[i]);
         if (argument == "--help")
         {
             std::cout << "Usage: snowstorm_client [--assets DIR] [--screenshot FILE] [--list-controllers]\n"
-                         "       [--controller-mappings FILE] [--controller-test]\n"
+                         "       [--controller-mappings FILE] [--controller-test] [--no-audio]\n"
                          "       [--data DIR] [--map FILE] [--level ID] [--settings FILE]\n"
                          "       [--validate-map FILE] [--export-map FILE] [--save-settings]\n"
                          "P1 WASD / F throw / G build / LShift slide;\n"
-                         "P2 arrows / K throw / L build / RShift slide; Escape pause; R rematch.\n"
+                         "P2 arrows / K throw / L build / RShift slide; Escape pause; R rematch; M mute sound.\n"
                          "Pads: LS move / RS aim / RT throw / LT build / Circle or B slide / Start pause / A rematch.\n"
                          "F2 match setup. F3 tests pads. Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
             return 0;
         }
+        if (argument == "--no-audio") { noAudio=true; continue; }
         if (argument == "--save-settings") { writeSettings=true; continue; }
         if ((argument == "--data" || argument == "--map" || argument == "--level" ||
              argument == "--settings" || argument == "--validate-map" || argument == "--export-map") && i+1<argc)
@@ -175,6 +179,7 @@ int run(int argc, char* argv[])
     window.setKeyRepeatEnabled(false);
     window.setView(sf::View(sf::FloatRect({0.0F, 0.0F}, {1280.0F, 720.0F})));
     snowstorm::World world(settings.matchRules(),selectedArena);
+    auto audio=noAudio ? nullptr : std::make_unique<snowstorm::ArcadeAudio>(assetRoot);
     snowstorm::CombatFeedback feedback;
     feedback.reset(world);
     bool setupOpen=false;
@@ -197,6 +202,7 @@ int run(int argc, char* argv[])
     std::array<bool, 2> pendingBuilds{};
     std::array<bool, 2> pendingSlides{};
     const auto resetControls = [&] {
+        if (audio) audio->silence();
         pendingThrows = {};
         pendingBuilds = {};
         pendingSlides = {};
@@ -224,6 +230,7 @@ int run(int argc, char* argv[])
             if (const auto* key = event->getIf<sf::Event::KeyPressed>())
             {
                 if (!window.hasFocus()) continue;
+                if (key->code == Key::M && audio) audio->toggleMute();
                 if (key->code == Key::F2)
                 {
                     setupOpen=!setupOpen;
@@ -377,6 +384,7 @@ int run(int argc, char* argv[])
             {
                 world.step(input, pendingThrows, pendingBuilds, aim, twinStick, pendingSlides);
                 feedback.observe(world);
+                if (audio) audio->play(feedback.events());
                 pendingThrows = {};
                 pendingBuilds = {};
                 pendingSlides = {};
@@ -389,7 +397,8 @@ int run(int argc, char* argv[])
         if (setupOpen) renderer.drawSettings(pixelFrame,draft,setupRow,setupStatus);
         else if (controllerTest) renderer.drawControllerTest(pixelFrame, pads, controllers.labels(), controllers.names());
         else renderer.draw(pixelFrame, world, paused, controllers.labels(),
-                           settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{});
+                           settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{},
+                           feedback.bursts(),settings.animations,!audio || audio->muted());
         pixelFrame.display();
         present(window, pixelFrame.getTexture());
         window.display();

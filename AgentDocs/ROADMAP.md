@@ -49,8 +49,8 @@ stuns with face-covering feedback, and stationary snowmen with telegraphed
 retaliation/cooldowns. Headless obstacle tests cover collision, building exclusion,
 exact stun/windup/cooldown deadlines, neutral eliminations, replay, and rematch.
 Arena, bulb-stun, and snowman-windup frames were rendered and visually inspected.
-Slide dodges are implemented with a locked 12-tick burst, 90-tick cooldown,
-opponent-hit immunity while retaining shooting, keyboard/pad input, visible pose
+Slide dodges are implemented with a locked 36-tick slow-motion dodge at two-thirds walking speed, 90-tick cooldown,
+opponent-hit immunity and three cooldown-bypassing shots per slide, keyboard/pad input, visible pose
 and readiness hints. Active-slide and cooldown frames were rendered and visually
 inspected. Headless tests cover timing, immunity, shooting, collisions,
 stun cancellation, environment damage, and lifecycle gating. Controller tests
@@ -100,3 +100,12 @@ Controller rebinding, accessibility improvements, and additional local players;
 dedicated-server networking designed around the existing shared simulation;
 additional modes/maps, classes, and weather. Ranked play, persistence, accounts,
 and seasonal content require separate designs and are not MVP prerequisites.
+
+## Arcade presentation pass on astra-dev
+
+Implemented within shared-screen combat/presentation: copper-style framing, ice
+board trim, sparse animated snow, central scores and slide recharge bars, richer
+projectile trails, bounded tick-based snow bursts/KO labels, results-card polish,
+and eight original synthesized action cues. M session mute and --no-audio are
+available. Gameplay rules and timing are unchanged. Music and physical two-player
+balance/audio playtests remain outstanding.

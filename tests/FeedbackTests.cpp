@@ -76,3 +76,118 @@ TEST_CASE("Sliding shots trigger recoil while absorbed hits produce no damage fl
     REQUIRE(feedback.values()[0].flash==0);
     REQUIRE(feedback.values()[1].flash>0);
 }
+
+TEST_CASE("Arcade cues emit once for accepted actions and clear on rematch", "[feedback][arcade]")
+{
+    snowstorm::World world;
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    world.step({{{1,0},{}}},{true,false},{},{},{},{true,false});
+    feedback.observe(world);
+    REQUIRE(feedback.events().size()==2);
+    REQUIRE(feedback.events()[0].cue==snowstorm::ArcadeCue::Throw);
+    REQUIRE(feedback.events()[1].cue==snowstorm::ArcadeCue::Slide);
+    REQUIRE(feedback.bursts().size()==1);
+    feedback.observe(world); // A repeated render must never replay a sound.
+    REQUIRE(feedback.events().empty());
+    REQUIRE(feedback.bursts().size()==1);
+    world.step({}, {}, {}, {}, {}, {true,false}); // Slide cooldown rejects reactivation.
+    feedback.observe(world);
+    REQUIRE(feedback.events().empty());
+    for (int i=0;i<23;++i) { world.step({}); feedback.observe(world); }
+    REQUIRE(feedback.bursts().empty());
+    feedback.reset(snowstorm::World{});
+    REQUIRE(feedback.events().empty());
+    REQUIRE(feedback.bursts().empty());
+}
+
+TEST_CASE("Arcade damage knockout and respawn cues reflect actual health transitions", "[feedback][arcade]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.obstacles.clear();
+    arena.props.clear();
+    arena.spawns={{0,{4,4}},{1,{6,4}}};
+    snowstorm::World world({},arena);
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    std::array<int,8> counts{};
+    for (int tick=0;tick<150;++tick)
+    {
+        world.step({}, {tick==0 || tick==20 || tick==40,false},{},{{{1,0},{}}},{true,false});
+        feedback.observe(world);
+        for (const auto& event:feedback.events()) ++counts[static_cast<std::size_t>(event.cue)];
+    }
+    REQUIRE(counts[static_cast<std::size_t>(snowstorm::ArcadeCue::Throw)]==3);
+    REQUIRE(counts[static_cast<std::size_t>(snowstorm::ArcadeCue::Hit)]==2);
+    REQUIRE(counts[static_cast<std::size_t>(snowstorm::ArcadeCue::Knockout)]==1);
+    REQUIRE(counts[static_cast<std::size_t>(snowstorm::ArcadeCue::Respawn)]==1);
+}
+
+TEST_CASE("A finished match emits one fanfare even when the final world keeps rendering", "[feedback][arcade]")
+{
+    snowstorm::MatchRules rules;
+    rules.duration=1;
+    snowstorm::World world(rules);
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    world.step({});
+    feedback.observe(world);
+    REQUIRE(feedback.events().size()==1);
+    REQUIRE(feedback.events()[0].cue==snowstorm::ArcadeCue::Finish);
+    for (int i=0;i<10;++i) { world.step({}); feedback.observe(world); REQUIRE(feedback.events().empty()); }
+}
+
+TEST_CASE("Building and bulb shattering emit only when the world accepts the change", "[feedback][arcade]")
+{
+    snowstorm::CombatFeedback feedback;
+    SECTION("Rejected build is silent")
+    {
+        snowstorm::World world;
+        feedback.reset(world);
+        world.step({}, {}, {true,false});
+        feedback.observe(world);
+        REQUIRE(feedback.events().empty());
+        world.step({{{1,0},{}}});
+        feedback.observe(world);
+        world.step({}, {}, {true,false});
+        feedback.observe(world);
+        REQUIRE(feedback.events().size()==1);
+        REQUIRE(feedback.events()[0].cue==snowstorm::ArcadeCue::Build);
+    }
+    SECTION("Bulbs break once")
+    {
+        auto arena=snowstorm::defaultArena();
+        arena.spawns={{0,{12,4}},{1,{20,20}}};
+        snowstorm::World world({},arena);
+        feedback.reset(world);
+        int shatters=0;
+        for (int i=0;i<40;++i)
+        {
+            world.step({}, {i%20==0,false}, {}, {{{0,1},{}}}, {true,false});
+            feedback.observe(world);
+            for (const auto& event:feedback.events())
+                if (event.cue==snowstorm::ArcadeCue::Shatter) ++shatters;
+        }
+        REQUIRE(shatters==1);
+    }
+}
+
+TEST_CASE("Every rapid slide shot produces its own recoil and audio cue", "[feedback][slide]")
+{
+    snowstorm::World world;
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    for (int i=0;i<3;++i)
+    {
+        world.step({}, {true,false}, {}, {}, {}, {i==0,false});
+        feedback.observe(world);
+        int shots=0;
+        for (const auto& event:feedback.events())
+            if (event.cue==snowstorm::ArcadeCue::Throw) ++shots;
+        REQUIRE(shots==1);
+        REQUIRE(feedback.values()[0].recoil==1);
+    }
+    world.step({}, {true,false});
+    feedback.observe(world);
+    REQUIRE(feedback.events().empty());
+}

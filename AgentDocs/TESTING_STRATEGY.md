@@ -111,3 +111,20 @@ Merge integration checks cover holiday prop validation, definitions from both
 bundled JSON maps, native export round trips, empty custom prop sets, entity ID
 allocation above custom prop IDs, and recoil/damage feedback while sliding.
 The current LDtk contract imports cover/spawns without holiday props.
+
+Arcade feedback checks cover accepted versus rejected actions, single cue delivery,
+24-tick effect expiry, silent respawn timer reset, real damage/KO/respawn counts,
+one-shot bulb shattering, build rejection, fanfare deduplication, and rematch
+cleanup. These tests do not initialize SFML audio. Local rendered previews cover
+normal play, simultaneous diagonal slides, knockout, effects-off, and results.
+An audio smoke preview exercises all eight buffers and the mute/stop lifecycle;
+listening and two-person tuning still require a human playtest.
+
+Slow-motion slide regression coverage checks the 36-tick duration, original
+3.2-unit range, slower-than-walking travel, normal opponent/projectile speed,
+multiple normal-cooldown shots during a slide, and exact recovery.
+
+Rapid slide-fire tests cover both players, bypass of a pre-existing cooldown,
+three consecutive pressed shots, fourth-shot rejection and normal recovery,
+expiry/cancellation/rematch cleanup, refill only on accepted slides, and individual
+recoil/audio cues for every rapid shot. Input remains edge-triggered.
