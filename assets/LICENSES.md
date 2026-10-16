@@ -20,6 +20,15 @@ atlas dimensions and reproduction instructions.
 ## Arcade sound cues
 
 All eight WAV files in `audio/` are original project assets synthesized by
-`tools/generate_arcade_audio.py`. No sampled recordings, imported music, or
-third-party assets are used. Editable source and reproducible generation are
+`tools/generate_arcade_audio.py`. These cues use no sampled recordings or third-party assets. Editable source and reproducible generation are
 included in the repository.
+
+
+## User-supplied music
+
+- `audio/winter-bell.mp3`: “Winter Bell Loop,” embedded artist `ognjen78`.
+- `audio/arcade.mp3`: “Arcade Bell,” embedded artist `ognjen78`.
+- Supplied by the project owner. Embedded metadata identifies both as made with
+  Suno, created on 2026-10-15 and 2026-10-16 respectively.
+- No separate license or redistribution terms were supplied with these files.
+  This provenance record does not assert a license grant.

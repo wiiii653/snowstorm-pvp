@@ -25,7 +25,7 @@ explain the blocker. Report changed behavior, validation, and remaining limitati
 
 The build foundation and shared-screen combat prototype are implemented, including
 health, respawns, scoring, match results, and buildable snow walls. F2 match setup, JSON maps/settings, LDtk import, and tick-based combat effects
-are implemented. Main-menu/player customization and networking remain planned. PS4/PS5/Xbox input and independent proportional
+are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Player customization and networking remain planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
 remain outstanding.
 Do not describe planned commands or features as already available.

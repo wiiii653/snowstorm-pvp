@@ -20,7 +20,7 @@ the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
 Bundled arenas have no permanent rectangular ice blocks; players can still build
-temporary snow walls. The main menu and player customization remain planned. Networking is deferred;
+temporary snow walls. A title screen starts local play with Enter or pad Start/A; Escape quits. Player customization remains planned. Networking is deferred;
 its optional server is only a scaffold.
 
 ## First playable release
@@ -176,7 +176,10 @@ Change related documents together when a decision changes.
 
 The local client includes Amiga-inspired copper bands, snow particles, a central
 scoreboard, slide recharge meters, and eight original synthesized sound cues.
-Press **M** to mute/unmute for the session. Use `--no-audio` to skip audio-device
+Winter Bell Loop (`winter-bell.mp3`) loops on the title screen; Arcade Bell
+(`arcade.mp3`) loops during matches/results. Music pauses with gameplay, setup,
+controller checks, and focus loss. Press **Q** from pause/results to return to the
+title screen. Press **M** to mute/unmute music and effects for the session. Use `--no-audio` to skip audio-device
 initialization. The F2 effects setting also controls the new ambient snow, bursts,
 and projectile trails. Regenerate sound assets with
 `python3 tools/generate_arcade_audio.py`.

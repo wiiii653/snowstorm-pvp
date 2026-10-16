@@ -102,3 +102,9 @@ The main loop consumes cues immediately after observing each simulation tick.
 Pause/focus/setup/rematch transitions stop voices; M toggles session mute.
 `--no-audio` skips constructing the audio system, including its device context.
 Screenshots and headless tests never initialize audio. No new dependencies.
+
+ArcadeAudio also owns two optional SFML Music streams for the title and gameplay.
+The client selects the stream from its screen state and pauses it for focus loss,
+setup, diagnostics, gameplay pause, or mute. Stream changes stop the previous
+track and start the new one from its beginning. Music never changes simulation
+state or timing, and `--no-audio` skips both music and action audio.

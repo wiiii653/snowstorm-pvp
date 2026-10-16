@@ -2,7 +2,7 @@
 
 ## Formats and ownership
 
-- PNG textures; PCM WAV sound cues (OGG for future music); TTF fonts.
+- PNG textures; PCM WAV sound cues and streamed MP3 music; TTF fonts.
 - Version-1 JSON maps and embedded LDtk import; see [maps and settings](MAPS_AND_SETTINGS.md).
 - Client ResourceManager owns cached textures, fonts, and audio buffers. Entities
   store logical asset IDs only; shared simulation never loads rendering assets.
@@ -56,6 +56,11 @@ Run `python3 tools/generate_arcade_audio.py` to reproduce the eight short
 noise and triangle oscillators with attack/release envelopes, with no third-party
 samples or dependencies. ArcadeAudio owns these optional buffers separately from
 the texture ResourceManager; missing cues log a diagnostic and remain silent.
+
+ArcadeAudio streams the user-supplied `audio/winter-bell.mp3` for the title and
+`audio/arcade.mp3` for gameplay using SFML Music. Both loop at 25% volume;
+missing or invalid tracks log a diagnostic and leave that screen silent. No
+additional audio dependency is used. See the asset manifest for provenance.
 
 The original snow/ice board tile patterns are drawn by `snowTile` in
 `client/SceneRenderer.cpp`, using integer-pixel geometry and a fixed coordinate

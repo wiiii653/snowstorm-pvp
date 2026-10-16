@@ -8,6 +8,7 @@
 
 namespace snowstorm
 {
+enum class MusicTrack { None, Title, Gameplay };
 // Client-only voice pool. Buffers outlive every sound that borrows them.
 class ArcadeAudio
 {
@@ -16,6 +17,7 @@ public:
     void play(const std::vector<ArcadeEvent>& events);
     void silence();
     void toggleMute();
+    void updateMusic(MusicTrack track, bool paused);
     [[nodiscard]] bool muted() const { return muted_; }
 private:
     std::array<sf::SoundBuffer,8> buffers_;
@@ -23,5 +25,8 @@ private:
     std::array<std::unique_ptr<sf::Sound>,12> voices_;
     std::size_t next_{0};
     bool muted_{false};
+    std::array<sf::Music,2> music_;
+    std::array<bool,2> musicLoaded_{};
+    MusicTrack musicTrack_{MusicTrack::None};
 };
 }

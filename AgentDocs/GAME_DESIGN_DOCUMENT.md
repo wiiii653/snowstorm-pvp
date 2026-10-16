@@ -20,7 +20,11 @@ is deferred; no server or internet connection is required.
 The game currently starts directly in a local match. F/K throws, health, respawns,
 protection, elimination points, a five-minute timer, score/time results, and R rematch
 are implemented, together with G/L buildable snow walls and placement feedback.
-F2 match setup is implemented; the main menu remains planned. The default
+F2 match setup and a basic title screen are implemented. Enter or pad Start/A
+starts local play; Escape quits from the title, and Q returns from pause/results.
+Winter Bell Loop plays on the title; Arcade Bell plays during matches/results.
+Both tracks loop, follow M mute, and pause on focus loss or gameplay pause.
+The default
 Frosty Crossroads and Frosty Clearing have no permanent rectangular ice cover.
 JSON/LDtk maps can define custom static cover and spawns; see [maps and settings](MAPS_AND_SETTINGS.md). Players currently pass through
 one another. Native bundled maps start at (4,4) and (20,20); respawns also use

@@ -76,7 +76,7 @@ critical rules pass tests and render frame rate does not alter simulation result
 F2 match setup now selects arenas, score/time rules, deadzones, combat effects, and
 window scale with persistent JSON settings. JSON/LDtk maps and tick-based Tweeny
 feedback are implemented. HUD/results, pause/focus behavior, rematch, asset
-diagnostics, and run instructions exist. Main-menu/player customization and
+diagnostics, and run instructions exist. A basic title screen with start/quit controls and title/gameplay music is implemented. Player customization and
 tuning through local playtests remain.
 Acceptance: two people complete a shared-screen match and rematch on one computer,
 without a server or network dependency. Full tests and manual smoke checks pass;
@@ -107,7 +107,7 @@ Implemented within shared-screen combat/presentation: copper-style framing, ice
 board trim, sparse animated snow, central scores and slide recharge bars, richer
 projectile trails, bounded tick-based snow bursts/KO labels, results-card polish,
 and eight original synthesized action cues. M session mute and --no-audio are
-available. Gameplay rules and timing are unchanged. Music and physical two-player
+available. Gameplay rules and timing are unchanged. Streamed title/gameplay music is implemented. Physical two-player
 balance/audio playtests remain outstanding.
 
 Buildable cover now supports three active walls per player with a 20-second

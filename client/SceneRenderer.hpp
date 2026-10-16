@@ -27,6 +27,7 @@ public:
     static constexpr unsigned pixelWidth = 640;
     static constexpr unsigned pixelHeight = 360;
     explicit SceneRenderer(const ResourceManager& resources);
+    void drawTitle(sf::RenderTarget& target, bool muted) const;
     void draw(sf::RenderTarget& target, const World& world, bool paused,
               const std::array<std::string, 2>& controllers = {},
               const std::array<PlayerFeedback,2>& feedback = {},

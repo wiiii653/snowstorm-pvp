@@ -79,6 +79,7 @@ int run(int argc, char* argv[])
                          "P2 arrows / K throw / L build / RShift slide; Escape pause; R rematch; M mute sound; F11 fullscreen.\n"
                          "Pads: LS move / RS aim / RT throw / LT build / Circle or B slide / Start pause / A rematch.\n"
                          "F2 match setup. F3 tests pads. Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
+            std::cout << "Title: Enter / pad Start or A to play; Escape quits. Paused/results: Q returns to title.\n";
             return 0;
         }
         if (argument == "--no-audio") { noAudio=true; continue; }
@@ -186,6 +187,7 @@ int run(int argc, char* argv[])
     auto windowedSize=window.getSize();
     auto windowedPosition=window.getPosition();
     bool setupOpen=false;
+    bool titleScreen=!controllerTest;
     auto draft=settings;
     int setupRow=0;
     std::string setupStatus;
@@ -218,6 +220,7 @@ int run(int argc, char* argv[])
         world = snowstorm::World(settings.matchRules(),selectedArena);
         feedback.reset(world);
         paused = false;
+        titleScreen = false;
         resetControls();
     };
     while (window.isOpen())
@@ -310,6 +313,7 @@ int run(int argc, char* argv[])
                             feedback.reset(world);
                             setupOpen=false;
                             paused=false;
+                            titleScreen=false;
                             windowedSize={snowstorm::SceneRenderer::pixelWidth*static_cast<unsigned>(settings.pixelScale),
                                           snowstorm::SceneRenderer::pixelHeight*static_cast<unsigned>(settings.pixelScale)};
                             if (!fullscreen) window.setSize(windowedSize);
@@ -331,6 +335,20 @@ int run(int argc, char* argv[])
                     resetControls();
                 }
                 if (controllerTest && key->code == Key::C) controllers.resetPressCounts();
+                if (!controllerTest && key->code == Key::Q && !titleScreen &&
+                    (paused || world.result() != snowstorm::MatchResult::Playing))
+                {
+                    titleScreen=true;
+                    paused=false;
+                    resetControls();
+                    continue;
+                }
+                if (titleScreen && !controllerTest)
+                {
+                    if (key->code == Key::Enter) rematch();
+                    else if (key->code == Key::Escape) window.close();
+                    continue;
+                }
                 if (key->code == Key::Escape)
                 {
                     if (controllerTest) { controllerTest = false; paused = true; }
@@ -366,7 +384,8 @@ int run(int argc, char* argv[])
         {
             const bool start = pads.players[0].pausePressed || pads.players[1].pausePressed;
             const bool confirm = pads.players[0].confirmPressed || pads.players[1].confirmPressed;
-            if (world.result() != snowstorm::MatchResult::Playing && (start || confirm)) rematch();
+            if (titleScreen && (start || confirm)) rematch();
+            else if (world.result() != snowstorm::MatchResult::Playing && (start || confirm)) rematch();
             else if (start)
             {
                 paused = !paused;
@@ -387,7 +406,7 @@ int run(int argc, char* argv[])
                 if (!keyboardMoving) input[i] = snowstorm::camera::worldInput(pad.movement);
                 aim[i] = snowstorm::camera::worldInput(pad.aim);
                 twinStick[i] = pad.connected && !keyboardMoving;
-                if (!paused && !waitForRelease && world.result() == snowstorm::MatchResult::Playing)
+                if (!titleScreen && !paused && !waitForRelease && world.result() == snowstorm::MatchResult::Playing)
                 {
                     pendingThrows[i] = pendingThrows[i] || pad.throwPressed;
                     pendingBuilds[i] = pendingBuilds[i] || pad.buildPressed;
@@ -410,7 +429,7 @@ int run(int argc, char* argv[])
             pendingBuilds = {};
             pendingSlides = {};
         }
-        if (!paused && !controllerTest && !setupOpen)
+        if (!titleScreen && !paused && !controllerTest && !setupOpen)
         {
             accumulator = std::min(accumulator + elapsed, 5.0 * snowstorm::tickSeconds);
             while (accumulator >= snowstorm::tickSeconds)
@@ -424,11 +443,14 @@ int run(int argc, char* argv[])
                 accumulator -= snowstorm::tickSeconds;
             }
         }
-        window.setTitle(controllerTest ? "Snowstorm PvP | Controller check - F3 or Escape to return" : paused ? "Snowstorm PvP | PAUSED - Escape / Start to resume" :
+        if (audio) audio->updateMusic(titleScreen ? snowstorm::MusicTrack::Title : snowstorm::MusicTrack::Gameplay,
+            !window.hasFocus() || setupOpen || controllerTest || (!titleScreen && paused));
+        window.setTitle(titleScreen ? "Snowstorm PvP | Enter / pad Start to play" : controllerTest ? "Snowstorm PvP | Controller check - F3 or Escape to return" : paused ? "Snowstorm PvP | PAUSED - Escape / Start to resume" :
                                   "Snowstorm PvP | Keyboard or PS4 / PS5 / Xbox | Tab swaps pads");
         if (window.getSize().x == 0 || window.getSize().y == 0) continue;
         if (setupOpen) renderer.drawSettings(pixelFrame,draft,setupRow,setupStatus);
         else if (controllerTest) renderer.drawControllerTest(pixelFrame, pads, controllers.labels(), controllers.names());
+        else if (titleScreen) renderer.drawTitle(pixelFrame,!audio || audio->muted());
         else renderer.draw(pixelFrame, world, paused, controllers.labels(),
                            settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{},
                            feedback.bursts(),settings.animations,!audio || audio->muted());

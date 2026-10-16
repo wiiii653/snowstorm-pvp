@@ -22,7 +22,7 @@ Do not make gameplay speed or aiming depend on viewport size or render frame rat
 | P2 | Arrow keys | K | L | Right Shift |
 
 F/K throwing, health pips, scores, timer, respawn countdowns, protection outlines,
-results, R rematch, and G/L building are implemented. F2 keyboard setup is implemented; a main menu and player customization remain planned.
+results, R rematch, and G/L building are implemented. F2 keyboard setup and a basic title screen are implemented; player customization remains planned. Enter or pad Start/A starts local play; Escape quits from the title. Q returns to the title from pause/results.
 See [maps and settings](MAPS_AND_SETTINGS.md) for setup controls and persistence.
 Show a player-colored placement outline when valid and a muted red outline when
 blocked/on cooldown. The HUD shows build readiness/countdown, active wall count,
@@ -95,7 +95,7 @@ tweens. The camera stays fixed.
 Eight original synthesized cues distinguish throw, slide, hit, knockout, build,
 bulb break, respawn, and match completion. M mutes/unmutes for the current session;
 `--no-audio` runs without opening an audio device. Mute is shown below the central
-HUD controls. Audio volume settings and music remain future work.
+HUD controls. Winter Bell Loop streams and loops on the title screen; Arcade Bell streams and loops during matches/results. Music pauses during gameplay pause, setup, controller diagnostics, and focus loss, resuming from its current position. Changing between title and gameplay restarts the selected track. M controls music and effects together; volume settings remain future work.
 
 Shooting lit bulbs causes a 0.8-second bowed, face-in-hands crouch with OOPS and
 a recovery bar. Opponent snowballs pass overhead. Bumping lit bulbs keeps the

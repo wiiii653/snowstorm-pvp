@@ -124,6 +124,11 @@ normal play, simultaneous diagonal slides, knockout, effects-off, and results.
 An audio smoke preview exercises all eight buffers and the mute/stop lifecycle;
 listening and two-person tuning still require a human playtest.
 
+Music smoke validation decodes both supplied MP3s with SFML, exercises title and
+gameplay switching, pause/resume, mute/unmute, and stop, and renders the title
+screen for visual inspection. Listening for mix balance and testing title entry
+with physical controllers remain manual checks.
+
 Slow-motion slide regression coverage checks the 36-tick duration, original
 3.2-unit range, slower-than-walking travel, normal opponent/projectile speed,
 multiple normal-cooldown shots during a slide, and exact recovery.

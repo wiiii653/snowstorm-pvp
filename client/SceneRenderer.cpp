@@ -478,6 +478,21 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
     const auto aim = project(p.position.x + p.facing.x * 0.8F, p.position.y + p.facing.y * 0.8F);
     rect(target, aim - V{1, 1}, {3, 2}, index == 0 ? blue : orange);
 }
+void SceneRenderer::drawTitle(sf::RenderTarget& target, bool muted) const
+{
+    target.clear(C(18,27,49));
+    for (int i=0; i<100; ++i)
+        rect(target,{static_cast<float>((i*83+13)%640),static_cast<float>((i*43+7)%360)},
+             {2,2},C(91,133,151));
+    panel(target,{104,73},{432,212});
+    text(target,"SNOWSTORM",{212,96},white,4);
+    text(target,"LOCAL SNOWBALL SHOWDOWN",{188,143},blue,2);
+    text(target,"ENTER / PAD START OR A TO PLAY",{146,192},white,2);
+    text(target,"F2 MATCH SETUP    F3 CONTROLLER CHECK",{215,232},snow);
+    text(target,"ESC QUIT    M MUSIC AND SOUND",{236,251},snow);
+    text(target,muted ? "AUDIO MUTED" : "WINTER BELL LOOP",{278,303},blue);
+}
+
 void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
                          const std::array<std::string, 2>& controllers,
                          const std::array<PlayerFeedback,2>& feedback,
@@ -714,15 +729,17 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         text(target, "BLUE " + std::to_string(world.players()[0].score) + " / ORANGE " +
                      std::to_string(world.players()[1].score), {266, 177}, blue);
         text(target, "R / A / CROSS TO REMATCH", {254, 205}, white);
+        text(target, "Q TITLE SCREEN", {278, 221}, blue);
     }
     if (paused && world.result() == MatchResult::Playing)
     {
         rect(target, {0,0}, {640,360}, C(13, 29, 44, 180));
-        panel(target, {202, 139}, {236, 82});
+        panel(target, {202, 139}, {236, 98});
         text(target, "SNOW BREAK", {260, 151}, white, 2);
         text(target, "BOTH PLAYERS PAUSED", {266, 180}, blue);
         text(target, "ESC / START TO RESUME", {260, 198}, white);
         text(target, "TAB SWAPS PAD PLAYERS", {260, 211}, blue);
+        text(target, "Q TITLE SCREEN", {278, 225}, white);
     }
 }
 void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
