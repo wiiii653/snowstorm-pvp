@@ -27,6 +27,10 @@ add_library(snowstorm_simulation STATIC src/simulation/World.cpp src/simulation/
 target_link_libraries(snowstorm_simulation PUBLIC snowstorm_core)
 snowstorm_configure_target(snowstorm_simulation)
 
+add_library(snowstorm_ai STATIC src/ai/ComputerPlayer.cpp)
+target_link_libraries(snowstorm_ai PUBLIC snowstorm_simulation)
+snowstorm_configure_target(snowstorm_ai)
+
 add_library(snowstorm_data STATIC src/data/Files.cpp)
 target_link_libraries(snowstorm_data PUBLIC snowstorm_simulation PRIVATE snowstorm_json)
 snowstorm_configure_target(snowstorm_data)
@@ -65,7 +69,7 @@ if(SNOWSTORM_BUILD_CLIENT)
     target_compile_definitions(snowstorm_controllers PUBLIC SDL_MAIN_HANDLED)
     snowstorm_configure_target(snowstorm_controllers)
     add_executable(snowstorm_client client/main.cpp client/SceneRenderer.cpp client/ArcadeAudio.cpp)
-    target_link_libraries(snowstorm_client PRIVATE snowstorm_data snowstorm_controllers snowstorm_feedback
+    target_link_libraries(snowstorm_client PRIVATE snowstorm_data snowstorm_controllers snowstorm_feedback snowstorm_ai
         SFML::Graphics SFML::Window SFML::Audio)
     snowstorm_configure_target(snowstorm_client)
     add_custom_target(snowstorm_assets
@@ -94,8 +98,8 @@ endif()
 
 if(BUILD_TESTING)
     include(cmake/Testing.cmake)
-    add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/DataTests.cpp tests/FeedbackTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp)
-    target_link_libraries(snowstorm_tests PRIVATE snowstorm_data snowstorm_feedback snowstorm_json Catch2::Catch2WithMain)
+    add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/DataTests.cpp tests/FeedbackTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp tests/ComputerTests.cpp)
+    target_link_libraries(snowstorm_tests PRIVATE snowstorm_data snowstorm_feedback snowstorm_ai snowstorm_json Catch2::Catch2WithMain)
     target_compile_definitions(snowstorm_tests PRIVATE SNOWSTORM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
     snowstorm_configure_target(snowstorm_tests)
     include(Catch)

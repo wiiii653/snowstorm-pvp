@@ -8,6 +8,18 @@ directly. Networking, sessions, and snapshot interpolation are deferred. Pause
 stops simulation ticks for both players. The boundaries below preserve a future
 server path, without requiring transport in the local client.
 
+### Computer opponent
+
+`snowstorm_ai` depends only on simulation. `ComputerPlayer` reads the public World
+and emits movement, independent aim, and throw/build/slide press commands for P2.
+The client replaces P2 human gameplay input before each fixed step in Computer
+mode. Decisions run every six ticks; route following runs each tick. Navigation
+uses a bounded 48x48 grid with swept clearance against current cover/props/walls.
+The bot estimates target motion from prior tick positions, avoids blocked shots,
+and reacts to existing projectiles. It never changes health, cooldowns, or the
+world directly. Reset its state on rematch/setup. Pause and menus stop updates.
+No randomness, wall clock, graphics, SDL, or new dependencies are involved.
+
 ## Future network dependency boundaries
 
 An arrow means “depends on”:
@@ -70,6 +82,10 @@ flow through the client loop into the headless simulation; no device types or
 SDL headers enter gameplay. `client/InputProjection.hpp` converts stick directions
 into world directions using the same scales as rendering. A separate virtual-pad
 test executable links SDL without SFML/display dependencies.
+The controller adapter exposes filtered right-stick aim. The client queries
+`stickThrowRequested` on each fixed tick to turn deflection into normal-cooldown
+shots; zero/gated aim stops firing. Manual throw edges remain separate so catch-up
+steps do not replay them or consume multiple rapid shots for one button press.
 
 ## Map/settings and feedback boundaries
 

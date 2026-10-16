@@ -29,7 +29,16 @@ its optional server is only a scaffold.
 
 ## First playable release
 
-Two players share one computer, keyboard, and screen, moving simultaneously around
+Choose a **Human** or **Computer** opponent with **Left/Right** on the title
+screen, then press Enter to play. A pad's left stick or D-pad also changes the
+choice; Start/A begins the match. P1 is human; P2 uses the selected control type.
+The computer navigates around cover, aims ahead of movement, strafes, dodges
+incoming shots, and builds defensively using normal gameplay rules. There is
+one AI difficulty. F2's **P2 Opponent** row also changes this choice and saves it
+with the match settings. Title-screen changes last for the session unless saved
+through F2. Rematches retain the choice.
+
+Two participants share one computer and screen, moving simultaneously around
 one arena, throwing snowballs, building temporary cover, and competing in a
 free-for-all match. No server is needed; networking is deferred.
 See the [game design](AgentDocs/GAME_DESIGN_DOCUMENT.md) for proposed tuning values
@@ -130,7 +139,8 @@ using the checked-in `.clang-format` configuration.
 Press **F2** for setup. Up/Down selects a setting; Left/Right changes it;
 Enter saves and starts a new match. Escape cancels to the paused match.
 Choose Frosty Crossroads (default), the original Frosty Clearing, or the editable
-LDtk sample. Tune score/time limits, stick deadzones, combat effects, and window scale.
+LDtk sample. Tune score/time limits, stick deadzones, combat effects, window scale,
+and whether P2 is human or computer-controlled.
 
 Maps live in `data/maps/`, copied beside the executable during builds. Use
 `--map FILE`, `--data DIR`, or `--settings FILE` for custom paths.
@@ -141,11 +151,13 @@ for dependency versions and licenses.
 
 ## PS4 / PS5 / Xbox controllers
 
-Use the left stick for proportional movement and the right stick for independent
-360-degree aiming. R2/RT throws, L2/LT builds, Circle/B slides, Options/Menu pauses, and Cross/A
-starts a rematch at results. R1/RB and Cross/A also throw; L1/LB and Square/X also
-build. Release and press again for another shot; holding does not auto-fire.
-The last aim direction is retained when the right stick returns to center.
+Use the **left stick to walk** and point the **right stick to aim and shoot** in
+any direction. Holding it outside the aim deadzone fires every 0.5 seconds;
+centering it stops firing and retains the last facing direction. Walking alone
+does not shoot. R2/RT builds a snow wall, Circle/B slides, Options/Menu pauses, and Cross/A
+starts a rematch at results. L2/LT, L1/LB, and Square/X also build. R1/RB and
+Cross/A throw once per press. Stick fire keeps
+the normal cooldown during slides; fresh throw-button presses can spend the rapid shots.
 
 The first two connected mapped pads become P1/P2. Tab swaps pad slots and pauses;
 keyboard fallback remains available. Disconnecting pauses play. Return sticks to

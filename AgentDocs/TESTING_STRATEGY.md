@@ -39,6 +39,14 @@ consistency checks, not fabricated build/test claims.
 
 ## Implemented combat checks
 
+`ComputerTests.cpp` checks winning through ordinary combat, routing around solid
+cover, avoiding bulb provocation, escaping boundary-adjacent spawns, legal slide
+and defensive build reactions, eliminated/results gating, same-build replay, and
+rematch reset. Data tests cover opponent defaults, strict values, and saved
+round trips. Title/setup selection, CPU labels, pause/resume, and ignored P2
+human gameplay input also require client smoke checks. AI balance and additional
+custom-map layouts remain manual playtest work.
+
 `CombatTests.cpp` exercises cooldown and lifetime boundaries, owner immunity,
 three-hit eliminations, dead-player input rejection, farthest-spawn respawn timing,
 protection absorbing a real incoming projectile, protection cancellation on throw,
@@ -142,7 +150,15 @@ multiple normal-cooldown shots during a slide, and exact recovery.
 Rapid slide-fire tests cover both players, bypass of a pre-existing cooldown,
 three consecutive pressed shots, fourth-shot rejection and normal recovery,
 expiry/cancellation/rematch cleanup, refill only on accepted slides, and individual
-recoil/audio cues for every rapid shot. Input remains edge-triggered.
+recoil/audio cues for every rapid shot. Keyboard/throw-button input remains
+edge-triggered. Right-stick fire repeats only when the normal cooldown is ready.
+Virtual-pad checks cover left-stick walking without firing, right-stick shot
+cadence across reused render frames, centering with aim retention, drift rejection,
+neutral gating, and disconnect cleanup for all three controller families.
+R2 regression coverage uses a virtual DualSense to place an actual wall, verifies
+no throw from the trigger, single-press building, neutral gating, cooldown
+rejection, and disconnect cleanup. Trigger hysteresis and diagnostic counters
+also cover the R2/RT build binding.
 
 Bulb reaction checks distinguish shot-triggered crouching from vulnerable contact
 stuns, verify passing opponent projectiles, action rejection, and exact recovery.

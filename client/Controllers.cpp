@@ -113,8 +113,8 @@ ControllerFrame Controllers::poll()
         const bool rt = trigger(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, slot.rightTrigger);
         const bool lt = trigger(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT, slot.leftTrigger);
         const bool confirm = button(pad, SDL_CONTROLLER_BUTTON_A);
-        const bool throwing = rt || button(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) || confirm;
-        const bool building = lt || button(pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) || button(pad, SDL_CONTROLLER_BUTTON_X);
+        const bool throwing = button(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) || confirm;
+        const bool building = rt || lt || button(pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) || button(pad, SDL_CONTROLLER_BUTTON_X);
         const bool sliding = button(pad, SDL_CONTROLLER_BUTTON_B);
         const bool pausing = button(pad, SDL_CONTROLLER_BUTTON_START);
         input.anyHeld = move.x != 0 || move.y != 0 || aim.x != 0 || aim.y != 0 || throwing || building || sliding || pausing;

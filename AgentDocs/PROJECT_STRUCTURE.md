@@ -11,11 +11,13 @@ cmake/                  dependency and compiler configuration
 include/snowstorm/
   core/                 movement and tick primitives
   simulation/           arena and authoritative local world API
+  ai/                   headless computer input adapter API
   data/                 map/settings file API
 src/
   core/                 movement implementation
   data/                 JSON/LDtk parsing, validation, and export
   simulation/           world, collision, combat, and match rules
+  ai/                   computer navigation and combat decisions
 client/
   main.cpp              SFML application, screens, input loop, CLI
   SceneRenderer.*       pixel-art rendering and HUD
@@ -35,7 +37,8 @@ AGENTS.md
 ```
 
 `snowstorm_core`, `snowstorm_simulation`, `snowstorm_data`, and
-`snowstorm_feedback` are separate libraries. Simulation has no SFML/SDL or file
+`snowstorm_feedback` are separate libraries. `snowstorm_ai` reads simulation and
+emits normal player commands. Simulation has no SFML/SDL or file
 I/O dependency. `snowstorm_controllers` is client-only and links SDL2. The client
 links SFML Graphics, Window, and Audio. `snowstorm_protocol` and
 `snowstorm_transport` are interface boundaries, not implemented services;

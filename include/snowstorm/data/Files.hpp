@@ -6,8 +6,10 @@
 
 namespace snowstorm
 {
+enum class Opponent { Human, Computer };
 struct Settings
 {
+    Opponent opponent{Opponent::Human};
     int scoreLimit{10};
     int durationSeconds{300};
     float movementDeadzone{0.18F};

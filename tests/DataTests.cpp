@@ -94,6 +94,10 @@ TEST_CASE("Settings defaults overrides and invalid values are explicit", "[setti
     const auto defaults=parseSettings(R"({"version":1})");
     REQUIRE(defaults.matchRules().scoreLimit==10);
     REQUIRE(defaults.matchRules().duration==9000);
+    REQUIRE(defaults.opponent==Opponent::Human);
+    REQUIRE(parseSettings(R"({"version":1,"opponent":"computer"})").opponent==Opponent::Computer);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"opponent":"unknown"})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"opponent":true})"));
     const auto custom=parseSettings(R"({"version":1,"score_limit":3,"duration_seconds":60,"movement_deadzone":0.3,"animations":false})");
     REQUIRE(custom.matchRules().scoreLimit==3);
     REQUIRE(custom.matchRules().duration==1800);
@@ -111,8 +115,10 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     Settings settings;
     saveSettings(path,settings);
     settings.scoreLimit=7; settings.movementDeadzone=.35F; settings.animations=false; settings.level="Other";
+    settings.opponent=Opponent::Computer;
     saveSettings(path,settings);
     REQUIRE(loadSettings(path).scoreLimit==7);
+    REQUIRE(loadSettings(path).opponent==Opponent::Computer);
     REQUIRE(loadSettings(path).level=="Other");
     REQUIRE(loadSettings(path).movementDeadzone==Catch::Approx(.35F));
     REQUIRE_FALSE(loadSettings(path).animations);

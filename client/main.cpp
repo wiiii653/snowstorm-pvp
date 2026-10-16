@@ -3,6 +3,7 @@
 #include "Controllers.hpp"
 #include "InputProjection.hpp"
 #include "snowstorm/data/Files.hpp"
+#include "snowstorm/ai/ComputerPlayer.hpp"
 
 #include <SFML/Graphics.hpp>
 
@@ -77,9 +78,10 @@ int run(int argc, char* argv[])
                          "       [--validate-map FILE] [--export-map FILE] [--save-settings]\n"
                          "P1 WASD / F throw / G build / LShift slide;\n"
                          "P2 arrows / K throw / L build / RShift slide; Escape pause; R rematch; M mute sound; F11 fullscreen.\n"
-                         "Pads: LS move / RS aim / RT throw / LT build / Circle or B slide / Start pause / A rematch.\n"
+                         "Pads: LS walk / RS aim and shoot / R2 or RT build / R1 or RB alternate throw / Circle or B slide / Start pause / A rematch.\n"
                          "F2 match setup. F3 tests pads. Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
-            std::cout << "Title: Enter / pad Start or A to play; Escape quits. Paused/results: Q returns to title.\n";
+            std::cout << "Title: Left/Right or pad left stick/D-pad chooses Human/Computer opponent;\n"
+                         "Enter / pad Start or A to play; Escape quits. Paused/results: Q returns to title.\n";
             return 0;
         }
         if (argument == "--no-audio") { noAudio=true; continue; }
@@ -166,7 +168,8 @@ int run(int argc, char* argv[])
             const auto frame = pads.poll();
             renderer.drawControllerTest(pixelFrame, frame, pads.labels(), pads.names());
         }
-        else renderer.draw(pixelFrame, snowstorm::World(settings.matchRules(),selectedArena), false);
+        else renderer.draw(pixelFrame, snowstorm::World(settings.matchRules(),selectedArena), false,
+                           {"",settings.opponent==snowstorm::Opponent::Computer ? "CPU" : ""});
         pixelFrame.display();
         present(frame, pixelFrame.getTexture());
         frame.display();
@@ -180,6 +183,7 @@ int run(int argc, char* argv[])
     window.setKeyRepeatEnabled(false);
     window.setView(sf::View(sf::FloatRect({0.0F, 0.0F}, {1280.0F, 720.0F})));
     snowstorm::World world(settings.matchRules(),selectedArena);
+    snowstorm::ComputerPlayer computer;
     auto audio=noAudio ? nullptr : std::make_unique<snowstorm::ArcadeAudio>(assetRoot);
     snowstorm::CombatFeedback feedback;
     feedback.reset(world);
@@ -188,6 +192,7 @@ int run(int argc, char* argv[])
     auto windowedPosition=window.getPosition();
     bool setupOpen=false;
     bool titleScreen=!controllerTest;
+    bool titleDirectionHeld=false;
     auto draft=settings;
     int setupRow=0;
     std::string setupStatus;
@@ -218,6 +223,7 @@ int run(int argc, char* argv[])
     };
     const auto rematch = [&] {
         world = snowstorm::World(settings.matchRules(),selectedArena);
+        computer.reset();
         feedback.reset(world);
         paused = false;
         titleScreen = false;
@@ -279,8 +285,8 @@ int run(int argc, char* argv[])
                 if (setupOpen)
                 {
                     if (key->code==Key::Escape) { setupOpen=false; resetControls(); continue; }
-                    if (key->code==Key::Up) setupRow=(setupRow+6)%7;
-                    if (key->code==Key::Down) setupRow=(setupRow+1)%7;
+                    if (key->code==Key::Up) setupRow=(setupRow+7)%8;
+                    if (key->code==Key::Down) setupRow=(setupRow+1)%8;
                     const int direction=key->code==Key::Right ? 1 : key->code==Key::Left ? -1 : 0;
                     if (direction)
                     {
@@ -297,6 +303,8 @@ int run(int argc, char* argv[])
                         if (setupRow==4) draft.aimDeadzone=std::clamp(std::round(draft.aimDeadzone*100+direction)/100,0.0F,0.5F);
                         if (setupRow==5) draft.animations=!draft.animations;
                         if (setupRow==6) draft.pixelScale=std::clamp(draft.pixelScale+direction,1,4);
+                        if (setupRow==7) draft.opponent=draft.opponent==snowstorm::Opponent::Human ?
+                            snowstorm::Opponent::Computer : snowstorm::Opponent::Human;
                         setupStatus="CHANGES START A NEW MATCH";
                     }
                     if (key->code==Key::Enter)
@@ -309,6 +317,7 @@ int run(int argc, char* argv[])
                             selectedArena=std::move(arena);
                             settings=draft;
                             world=std::move(next);
+                            computer.reset();
                             controllers.setDeadzones(settings.movementDeadzone,settings.aimDeadzone);
                             feedback.reset(world);
                             setupOpen=false;
@@ -345,6 +354,9 @@ int run(int argc, char* argv[])
                 }
                 if (titleScreen && !controllerTest)
                 {
+                    if (key->code==Key::Left || key->code==Key::Right)
+                        settings.opponent=settings.opponent==snowstorm::Opponent::Human ?
+                            snowstorm::Opponent::Computer : snowstorm::Opponent::Human;
                     if (key->code == Key::Enter) rematch();
                     else if (key->code == Key::Escape) window.close();
                     continue;
@@ -382,8 +394,20 @@ int run(int argc, char* argv[])
         }
         if (!setupOpen && !controllerTest && window.hasFocus() && !pads.disconnected)
         {
-            const bool start = pads.players[0].pausePressed || pads.players[1].pausePressed;
-            const bool confirm = pads.players[0].confirmPressed || pads.players[1].confirmPressed;
+            if (titleScreen)
+            {
+                const auto& pad=pads.players[0];
+                const auto directions=(1U<<SDL_CONTROLLER_BUTTON_DPAD_LEFT) | (1U<<SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+                const bool held=pad.telemetry.ready &&
+                    (std::abs(pad.movement.x)>.6F || (pad.telemetry.buttons & directions)!=0);
+                if (held && !titleDirectionHeld)
+                    settings.opponent=settings.opponent==snowstorm::Opponent::Human ?
+                        snowstorm::Opponent::Computer : snowstorm::Opponent::Human;
+                titleDirectionHeld=held;
+            }
+            const bool humanP2=settings.opponent==snowstorm::Opponent::Human;
+            const bool start = pads.players[0].pausePressed || (humanP2 && pads.players[1].pausePressed);
+            const bool confirm = pads.players[0].confirmPressed || (humanP2 && pads.players[1].confirmPressed);
             if (titleScreen && (start || confirm)) rematch();
             else if (world.result() != snowstorm::MatchResult::Playing && (start || confirm)) rematch();
             else if (start)
@@ -419,9 +443,13 @@ int run(int argc, char* argv[])
             constexpr std::array keys{Key::W, Key::A, Key::S, Key::D, Key::Up, Key::Left,
                                       Key::Down, Key::Right, Key::F, Key::K, Key::G, Key::L,
                                       Key::LShift, Key::RShift};
-            const bool keyboardHeld = std::any_of(keys.begin(), keys.end(),
+            constexpr std::array p1Keys{Key::W,Key::A,Key::S,Key::D,Key::F,Key::G,Key::LShift};
+            const auto held=[](Key key) { return sf::Keyboard::isKeyPressed(key); };
+            const bool keyboardHeld = settings.opponent==snowstorm::Opponent::Computer ?
+                std::any_of(p1Keys.begin(),p1Keys.end(),held) : std::any_of(keys.begin(), keys.end(),
                 [](Key key) { return sf::Keyboard::isKeyPressed(key); });
-            const bool padHeld = pads.players[0].anyHeld || pads.players[1].anyHeld;
+            const bool padHeld = pads.players[0].anyHeld ||
+                (settings.opponent==snowstorm::Opponent::Human && pads.players[1].anyHeld);
             if (!keyboardHeld && !padHeld) waitForRelease = false;
             input = {};
             aim = {};
@@ -434,6 +462,23 @@ int run(int argc, char* argv[])
             accumulator = std::min(accumulator + elapsed, 5.0 * snowstorm::tickSeconds);
             while (accumulator >= snowstorm::tickSeconds)
             {
+                if (!waitForRelease)
+                    for (std::size_t i=0; i<2; ++i)
+                    {
+                        if (i==1 && settings.opponent==snowstorm::Opponent::Computer) continue;
+                        if (pads.players[i].stickThrowRequested(world.tick()+1,world.players()[i].throwReady))
+                            pendingThrows[i]=true;
+                    }
+                if (settings.opponent==snowstorm::Opponent::Computer)
+                {
+                    const auto command=waitForRelease ? snowstorm::ComputerCommand{} : computer.update(world,1);
+                    input[1]=command.movement;
+                    aim[1]=command.aim;
+                    twinStick[1]=true;
+                    pendingThrows[1]=command.throwPressed;
+                    pendingBuilds[1]=command.buildPressed;
+                    pendingSlides[1]=command.slidePressed;
+                }
                 world.step(input, pendingThrows, pendingBuilds, aim, twinStick, pendingSlides);
                 feedback.observe(world);
                 if (audio) audio->play(feedback.events());
@@ -450,10 +495,15 @@ int run(int argc, char* argv[])
         if (window.getSize().x == 0 || window.getSize().y == 0) continue;
         if (setupOpen) renderer.drawSettings(pixelFrame,draft,setupRow,setupStatus);
         else if (controllerTest) renderer.drawControllerTest(pixelFrame, pads, controllers.labels(), controllers.names());
-        else if (titleScreen) renderer.drawTitle(pixelFrame,!audio || audio->muted());
-        else renderer.draw(pixelFrame, world, paused, controllers.labels(),
+        else if (titleScreen) renderer.drawTitle(pixelFrame,!audio || audio->muted(),settings.opponent);
+        else
+        {
+            auto labels=controllers.labels();
+            if (settings.opponent==snowstorm::Opponent::Computer) labels[1]="CPU";
+            renderer.draw(pixelFrame, world, paused, labels,
                            settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{},
                            feedback.bursts(),settings.animations,!audio || audio->muted(),feedback.puddles());
+        }
         pixelFrame.display();
         present(window, pixelFrame.getTexture());
         window.display();

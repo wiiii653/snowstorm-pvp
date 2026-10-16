@@ -9,10 +9,17 @@ projection affects presentation only.
 The playable prototype offers selectable maps, one free-for-all mode, two local players
 on one computer and one shared screen, one snowball weapon, and one buildable snow
 wall. Play is simultaneous, not turn-based. Use placeholder art initially.
+P1 may face a human or computer-controlled P2, chosen on the title screen or F2
+setup. Human is the backward-compatible default. One computer difficulty is
+implemented with tick-based reactions, navigation, leading aim, strafing,
+projectile dodging, and defensive building. It obeys the same combat rules and
+receives no extra health, speed, or shortened cooldowns. Fine difficulty/balance
+tuning and especially narrow custom-map passages need playtesting.
 Players can share the keyboard or use PS4, PS5, or Xbox controllers. Keyboard aim
 follows the last nonzero movement direction. Controller left sticks provide
-proportional movement; right sticks aim independently in any direction and retain
-the last aim on release. Three/four-player local play follows the MVP. Networking
+proportional movement; right sticks aim and shoot independently in any direction,
+repeating at the normal cooldown while deflected. Centering stops fire and
+retains the last aim. Throw-button shots remain one per press. Three/four-player local play follows the MVP. Networking
 is deferred; no server or internet connection is required.
 
 ## Implemented combat slice
@@ -102,6 +109,8 @@ building remain available. Each activation grants three rapid shots, one per fre
 throw press, bypassing even a pre-existing throw cooldown. Every shot starts the
 normal firing cooldown; after the three rapid shots it gates further shots again.
 Unused shots expire when sliding ends or is cancelled; they never carry over.
+Automatic right-stick fire retains the normal firing cadence during slides;
+fresh throw-button presses can spend the rapid-shot allowance immediately.
 Building retains its normal cooldown. Throwing/building still
 ends respawn protection but does not cancel slide immunity. Own-projectile immunity
 is unchanged. Environment snowballs still damage sliding players unless respawn
@@ -170,7 +179,7 @@ listed as a known limitation until tested on representative hardware.
 
 ## Deferred scope
 
-Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, bots,
+Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, additional AI difficulties,
 Scout/Tank/Builder/Frost Mage classes, weather, cosmetics, profile statistics,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.

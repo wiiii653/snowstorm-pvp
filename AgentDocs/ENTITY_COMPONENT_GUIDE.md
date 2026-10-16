@@ -13,7 +13,9 @@ as IDs and validate lookup results. Participant IDs and entity IDs are distinct 
 | SnowWall | Bounds, health, owner ID, expiry tick |
 | ArenaObstacle | Stable ID, center, kind, bulb state, shatter effect tick, reaction target/deadline/cooldown |
 
-Static obstacles and spawn points belong to map state. Pickups and bots are deferred.
+Static obstacles and spawn points belong to map state. Pickups are deferred.
+Computer players use the same Player state as humans; their input adapter owns
+its separate navigation and decision state, outside the authoritative world.
 Keep rendering handles, sockets, textures, and audio out of entities.
 
 Bundled holiday props reserve IDs 3–8; custom maps define their own sorted IDs.

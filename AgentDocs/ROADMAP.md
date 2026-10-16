@@ -32,10 +32,19 @@ additional modes, and rebinding remain future work.
 ## Controller extension — implemented, hardware validation pending
 
 Client-only SDL2 input supports mapped PS4, PS5, and Xbox devices, proportional
-left-stick movement, independent right-stick aim, triggers/buttons, slot swapping,
+left-stick movement, independent right-stick aiming/shooting, triggers/buttons, slot swapping,
 hotplug handling, and an F3 diagnostic screen. Virtual-device tests cover the
 mappings and input lifecycle. Physical USB/Bluetooth tests remain outstanding;
 see the [playtest checklist](CONTROLLER_PLAYTEST.md).
+
+## Computer opponent — implemented, balance testing pending
+
+Title and F2 setup select Human or Computer for P2. F2 persists the choice;
+existing settings default to Human. The separate headless AI adapter navigates
+around cover, leads shots, strafes, dodges, and builds defensively through normal
+player inputs. Its state resets on rematch/setup and freezes with simulation.
+There is one difficulty. Navigation/combat/lifecycle/settings checks are headless;
+human-versus-computer balance and narrow custom-map routes need playtesting.
 
 ## Networking — deferred
 

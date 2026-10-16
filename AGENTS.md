@@ -28,4 +28,11 @@ health, respawns, scoring, match results, and buildable snow walls. F2 match set
 are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Player customization and networking remain planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
 remain outstanding.
+P2 can be a human or computer opponent, selected on the title screen or in F2.
+The headless AI input adapter uses ordinary World commands at fixed ticks; it
+does not change combat rules or require SFML/SDL. Human remains the default.
+Controller left sticks walk; right sticks aim and automatically shoot at the
+normal cooldown while deflected. Centering stops fire. R2/RT builds snow walls;
+R1/RB and Cross/A throws
+remain edge-triggered, and neutral gating applies to stick fire too.
 Do not describe planned commands or features as already available.

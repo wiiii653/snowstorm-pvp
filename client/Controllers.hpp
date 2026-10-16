@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/core/Movement.hpp"
+#include "snowstorm/core/Tick.hpp"
 #include <SDL.h>
 #include <array>
 #include <filesystem>
@@ -39,6 +40,12 @@ struct ControllerInput
     bool confirmPressed{false};
     bool anyHeld{false};
     ControllerTelemetry telemetry;
+    // The client calls this for each fixed tick, not once per render frame.
+    // Aim is zero while neutral-gated; centering the stick stops automatic fire.
+    [[nodiscard]] bool stickThrowRequested(Tick nextTick, Tick throwReady) const noexcept
+    {
+        return (aim.x!=0 || aim.y!=0) && nextTick>=throwReady;
+    }
 };
 struct ControllerFrame
 {

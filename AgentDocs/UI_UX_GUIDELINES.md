@@ -41,15 +41,23 @@ and a SLOWMO HUD label with remaining rapid shots mark the 1.2-second personal s
 presses follow the same pause/focus/reset release gating as throws and builds.
 
 Keyboard aim follows the last nonzero movement direction; controller aim uses
-an independent right stick with retained aim on release (see
+an independent right stick that aims and shoots while deflected (see
 [controller support](CONTROLLER_SUPPORT.md)). Left-stick speed is proportional.
+Right-stick fire repeats at the normal cooldown and stops on centering, retaining
+the last facing. Pad HUD hints read LS WALK / RS SHOOT. Throw-button throws
+remain single presses, including rapid slide shots.
 The HUD shows each assigned pad family and matching trigger hints. Disconnect
 pauses play; Tab swaps assignments and pauses. Keep input neutral after resume.
 For keyboard input, show a facing indicator for each
 player. Start each life facing the arena center. The players share the keyboard
-and screen; mouse aiming is not required. Action presses are edge-triggered.
+and screen; mouse aiming is not required. Keyboard and pad button action presses
+are edge-triggered; right-stick shooting repeats at the normal cooldown.
 
 - Main menu: start local play and quit.
+- Title opponent choice: Left/Right or P1 pad left stick/D-pad toggles Human and
+  Computer for P2. Enter/Start/A starts with that choice. F2 also offers a saved
+  P2 Opponent row. In Computer mode the HUD labels P2 as CPU, shows its slide
+  readiness, and replaces human control hints with COMPUTER OPPONENT.
 - Local setup: show both control sets and player identities, then start the match.
 - Playing: separate labeled health/score/cooldown displays and a shared match timer.
 - Escape: pause the entire local match and open a resume/restart/leave overlay.

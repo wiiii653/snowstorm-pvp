@@ -211,6 +211,8 @@ MatchRules Settings::matchRules() const
 }
 void validateSettings(const Settings& s)
 {
+    if (s.opponent!=Opponent::Human && s.opponent!=Opponent::Computer)
+        fail("Invalid opponent: expected human or computer");
     if (s.scoreLimit<1 || s.scoreLimit>50 || s.durationSeconds<30 || s.durationSeconds>1800 ||
         !std::isfinite(s.movementDeadzone) || s.movementDeadzone<0 || s.movementDeadzone>0.5F ||
         !std::isfinite(s.aimDeadzone) || s.aimDeadzone<0 || s.aimDeadzone>0.5F ||
@@ -224,6 +226,12 @@ Settings parseSettings(std::string_view source)
         const auto root=J::parse(source);
         if (integer(root.at("version"))!=1) fail("unsupported settings version");
         Settings s;
+        if (root.contains("opponent"))
+        {
+            const auto opponent=root.at("opponent").get<std::string>();
+            if (opponent!="human" && opponent!="computer") fail("opponent must be human or computer");
+            s.opponent=opponent=="computer" ? Opponent::Computer : Opponent::Human;
+        }
         if (root.contains("score_limit")) s.scoreLimit=integer(root.at("score_limit"));
         if (root.contains("duration_seconds")) s.durationSeconds=integer(root.at("duration_seconds"));
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
@@ -243,6 +251,7 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
     validateSettings(s);
     write(path,{{"version",1},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
         {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},
-        {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level}});
+        {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
+        {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"}});
 }
 }

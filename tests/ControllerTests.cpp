@@ -78,6 +78,7 @@ TEST_CASE("PS4 PS5 and Xbox normalized layouts expose analog movement and aim", 
     REQUIRE(sample.players[0].aim.y/sample.players[0].aim.x == Catch::Approx((-12000.0F/32768)/(24575.0F/32767)));
     pad.axis(4,12000);
     pad.axis(5,12000);
+    pad.button(10,true); // R1/RB remains an alternate throw button.
     pad.button(1,true);
     const auto actions=controllers.poll();
     REQUIRE(actions.players[0].throwPressed);
@@ -99,18 +100,130 @@ TEST_CASE("Triggers use hysteresis and cannot repeat while held", "[controllers]
     VirtualPad pad("Virtual Xbox",0x045e,0x0b13,"XboxOne");
     (void)controllers.poll();
     pad.axis(5,12000); // 68% trigger pressure.
-    REQUIRE(controllers.poll().players[0].throwPressed);
-    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    auto sample=controllers.poll().players[0];
+    REQUIRE(sample.buildPressed);
+    REQUIRE_FALSE(sample.throwPressed);
+    REQUIRE_FALSE(controllers.poll().players[0].buildPressed);
     pad.axis(5,0); // 50%: remains held above the release threshold.
-    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    REQUIRE_FALSE(controllers.poll().players[0].buildPressed);
     pad.axis(5,12000);
-    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    REQUIRE_FALSE(controllers.poll().players[0].buildPressed);
     pad.axis(5,-32768);
     (void)controllers.poll();
     pad.axis(5,12000);
-    REQUIRE(controllers.poll().players[0].throwPressed);
+    REQUIRE(controllers.poll().players[0].buildPressed);
+    pad.axis(5,-32768);
+    (void)controllers.poll();
     pad.axis(4,12000);
     REQUIRE(controllers.poll().players[0].buildPressed);
+}
+
+TEST_CASE("PS5 R2 builds a snow wall without firing and requires a fresh press", "[controllers][walls]")
+{
+    snowstorm::Controllers controllers({},snowstorm::ControllerDevices::VirtualOnly);
+    VirtualPad pad("Virtual DualSense",0x054c,0x0ce6,"PS5");
+    (void)controllers.poll();
+    snowstorm::World world;
+    pad.axis(0,32767);
+    world.step({{controllers.poll().players[0].movement,{}}});
+    pad.axis(0,0);
+    REQUIRE(world.buildPlacement(0).status==snowstorm::BuildStatus::Ready);
+    pad.axis(5,12000);
+    auto sample=controllers.poll().players[0];
+    REQUIRE(sample.buildPressed);
+    REQUIRE_FALSE(sample.throwPressed);
+    world.step({}, {}, {sample.buildPressed,false});
+    REQUIRE(world.walls().size()==1);
+    REQUIRE(world.walls()[0].owner==0);
+    REQUIRE(world.snowballs().empty());
+    for (int i=0; i<5; ++i)
+    {
+        sample=controllers.poll().players[0];
+        REQUIRE_FALSE(sample.buildPressed);
+        world.step({}, {}, {sample.buildPressed,false});
+    }
+    REQUIRE(sample.telemetry.buildPresses==1);
+    REQUIRE(sample.telemetry.throwPresses==0);
+    controllers.blockUntilNeutral();
+    REQUIRE_FALSE(controllers.poll().players[0].buildPressed);
+    pad.axis(5,-32768);
+    (void)controllers.poll();
+    pad.axis(5,12000);
+    sample=controllers.poll().players[0];
+    REQUIRE(sample.buildPressed);
+    world.step({}, {}, {sample.buildPressed,false});
+    REQUIRE(world.players()[0].lastBuildStatus==snowstorm::BuildStatus::Cooldown);
+    REQUIRE(world.walls().size()==1);
+    pad.disconnect();
+    REQUIRE_FALSE(controllers.poll().players[0].buildPressed);
+}
+
+TEST_CASE("Right stick shoots at fixed cooldown intervals and centering stops fire", "[controllers]")
+{
+    snowstorm::Controllers controllers({},snowstorm::ControllerDevices::VirtualOnly);
+    const char* type="XboxOne";
+    const char* name="Virtual Xbox";
+    Uint16 vendor=0x045e,product=0x0b13;
+    SECTION("PS4") { type="PS4";name="Virtual DualShock4";vendor=0x054c;product=0x09cc; }
+    SECTION("PS5") { type="PS5";name="Virtual DualSense";vendor=0x054c;product=0x0ce6; }
+    SECTION("Xbox") {}
+    VirtualPad pad(name,vendor,product,type);
+    (void)controllers.poll();
+    pad.axis(0,16000);
+    auto sample=controllers.poll().players[0];
+    REQUIRE(sample.movement.x>0);
+    REQUIRE_FALSE(sample.stickThrowRequested(1,0)); // Walking never fires.
+    pad.axis(2,32767);
+    sample=controllers.poll().players[0];
+    REQUIRE_FALSE(sample.throwPressed); // Manual-button edges remain independent.
+    REQUIRE(sample.stickThrowRequested(1,0));
+    snowstorm::World world;
+    const auto aim=snowstorm::camera::worldInput(sample.aim);
+    unsigned shots=0;
+    // Reuse one polled frame across multiple fixed steps, as in render catch-up.
+    for (int tick=0; tick<46; ++tick)
+    {
+        const bool fire=sample.stickThrowRequested(world.tick()+1,world.players()[0].throwReady);
+        if (fire)
+        {
+            REQUIRE(world.tick()%snowstorm::World::throwCooldown==0);
+            ++shots;
+        }
+        world.step({}, {fire,false}, {}, {{aim,{}}}, {true,false});
+    }
+    REQUIRE(shots==4);
+    snowstorm::World sliding;
+    sliding.step({}, {}, {}, {{aim,{}}}, {true,false}, {true,false});
+    unsigned slideShots=0;
+    for (int tick=0; tick<46; ++tick)
+    {
+        const bool fire=sample.stickThrowRequested(sliding.tick()+1,sliding.players()[0].throwReady);
+        if (fire)
+        {
+            REQUIRE((sliding.tick()-1)%snowstorm::World::throwCooldown==0);
+            ++slideShots;
+        }
+        sliding.step({}, {fire,false}, {}, {{aim,{}}}, {true,false});
+    }
+    REQUIRE(slideShots==4); // A held stick does not spend rapid shots every tick.
+    pad.axis(2,0);
+    sample=controllers.poll().players[0];
+    REQUIRE_FALSE(sample.stickThrowRequested(100,0));
+    const auto facing=world.players()[0].facing;
+    world.step({}, {}, {}, {{sample.aim,{}}}, {true,false});
+    REQUIRE(world.players()[0].facing.x==facing.x);
+    REQUIRE(world.players()[0].facing.y==facing.y);
+    pad.axis(2,1000); // Drift inside the aim deadzone must not fire.
+    REQUIRE_FALSE(controllers.poll().players[0].stickThrowRequested(100,0));
+    pad.axis(2,32767);
+    controllers.blockUntilNeutral();
+    REQUIRE_FALSE(controllers.poll().players[0].stickThrowRequested(100,0));
+    pad.axis(0,0); pad.axis(2,0);
+    (void)controllers.poll();
+    pad.axis(2,32767);
+    REQUIRE(controllers.poll().players[0].stickThrowRequested(100,0));
+    pad.disconnect();
+    REQUIRE_FALSE(controllers.poll().players[0].stickThrowRequested(100,0));
 }
 
 TEST_CASE("Connect and resume require neutral controls without phantom actions", "[controllers]")
@@ -227,9 +340,11 @@ TEST_CASE("Diagnostic press counters count edges rather than held frames", "[con
     VirtualPad pad("Virtual Diagnostic Xbox",0x045e,0x0b13,"XboxOne");
     (void)controllers.poll();
     pad.axis(5,12000);
+    pad.button(10,true);
     auto frame=controllers.poll();
     REQUIRE(frame.players[0].telemetry.rightTrigger == Catch::Approx(0.6831F).margin(0.001));
     REQUIRE(frame.players[0].telemetry.throwPresses == 1);
+    REQUIRE(frame.players[0].telemetry.buildPresses == 1);
     for(int i=0;i<10;++i) frame=controllers.poll();
     REQUIRE(frame.players[0].telemetry.throwPresses == 1);
     pad.button(2,true);
@@ -243,9 +358,12 @@ TEST_CASE("Diagnostic press counters count edges rather than held frames", "[con
     REQUIRE(frame.players[0].telemetry.buildPresses == 0);
     REQUIRE(frame.players[0].telemetry.pausePresses == 0);
     REQUIRE_FALSE(frame.players[0].throwPressed);
+    pad.button(2,false);
     pad.axis(5,-32768); (void)controllers.poll();
     pad.axis(5,12000);
-    REQUIRE(controllers.poll().players[0].telemetry.throwPresses == 1);
+    frame=controllers.poll();
+    REQUIRE(frame.players[0].telemetry.buildPresses == 1);
+    REQUIRE(frame.players[0].telemetry.throwPresses == 0);
 }
 
 TEST_CASE("Slide buttons require neutral and count only fresh edges", "[controllers][slide]")

@@ -513,7 +513,7 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
     const auto aim = project(p.position.x + p.facing.x * 0.8F, p.position.y + p.facing.y * 0.8F);
     rect(target, aim - V{1, 1}, {3, 2}, index == 0 ? blue : orange);
 }
-void SceneRenderer::drawTitle(sf::RenderTarget& target, bool muted) const
+void SceneRenderer::drawTitle(sf::RenderTarget& target, bool muted, Opponent opponent) const
 {
     target.clear(C(18,27,49));
     for (int i=0; i<100; ++i)
@@ -522,9 +522,12 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, bool muted) const
     panel(target,{104,73},{432,212});
     text(target,"SNOWSTORM",{212,96},white,4);
     text(target,"LOCAL SNOWBALL SHOWDOWN",{188,143},blue,2);
-    text(target,"ENTER / PAD START OR A TO PLAY",{146,192},white,2);
-    text(target,"F2 MATCH SETUP    F3 CONTROLLER CHECK",{215,232},snow);
-    text(target,"ESC QUIT    M MUSIC AND SOUND",{236,251},snow);
+    const std::string choice=opponent==Opponent::Computer ? "OPPONENT  < COMPUTER >" : "OPPONENT  < HUMAN >";
+    text(target,choice,{320-static_cast<float>(choice.size())*6,173},orange,2);
+    text(target,"LEFT RIGHT / PAD STICK OR D-PAD",{230,194},snow);
+    text(target,"ENTER / PAD START OR A TO PLAY",{146,214},white,2);
+    text(target,"F2 MATCH SETUP    F3 CONTROLLER CHECK",{215,246},snow);
+    text(target,"ESC QUIT    M MUSIC AND SOUND",{236,266},snow);
     text(target,muted ? "AUDIO MUTED" : "WINTER BELL LOOP",{278,303},blue);
 }
 
@@ -695,12 +698,12 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     rect(target,{16,24},{106,1},C(104,188,233));
     auto mapName=world.arena().name;
     for (auto& c:mapName) if (c>='a'&&c<='z') c=static_cast<char>(c-'a'+'A');
-    text(target, controllers[0].empty() && controllers[1].empty() ? mapName.substr(0,25) : "LS MOVE RS AIM",
+    text(target, controllers[0].empty() && (controllers[1].empty() || controllers[1]=="CPU") ? mapName.substr(0,25) : "LS WALK RS SHOOT",
          {250, 14}, C(148, 190, 199));
     const auto seconds = (world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
     const auto timer = std::to_string(seconds/60) + "-" + (seconds%60 < 10 ? "0" : "") + std::to_string(seconds%60);
     text(target, "TIME " + timer, {420, 14}, seconds<=30 ? orange : white);
-    text(target, "LOCAL / 2P", {562, 14}, blue);
+    text(target, controllers[1]=="CPU" ? "LOCAL / CPU" : "LOCAL / 2P", {562, 14}, blue);
     panel(target,{250,31},{140,21});
     text(target,"P1",{258,38},blue);
     const auto score=std::to_string(world.players()[0].score)+" - "+std::to_string(world.players()[1].score);
@@ -711,7 +714,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         const auto& p = world.players()[i];
         const auto cooldown = p.slideReady > world.tick() ?
             (p.slideReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
-        const std::string key = controllers[i].empty() ? (i == 0 ? "LSHIFT" : "RSHIFT") :
+        const std::string key = controllers[i]=="CPU" ? "CPU" : controllers[i].empty() ? (i == 0 ? "LSHIFT" : "RSHIFT") :
             (controllers[i] == "PS4" || controllers[i] == "PS5" ? "CIRCLE" : "B");
         const std::string state = p.health == 0 ? "RESPAWNING" :
             world.tick() < p.stunnedUntil ? "STUNNED" :
@@ -728,8 +731,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     panel(target, {8, 324}, {624, 32});
     text(target, controllers[0].empty() ? "P1 BLUE" : "P1 " + controllers[0], {16, 330}, blue);
     const auto controls = [](const std::string& name, bool first) {
+        if (name=="CPU") return "COMPUTER OPPONENT";
         if (name.empty()) return first ? "WASD F THROW G BUILD" : "ARROWS K THROW L BUILD";
-        return name == "PS4" || name == "PS5" ? "R2 THROW L2 BUILD" : "RT THROW LT BUILD";
+        return name == "PS4" || name == "PS5" ? "RS SHOOT R2 BUILD" : "RS SHOOT RT BUILD";
     };
     text(target, controls(controllers[0], true), {16, 339}, white);
     text(target, controllers[1].empty() ? "P2 ORANGE" : "P2 " + controllers[1], {526, 330}, orange);
@@ -872,17 +876,18 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
     target.clear(C(24,40,57));
     panel(target,{28,18},{584,321});
     text(target,"MATCH SETUP",{54,34},white,2);
-    const std::array<std::string,7> rows{
+    const std::array<std::string,8> rows{
         "ARENA  "+std::filesystem::path(settings.map).filename().string(),
         "SCORE LIMIT  "+std::to_string(settings.scoreLimit),
         "MATCH SECONDS  "+std::to_string(settings.durationSeconds),
         "MOVE DEADZONE  "+std::to_string(static_cast<int>(std::round(settings.movementDeadzone*100)))+" PCT",
         "AIM DEADZONE  "+std::to_string(static_cast<int>(std::round(settings.aimDeadzone*100)))+" PCT",
         std::string("ANIMATIONS  ")+(settings.animations ? "ON" : "OFF"),
-        "WINDOW SCALE  "+std::to_string(settings.pixelScale)};
-    for (int i=0;i<7;++i)
+        "WINDOW SCALE  "+std::to_string(settings.pixelScale),
+        std::string("P2 OPPONENT  ")+(settings.opponent==Opponent::Computer ? "COMPUTER" : "HUMAN")};
+    for (int i=0;i<8;++i)
     {
-        const float y=78+static_cast<float>(i)*25;
+        const float y=74+static_cast<float>(i)*23;
         if (i==selected) rect(target,{47,y-5},{544,19},C(52,82,104));
         auto value=rows[static_cast<std::size_t>(i)];
         for (auto& c:value) if (c>='a'&&c<='z') c=static_cast<char>(c-'a'+'A');

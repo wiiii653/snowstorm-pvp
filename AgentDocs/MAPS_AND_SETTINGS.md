@@ -17,6 +17,11 @@ bundled native JSON maps contain six holiday props with different layouts.
 The bundled LDtk map also has an empty Collision layer. Custom map collision
 rectangles remain supported; temporary player-built snow walls are unchanged.
 
+The eighth row, **P2 Opponent**, selects Human (default) or Computer. Enter saves
+the choice and starts a fresh match. The title screen also changes the opponent
+with Left/Right or P1 pad left stick/D-pad; those changes are session choices
+until saved through F2. Human P2 movement/combat input is ignored in Computer mode.
+
 Settings load from `$XDG_CONFIG_HOME/snowstorm-pvp/settings.json`, or
 `$HOME/.config/snowstorm-pvp/settings.json`. Without either environment variable,
 the fallback is `settings.json` beside the executable. Startup uses defaults if
@@ -32,7 +37,9 @@ a diagnostic; fix the file or select another path using `--settings FILE`.
 The first command writes defaults (or rewrites that file's existing valid settings)
 and exits without creating a graphics context. The version-1 settings fields are
 `version`, `map`, `level`, `score_limit`, `duration_seconds`, `movement_deadzone`,
-`aim_deadzone`, `animations`, and `pixel_scale`. Only `version: 1` is required;
+`aim_deadzone`, `animations`, `pixel_scale`, and `opponent`. `opponent` is
+`"human"` (default) or `"computer"`; other values/types are rejected. Existing
+settings without this field continue to select Human. Only `version: 1` is required;
 omitted fields use defaults. `level` is an optional LDtk level identifier.
 
 CMake stages `data/` beside the client executable. `--data DIR` overrides it;

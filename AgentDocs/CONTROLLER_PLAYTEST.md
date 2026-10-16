@@ -24,7 +24,7 @@ C clears press counters without generating a new press on a held button.
 3. Tilt the left stick slightly, halfway, and fully. Output should increase
    continuously, reaching 100 PCT at full deflection. Repeat with the right stick.
 4. Slowly squeeze each trigger. Its bar should move from 0 to 100 PCT. The white
-   tick marks activation at 55%. Hold above that tick: THROW/BUILD must increment
+   tick marks activation at 55%. Hold above that tick: BUILD must increment
    only once. Release below 35%, squeeze again, and verify one new increment.
 5. Try shoulders, face buttons, and Options/Menu. BUTTONS lists normalized SDL
    button IDs currently held; action counters count mapped press edges. In this
@@ -32,8 +32,12 @@ C clears press counters without generating a new press on a held button.
 6. Connect a second pad and verify independent panels. Swap with Tab, unplug one,
    reconnect it, and verify the other retains its slot. Newly connected controls
    are gated until neutral; raw readings remain visible during that gate.
-7. Return to play and test moving slowly, strafing while aiming independently,
-   throwing, and building. Hold a trigger to verify no auto-fire. Try pause/focus
+7. Return to play and test left-stick walking, then aim/shoot with the right
+   stick while strafing. Hold the right stick outside the deadzone: one shot
+   every 0.5 seconds. Center it: shooting stops and facing is retained. Walking
+   alone must not shoot. Press R2/RT to build a wall at a valid placement outline;
+   holding it must not repeat. With the right stick centered, press R1/RB to
+   verify one shot per press. Try pause/focus
    loss and unplugging during movement; the match must pause without stuck input.
 8. Repeat after pairing over Bluetooth if your hardware/OS supports it. Record
    connection method, reported name, and any incorrect controls or drift below.

@@ -14,15 +14,20 @@ virtual mappings for all three families pass automated checks.
 | Action | PlayStation | Xbox |
 | --- | --- | --- |
 | Proportional movement | Left stick | Left stick |
-| Independent 360-degree aim | Right stick | Right stick |
-| Throw, once per press | R2, R1, or Cross | RT, RB, or A |
-| Build, once per press | L2, L1, or Square | LT, LB, or X |
+| Aim and shoot while deflected | Right stick | Right stick |
+| Alternate throw, once per press | R1 or Cross | RB or A |
+| Build, once per press | R2 (also L2, L1, or Square) | RT (also LT, LB, or X) |
 | Slide, once per press | Circle | B |
 | Pause/resume | Options | Menu/Start |
 | Rematch at results | Cross or Options | A or Menu/Start |
 
 Tilt the left stick partially for slower movement. The right stick controls aiming
-independently of movement; releasing it retains the last aim direction. Shots
+independently of movement and shoots automatically outside the aim deadzone.
+Centering it stops shooting and retains the last aim direction. Walking alone
+never shoots. Stick fire requests are generated for each fixed simulation tick
+when the normal 15-tick (0.5-second) throw cooldown is ready, including during
+slides. Fresh throw-button presses can still use the three rapid slide shots.
+Shots
 have fixed speed/damage, not pressure-dependent power. Four-direction sprite poses
 do not constrain projectile angles. Both sticks are compensated for the flattened
 camera so their angles match visible movement and aim.
@@ -31,7 +36,8 @@ The default movement radial deadzone is 18%, and the aim deadzone is 22%.
 F2 setup allows 0..50% for each and saves values between launches. Changing them
 requires neutral controls before gameplay resumes. Movement magnitude
 is remapped continuously outside the deadzone. Trigger activation is 55%, with a
-35% release threshold to prevent noisy repeated presses. No automatic fire on hold.
+35% release threshold to prevent noisy repeated presses. Build-trigger and throw-button holds
+do not repeat; right-stick deflection repeats shots at the normal cooldown.
 
 ## Assignment and safety
 
@@ -76,8 +82,9 @@ Launch `--controller-test` or press F3 in-game. The paused test screen displays
 family/name/slot, raw and deadzone-filtered stick positions, pressure bars, current
 SDL button IDs, and cumulative throw/build/slide/start press counters. Diagnostics remain
 visible while neutral gating blocks gameplay. Activation is marked at 55% on each
-trigger bar. Hold a trigger to verify its counter increments once; release below
+trigger bar. Hold either trigger to verify BUILD increments once; release below
 35% to permit another press. C clears counters without retriggering held buttons.
+Throw counters count R1/RB and Cross/A press edges, not automatic stick-fired shots.
 
 F3/Escape returns to the paused match; use Escape/Options/Menu to resume after
 releasing controls. Tab swaps player slots. While testing, pad menu/action buttons
@@ -91,7 +98,8 @@ Pure headless tests cover analog magnitude, arbitrary aiming angles, independent
 move/aim, aim retention, and aim-directed building. Separate display-free SDL
 virtual-controller tests exercise PS4/PS5/Xbox layouts, both triggers, trigger
 hysteresis, edge consumption, neutral gating, two-player assignment, swapping,
-unplug/replacement, and camera compensation. Additional diagnostics tests check raw readings during
+unplug/replacement, camera compensation, and right-stick fire cadence/centering/
+deadzone/neutral gating. Additional diagnostics tests check raw readings during
 neutral gating, disconnect cleanup, names, and press counts independent of held
 frames. Virtual tests select virtual devices only, so connected real pads cannot
 steal their player slots. Core/server-only builds need no SDL.

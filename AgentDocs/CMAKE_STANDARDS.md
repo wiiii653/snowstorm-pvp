@@ -9,6 +9,7 @@ with extensions disabled. Prefer out-of-source builds.
 | --- | --- |
 | snowstorm_core | Shared primitives |
 | snowstorm_simulation | Headless movement, arena, snowball combat, respawning, and match rules |
+| snowstorm_ai | Headless computer input decisions and navigation; links simulation |
 | snowstorm_data | JSON maps/settings and LDtk import, outside simulation |
 | snowstorm_feedback | Headless tick-based presentation easing |
 | snowstorm_protocol | Interface boundary for future encoding/decoding |
