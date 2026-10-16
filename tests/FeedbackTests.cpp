@@ -191,3 +191,55 @@ TEST_CASE("Every rapid slide shot produces its own recoil and audio cue", "[feed
     feedback.observe(world);
     REQUIRE(feedback.events().empty());
 }
+
+TEST_CASE("Melted walls leave temporary puddles that freeze and reset with the match", "[feedback][walls]")
+{
+    snowstorm::World world;
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    world.step({{{1,0},{}}}); feedback.observe(world);
+    world.step({}, {}, {true,false}); feedback.observe(world);
+    REQUIRE(world.walls().size()==1);
+    const auto wall=world.walls().front();
+    const auto advance=[&] { world.step({}); feedback.observe(world); };
+    while (world.tick()+1<wall.expiresAt) advance();
+    REQUIRE(feedback.puddles().empty());
+    REQUIRE(world.walls().size()==1);
+    advance();
+    REQUIRE(world.walls().empty());
+    REQUIRE(feedback.puddles().size()==1);
+    REQUIRE(feedback.puddles()[0].born==wall.expiresAt);
+    REQUIRE(feedback.puddles()[0].center.x==wall.center.x);
+    REQUIRE(feedback.puddles()[0].center.y==wall.center.y);
+    for (int i=0;i<30;++i) feedback.observe(world);
+    REQUIRE(feedback.puddles().size()==1);
+    REQUIRE(feedback.puddles()[0].born==wall.expiresAt);
+    // The water does not occupy the old wall's footprint.
+    REQUIRE(world.buildPlacement(0).status==snowstorm::BuildStatus::Ready);
+    auto resetFeedback=feedback;
+    resetFeedback.reset(snowstorm::World{});
+    REQUIRE(resetFeedback.puddles().empty());
+    while (world.tick()+1<wall.expiresAt+snowstorm::WallPuddle::lifetime) advance();
+    REQUIRE(feedback.puddles().size()==1);
+    advance();
+    REQUIRE(feedback.puddles().empty());
+}
+
+TEST_CASE("Shot-down walls do not leave a melted puddle", "[feedback][walls]")
+{
+    snowstorm::World world;
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    world.step({{{1,0},{}}}); feedback.observe(world);
+    world.step({}, {}, {true,false}); feedback.observe(world);
+    REQUIRE(world.walls().size()==1);
+    for (int shot=0;shot<3;++shot)
+    {
+        world.step({}, {true,false}); feedback.observe(world);
+        for (int i=0;i<14;++i) { world.step({}); feedback.observe(world); }
+    }
+    REQUIRE(world.walls().empty());
+    REQUIRE(feedback.puddles().empty());
+    for (int i=0;i<600;++i) { world.step({}); feedback.observe(world); }
+    REQUIRE(feedback.puddles().empty());
+}

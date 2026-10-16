@@ -8,6 +8,8 @@ void CombatFeedback::reset(const World& world)
     tracks_={};
     events_.clear();
     bursts_.clear();
+    puddles_.clear();
+    walls_=world.walls();
     props_=world.obstacles();
     result_=world.result();
     previous_=world.players();
@@ -18,6 +20,22 @@ void CombatFeedback::observe(const World& world)
     events_.clear();
     if (world.tick()<tick_) { reset(world); return; }
     if (world.tick()==tick_) return; // Paused/results renders cannot advance effects.
+    puddles_.erase(std::remove_if(puddles_.begin(),puddles_.end(),[&](const auto& puddle) {
+        return world.tick()-puddle.born>=WallPuddle::lifetime;
+    }),puddles_.end());
+    for (const auto& wall:walls_)
+    {
+        // Only lifetime expiry leaves a fully melted pool.
+        if (world.tick()<wall.expiresAt || world.tick()-wall.expiresAt>=WallPuddle::lifetime) continue;
+        const auto existing=std::find_if(world.walls().begin(),world.walls().end(),
+            [&](const auto& value) { return value.id==wall.id; });
+        if (existing==world.walls().end())
+        {
+            if (puddles_.size()==64) puddles_.erase(puddles_.begin());
+            puddles_.push_back({wall.center,wall.expiresAt});
+        }
+    }
+    walls_=world.walls();
     bursts_.erase(std::remove_if(bursts_.begin(),bursts_.end(),[&](const auto& burst) {
         return world.tick()-burst.born>=24;
     }),bursts_.end());

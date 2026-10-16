@@ -159,60 +159,95 @@ void lamp(sf::RenderTarget& target, V p)
     rect(target, p - V{2, 26}, {3, 5}, C(255, 235, 166));
     rect(target, p - V{6, 29}, {11, 2}, white);
 }
-void wall(sf::RenderTarget& target, const snowstorm::SnowWall& w, snowstorm::Tick tick)
+float wallRemaining(const snowstorm::SnowWall& wall, snowstorm::Tick tick)
+{
+    return tick>=wall.expiresAt ? 0.0F : std::min(1.0F,
+        static_cast<float>(wall.expiresAt-tick)/snowstorm::World::wallLifetime);
+}
+void meltwater(sf::RenderTarget& target, snowstorm::Vector2 center, float amount,
+               snowstorm::Tick tick, bool effects)
+{
+    if (amount<=0) return;
+    const auto p=project(center.x,center.y+0.25F);
+    const float width=std::floor(32*amount);
+    if (width<4) return;
+    const float depth=std::max(2.0F,std::floor(10*amount));
+    // Stepped edges and pale reflections keep the pool distinct from packed snow.
+    rect(target,p+V{-width/2,-depth/2},{width,depth},C(126,181,202));
+    rect(target,p+V{-width/2+3,-depth/2-1},{std::max(1.0F,width-6),depth+2},C(151,203,218));
+    rect(target,p+V{-width/2+4,-depth/2},{std::max(1.0F,width-8),1},C(210,239,241));
+    const float ripple=effects ? static_cast<float>((tick/8)%3) : 1.0F;
+    rect(target,p+V{-width/4,-1+ripple},{std::max(1.0F,width/3),1},C(225,247,245));
+    rect(target,p+V{width/4-2,depth/2},{3,1},C(109,164,190));
+}
+void wall(sf::RenderTarget& target, const snowstorm::SnowWall& w, snowstorm::Tick tick, bool effects)
 {
     const auto a = project(w.center.x-0.5F,w.center.y-0.5F);
     const auto b = project(w.center.x+0.5F,w.center.y+0.5F);
     const float width=b.x-a.x;
     const auto owner=w.owner==0 ? blue : orange;
     const C ice{146,190,207}, shade{98,146,172}, seam{116,166,187};
+    const float fraction=wallRemaining(w,tick);
+    const float height=0.12F+0.88F*fraction;
+    const auto snowRect=[&](V position,V size,C color) {
+        position.y=b.y+(position.y-b.y)*height;
+        size.y=std::max(1.0F,std::round(size.y*height));
+        rect(target,position,size,color);
+    };
     // Three staggered courses of packed snow, with a rounded snow cap.
-    rect(target,{a.x-2,b.y},{width+4,3},C(153,183,185));
-    rect(target,{a.x-1,a.y-9},{width+2,b.y-a.y+10},ink);
-    rect(target,{a.x,a.y-10},{width,2},ink);
-    rect(target,{a.x,a.y-8},{width,b.y-a.y+8},ice);
-    rect(target,{a.x+2,a.y-9},{width-4,4},white);
-    rect(target,{a.x,a.y-7},{width,3},snow);
-    rect(target,{a.x+1,a.y-4},{width-3,4},C(198,226,230));
-    rect(target,{a.x+1,a.y+1},{width-3,4},C(175,212,222));
-    rect(target,{a.x+1,a.y+6},{width-3,4},ice);
-    rect(target,{b.x-3,a.y-4},{3,b.y-a.y+4},shade);
+    snowRect({a.x-2,b.y},{width+4,3},C(153,183,185));
+    snowRect({a.x-1,a.y-9},{width+2,b.y-a.y+10},ink);
+    snowRect({a.x,a.y-10},{width,2},ink);
+    snowRect({a.x,a.y-8},{width,b.y-a.y+8},ice);
+    snowRect({a.x+2,a.y-9},{width-4,4},white);
+    snowRect({a.x,a.y-7},{width,3},snow);
+    snowRect({a.x+1,a.y-4},{width-3,4},C(198,226,230));
+    snowRect({a.x+1,a.y+1},{width-3,4},C(175,212,222));
+    snowRect({a.x+1,a.y+6},{width-3,4},ice);
+    snowRect({b.x-3,a.y-4},{3,b.y-a.y+4},shade);
     for (int row=0;row<2;++row)
     {
         const float y=a.y+static_cast<float>(row*5);
-        rect(target,{a.x+1,y},{width-4,1},seam);
+        snowRect({a.x+1,y},{width-4,1},seam);
         const float joint=a.x+(row==0 ? 8.0F : 16.0F);
-        rect(target,{joint,y-4},{1,4},seam);
-        rect(target,{joint+1,y-4},{1,3},white);
+        snowRect({joint,y-4},{1,4},seam);
+        snowRect({joint+1,y-4},{1,3},white);
     }
     // Uneven cap and hanging snow lip vary slightly between placed walls.
     const float drift=a.x+3+static_cast<float>(w.id%3)*4;
-    rect(target,{drift,a.y-11},{7,2},white);
-    rect(target,{drift+1,a.y-5},{3,3},white);
-    rect(target,{a.x+1,b.y-2},{width-2,2},shade);
+    snowRect({drift,a.y-11},{7,2},white);
+    snowRect({drift+1,a.y-5},{3,3},white);
+    snowRect({a.x+1,b.y-2},{width-2,2},shade);
     // Small owner pennant remains visible on all damage states.
-    rect(target,{a.x+3,a.y-3},{5,7},ink);
-    rect(target,{a.x+4,a.y-3},{3,5},owner);
-    rect(target,{a.x+4,a.y-3},{2,1},white);
+    snowRect({a.x+3,a.y-3},{5,7},ink);
+    snowRect({a.x+4,a.y-3},{3,5},owner);
+    snowRect({a.x+4,a.y-3},{2,1},white);
     if (w.health<=2)
     {
         for (const auto offset:std::array<V,5>{{{15,-8},{14,-6},{15,-4},{16,-2},{15,0}}})
-            rect(target,a+offset,{2,3},shade);
-        rect(target,{a.x+17,a.y-6},{3,1},white);
+            snowRect(a+offset,{2,3},shade);
+        snowRect({a.x+17,a.y-6},{3,1},white);
     }
     if (w.health==1)
     {
-        rect(target,{b.x-8,a.y-10},{6,4},ink);
-        rect(target,{b.x-7,a.y-6},{5,2},shade);
-        rect(target,{a.x+11,a.y+2},{3,2},shade);
-        rect(target,{a.x+10,a.y+4},{2,3},shade);
-        rect(target,{b.x-2,b.y+1},{4,2},white);
-        rect(target,{a.x-3,b.y+2},{3,2},ice);
+        snowRect({b.x-8,a.y-10},{6,4},ink);
+        snowRect({b.x-7,a.y-6},{5,2},shade);
+        snowRect({a.x+11,a.y+2},{3,2},shade);
+        snowRect({a.x+10,a.y+4},{2,3},shade);
+        snowRect({b.x-2,b.y+1},{4,2},white);
+        snowRect({a.x-3,b.y+2},{3,2},ice);
     }
+    if (effects && fraction<0.9F)
+        for (unsigned side=0;side<2;++side)
+        {
+            const float progress=static_cast<float>((tick+w.id+side*9)%18)/18.0F;
+            const float top=b.y+(a.y-7-b.y)*height;
+            rect(target,{side==0 ? a.x-2 : b.x+1,top+(b.y-top)*progress},
+                 {1,2},C(194,231,239));
+        }
     // Readable status sits below the snow silhouette rather than on its face.
     for (int hp=0;hp<3;++hp)
         rect(target,{a.x+static_cast<float>(hp*4),b.y+4},{3,2},hp<w.health ? owner : shade);
-    const float fraction=static_cast<float>(w.expiresAt-tick)/snowstorm::World::wallLifetime;
     rect(target,{a.x,b.y+7},{width,1},shade);
     rect(target,{a.x,b.y+7},{std::floor(width*fraction),1},owner);
 }
@@ -496,7 +531,8 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, bool muted) const
 void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
                          const std::array<std::string, 2>& controllers,
                          const std::array<PlayerFeedback,2>& feedback,
-                         const std::vector<SnowBurst>& bursts, bool effects, bool muted) const
+                         const std::vector<SnowBurst>& bursts, bool effects, bool muted,
+                         const std::vector<WallPuddle>& puddles) const
 {
     target.clear(C(18, 27, 49));
     const float phase=effects ? static_cast<float>(world.tick()%720)*6.2831853F/720 : 0;
@@ -530,6 +566,15 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     rect(target, a, {2, b.y-a.y}, white);
     rect(target, {b.x-2, a.y}, {2, b.y-a.y}, white);
     rect(target, {a.x, b.y-2}, {b.x-a.x, 2}, white);
+    // Water is a ground decal: draw it before every wall, prop, and player.
+    for (const auto& puddle:puddles)
+    {
+        if (world.tick()<puddle.born || world.tick()-puddle.born>=WallPuddle::lifetime) continue;
+        const float remaining=static_cast<float>(WallPuddle::lifetime-(world.tick()-puddle.born));
+        meltwater(target,puddle.center,std::min(1.0F,remaining/45.0F),world.tick(),effects);
+    }
+    for (const auto& w:world.walls())
+        meltwater(target,w.center,1-wallRemaining(w,world.tick()),world.tick(),effects);
     for (std::size_t i=0;i<world.players().size();++i)
     {
         if (world.players()[i].health == 0 || world.result() != MatchResult::Playing) continue;
@@ -570,7 +615,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             sprite.setPosition(item.position - V{10, 30});
             target.draw(sprite);
         }
-        else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick());
+        else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick(), effects);
         else if (item.kind == 4) arenaProp(target, world.obstacles()[item.index], world.tick(), effects);
         else player(target, world.players()[item.index], item.index, world.tick(),feedback[item.index]);
     }

@@ -86,6 +86,12 @@ Tree snow checks cover first hits from either player on plain and bulbed trees,
 unchanged snow on untouched trees and bumps, no repeated shedding after later
 hits or bulb recharge, and restoration on rematch.
 
+Wall melting feedback checks cover puddle creation on the exact natural expiry
+tick, position, paused observations without duplicate creation, five-second
+removal, rematch cleanup, and immediate rebuilding on a puddle. Shot-down walls
+do not create a puddle later. Render previews cover fresh, half-melted, nearly
+expired, fully melted, shrinking-puddle, and dry states.
+
 ## Slide checks
 
 `SlideTests.cpp` covers normalized locked movement, exact duration/cooldown

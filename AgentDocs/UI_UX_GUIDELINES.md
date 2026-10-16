@@ -106,6 +106,12 @@ sides, and a player-coloured pennant. Two damage stages add cracks and chipped
 snow. Three health pips and a lifetime bar sit below the silhouette; the HUD shows
 active walls out of three. Walls last 20 seconds with a five-second build cooldown.
 
+During that lifetime walls shrink toward the ground, drip, and spread meltwater.
+After natural expiry the puddle remains for five seconds, shrinking away over its
+last 1.5 seconds. Status pips/bars remain readable below the shrinking wall.
+Water is drawn beneath placement outlines and actors. Effects-off removes drips
+and ripples; pause and results freeze the presentation, and rematch clears it.
+
 Board tiles use fixed coordinate-based variations of packed snow, broken bevels,
 wind-carved ridges, and occasional exposed ice with reflective streaks. Texture
 contrast stays below characters and projectiles. Ice details are cosmetic and

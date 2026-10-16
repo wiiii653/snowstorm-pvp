@@ -97,6 +97,12 @@ SceneRenderer derives particle motion from burst age; no rendering randomness or
 wall clock enters gameplay. Ambient copper bands and snow freeze with the world.
 The effects setting disables the new ambient/particle/trail animation.
 
+CombatFeedback remembers the previous tick's walls and retains up to 64 cosmetic
+WallPuddles after natural expiry, using the wall's expiry tick as their birth time.
+They expire after 150 ticks and clear on reset. SceneRenderer derives wall height
+and spreading water from remaining lifetime and draws puddles beneath placement
+outlines and world objects. No puddle state or rendering logic enters simulation.
+
 Client-only ArcadeAudio owns eight optional PCM buffers and twelve bounded voices.
 The main loop consumes cues immediately after observing each simulation tick.
 Pause/focus/setup/rematch transitions stop voices; M toggles session mute.

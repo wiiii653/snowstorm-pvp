@@ -453,7 +453,7 @@ int run(int argc, char* argv[])
         else if (titleScreen) renderer.drawTitle(pixelFrame,!audio || audio->muted());
         else renderer.draw(pixelFrame, world, paused, controllers.labels(),
                            settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{},
-                           feedback.bursts(),settings.animations,!audio || audio->muted());
+                           feedback.bursts(),settings.animations,!audio || audio->muted(),feedback.puddles());
         pixelFrame.display();
         present(window, pixelFrame.getTexture());
         window.display();

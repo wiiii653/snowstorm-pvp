@@ -75,6 +75,15 @@ removed before movement on the expiry tick. Success ends respawn protection;
 rejected placement preserves it. Simultaneous conflicting builds resolve in player
 slot order; the rejected request does not consume cooldown.
 
+Snow walls visibly sink and shed drips throughout their 20-second lifetime, with
+meltwater spreading around their base. Natural expiry leaves a cosmetic puddle
+for five simulation seconds; it shrinks away during the final 1.5 seconds.
+Walls retain their full collision footprint and remaining hit points until
+expiry or destruction. Puddles do not block movement, shots, or new walls.
+Early destruction by snowballs does not leave a melted puddle. Pause/results
+freeze melting and puddle timers; rematch clears them. Effects-off disables
+drips and water ripples while retaining lifetime-dependent wall/puddle shapes.
+
 ## Slide dodge
 
 P1 Left Shift, P2 Right Shift, or controller Circle/B starts a slide. Slide movement

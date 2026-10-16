@@ -32,7 +32,7 @@ public:
               const std::array<std::string, 2>& controllers = {},
               const std::array<PlayerFeedback,2>& feedback = {},
               const std::vector<SnowBurst>& bursts = {}, bool effects = true,
-              bool muted = false) const;
+              bool muted = false, const std::vector<WallPuddle>& puddles = {}) const;
 
     void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
                       std::string_view status) const;

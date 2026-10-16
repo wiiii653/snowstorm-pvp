@@ -184,5 +184,8 @@ initialization. The F2 effects setting also controls the new ambient snow, burst
 and projectile trails. Regenerate sound assets with
 `python3 tools/generate_arcade_audio.py`.
 
+Buildable snow walls gradually melt during their 20-second lifetime. Natural
+expiry leaves a harmless puddle for five seconds before it shrinks away.
+
 Press **F11** to toggle fullscreen. Switching pauses the match; Escape/Start resumes.
 Returning to windowed mode restores the previous size and position.

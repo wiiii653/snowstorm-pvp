@@ -25,6 +25,12 @@ struct SnowBurst
     ArcadeEvent event;
     Tick born;
 };
+struct WallPuddle
+{
+    Vector2 center;
+    Tick born;
+    static constexpr Tick lifetime = 5*ticksPerSecond;
+};
 class CombatFeedback
 {
 public:
@@ -34,6 +40,7 @@ public:
     [[nodiscard]] std::array<PlayerFeedback,2> values() const;
     [[nodiscard]] const std::vector<ArcadeEvent>& events() const { return events_; }
     [[nodiscard]] const std::vector<SnowBurst>& bursts() const { return bursts_; }
+    [[nodiscard]] const std::vector<WallPuddle>& puddles() const { return puddles_; }
 private:
     struct Track
     {
@@ -48,5 +55,7 @@ private:
     std::vector<ArenaObstacle> props_;
     std::vector<ArcadeEvent> events_;
     std::vector<SnowBurst> bursts_;
+    std::vector<SnowWall> walls_;
+    std::vector<WallPuddle> puddles_;
 };
 }
