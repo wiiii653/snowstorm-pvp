@@ -232,7 +232,7 @@ const char* buildMessage(snowstorm::BuildStatus status)
     return "";
 }
 void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacle,
-               snowstorm::Tick tick)
+               snowstorm::Tick tick, bool effects)
 {
     const auto p = project(obstacle.center.x, obstacle.center.y);
     // Snow footprint matches the circular collision radius in the flattened camera.
@@ -267,6 +267,16 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
         }
         return;
     }
+    constexpr snowstorm::Tick snowFallDuration = 24;
+    const bool shed = obstacle.snowShedAt != 0;
+    const float fall = shed ? (effects ? std::min(1.0F,
+        static_cast<float>(tick-obstacle.snowShedAt)/snowFallDuration) : 1.0F) : 0.0F;
+    // The fallen caps stay around the trunk for the rest of the match.
+    if (shed && fall >= 1)
+    {
+        rect(target, p+V{-17,-1}, {34,5}, white);
+        rect(target, p+V{-12,4}, {25,2}, C(215,236,234));
+    }
     rect(target, p+V{-3,-5}, {6,7}, C(119,83,64));
     for (int tier=0; tier<3; ++tier)
     {
@@ -277,10 +287,22 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
             rect(target, p+V{-half,y+static_cast<float>(row)}, {half*2+1,1}, ink);
             if (row < 9)
                 rect(target, p+V{-half+1,y+static_cast<float>(row)}, {half*2-1,1},
-                     row < 3 ? white : C(39,102,91));
+                     row < 3 && !shed ? white : C(39,102,91));
         }
         rect(target, p+V{-4,y+6}, {5,1}, C(72,142,115));
     }
+    if (shed && fall < 1)
+        for (int tier=0; tier<3; ++tier)
+            for (int flake=0; flake<7; ++flake)
+            {
+                const float side = static_cast<float>(flake-3);
+                const float startX = side*static_cast<float>(tier+1);
+                const float startY = -33+static_cast<float>(tier*9+flake%3);
+                const float endX = side*5;
+                const float endY = 1+static_cast<float>((flake+tier)%4);
+                rect(target, p+V{startX+(endX-startX)*fall,
+                    startY+(endY-startY)*fall*fall}, {3,2}, white);
+            }
     if (obstacle.kind == snowstorm::ObstacleKind::BulbedTree)
     {
         rect(target, p+V{-2,-38}, {5,5}, C(255,218,105));
@@ -534,7 +556,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             target.draw(sprite);
         }
         else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick());
-        else if (item.kind == 4) arenaProp(target, world.obstacles()[item.index], world.tick());
+        else if (item.kind == 4) arenaProp(target, world.obstacles()[item.index], world.tick(), effects);
         else player(target, world.players()[item.index], item.index, world.tick(),feedback[item.index]);
     }
     // Keep the brief face-covering reaction readable when a tall tree occludes it.

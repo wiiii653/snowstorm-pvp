@@ -82,6 +82,10 @@ snowman windup and cooldown deadlines, environmental damage/elimination without
 points, respawn protection, same-build replay, results freeze, and rematch reset.
 Two-person tuning and hardware input playtests remain outstanding.
 
+Tree snow checks cover first hits from either player on plain and bulbed trees,
+unchanged snow on untouched trees and bumps, no repeated shedding after later
+hits or bulb recharge, and restoration on rematch.
+
 ## Slide checks
 
 `SlideTests.cpp` covers normalized locked movement, exact duration/cooldown

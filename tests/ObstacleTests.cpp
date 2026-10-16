@@ -1,6 +1,7 @@
 #include "snowstorm/simulation/World.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <cmath>
 
 namespace
@@ -63,6 +64,46 @@ TEST_CASE("Holiday props block movement projectiles and building", "[obstacles]"
         REQUIRE(world.players()[0].position.y <= 6-World::propRadius-World::playerRadius);
         REQUIRE(world.players()[0].stunnedUntil <= world.tick());
     }
+}
+
+TEST_CASE("Either player's first snowball sheds each tree's snow once per match", "[obstacles]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.spawns={{0,{8,12}},{1,{16,12}}};
+    arena.props={{10,{12,12},snowstorm::ObstacleKind::Tree},
+                 {11,{12,18},snowstorm::ObstacleKind::Tree}};
+    arena.props[0].kind=GENERATE(snowstorm::ObstacleKind::Tree, snowstorm::ObstacleKind::BulbedTree);
+    const auto shooter=GENERATE(std::size_t{0},std::size_t{1});
+    World world({},arena);
+    const auto fire=[&](std::size_t player) {
+        std::array<bool,2> throws{};
+        throws[player]=true;
+        world.step({},throws,{},{{{1,0},{-1,0}}},{true,true});
+        idle(world,10);
+    };
+    REQUIRE(world.obstacles()[0].snowShedAt == 0);
+    fire(shooter);
+    const auto firstHit=world.obstacles()[0].snowShedAt;
+    REQUIRE(firstHit > 0);
+    REQUIRE(world.snowballs().empty());
+    REQUIRE(world.obstacles()[1].snowShedAt == 0);
+    idle(world,World::bulbRechargeDuration);
+    fire(1-shooter);
+    REQUIRE(world.obstacles()[0].snowShedAt == firstHit);
+    REQUIRE(world.obstacles()[1].snowShedAt == 0);
+    world=World({},arena);
+    REQUIRE(world.obstacles()[0].snowShedAt == 0);
+    fire(1-shooter);
+    REQUIRE(world.obstacles()[0].snowShedAt > 0);
+}
+
+TEST_CASE("Walking into a tree leaves its branch snow intact", "[obstacles]")
+{
+    World world;
+    moveTo(world,{12,4});
+    for (int i=0; i<30; ++i) world.step({{{0,1},{}}});
+    REQUIRE_FALSE(world.obstacles()[4].bulbsIntact);
+    REQUIRE(world.obstacles()[4].snowShedAt == 0);
 }
 
 TEST_CASE("Bumping bulbs stuns only the offender until the exact recovery tick", "[obstacles]")

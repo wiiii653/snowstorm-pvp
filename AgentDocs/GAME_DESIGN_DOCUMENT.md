@@ -108,6 +108,13 @@ Frosty Crossroads moves snowmen to (6,9)/(18,15) and plain trees to (18,8)/(6,16
 retaining its distinct holiday-prop layout. Holiday props are optional native map data; custom maps
 and the current LDtk importer can define no props.
 
+The first player snowball to hit each plain or bulbed tree sheds its branch snow.
+The caps fall over 24 simulation ticks (0.8 seconds), leaving bare green branches
+and snow around the trunk until rematch. Bumps and environmental projectiles do
+not shed snow; later hits and bulb recharges do not restart the fall. This is
+cosmetic, with unchanged collision and damage. Pause freezes the fall; disabling
+effects shows the settled snow immediately.
+
 Bumping an intact bulbed tree shatters its bulbs and freezes that player's movement,
 aim, throwing, and building for 24 ticks (0.8 seconds), with a face-covering pose
 and recovery bar. It causes no health damage; the other player remains active.
