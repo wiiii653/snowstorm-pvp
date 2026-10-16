@@ -23,6 +23,10 @@ Bundled arenas have no permanent rectangular ice blocks; players can still build
 temporary snow walls. A title screen starts local play with Enter or pad Start/A; Escape quits. Player customization remains planned. Networking is deferred;
 its optional server is only a scaffold.
 
+## In-game screenshot
+
+![Snowstorm PvP gameplay on Frosty Crossroads](screenshots/gameplay.png)
+
 ## First playable release
 
 Two players share one computer, keyboard, and screen, moving simultaneously around
