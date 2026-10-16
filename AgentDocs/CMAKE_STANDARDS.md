@@ -12,9 +12,9 @@ with extensions disabled. Prefer out-of-source builds.
 | snowstorm_data | JSON maps/settings and LDtk import, outside simulation |
 | snowstorm_feedback | Headless tick-based presentation easing |
 | snowstorm_protocol | Interface boundary for future encoding/decoding |
-| snowstorm_transport | Interface boundary linking SFML Network/System when executables are enabled |
+| snowstorm_transport | Optional server-only interface boundary linking SFML Network/System |
 | snowstorm_client | Client executable and presentation |
-| snowstorm_server | Dedicated server executable |
+| snowstorm_server | Optional headless tick-rate scaffold executable |
 | snowstorm_tests | Catch2 tests, registered with CTest |
 
 Link only required components. Simulation, core, and protocol must compile without
@@ -25,7 +25,7 @@ compiler flags, and link directories.
 ## Configuration
 
 - `SNOWSTORM_BUILD_CLIENT=ON` controls client creation.
-- `SNOWSTORM_BUILD_SERVER=OFF` controls the deferred server scaffold.
+- `SNOWSTORM_BUILD_SERVER=OFF` controls the optional headless server scaffold.
 - Standard `BUILD_TESTING=ON` enables tests through `include(CTest)`.
 - `SNOWSTORM_WARNINGS_AS_ERRORS=ON` applies to project-owned targets.
 - `SNOWSTORM_ENABLE_SANITIZERS=OFF` enables ASan/UBSan when set to ON on supported
@@ -50,9 +50,10 @@ find_package(SFML 3.0.2 EXACT CONFIG REQUIRED
 ```
 
 This selection is implemented when either executable is enabled. Core/test-only
-builds do not discover SFML. Link
-`SFML::Network`/`SFML::System` to future server transport and client-only components
-to the local client. Local play does not link transport or SFML Network.
+builds do not discover SFML. The server scaffold links `SFML::Network` and
+`SFML::System` through an interface target, but currently performs no networking.
+The client links graphics/window/audio components. Local play does not link
+transport or SFML Network.
 If the package is unavailable, report the missing dependency and document setup
 rather than silently selecting another major version or downloading a replacement.
 Catch2 is pinned to 3.7.1. Prefer its installed CMake config package. An explicit

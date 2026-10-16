@@ -7,7 +7,7 @@ This directory contains the design and implementation contract for Snowstorm PvP
 
 1. [Game design](GAME_DESIGN_DOCUMENT.md): scope, rules, and tuning defaults.
 2. [Architecture](ARCHITECTURE.md): ownership and allowed dependencies.
-3. [Project structure](PROJECT_STRUCTURE.md): planned file and target layout.
+3. [Project structure](PROJECT_STRUCTURE.md): current source tree and target layout.
 4. [Roadmap](ROADMAP.md): deliverables and completion gates.
 5. [Networking](NETWORKING_SPEC.md): protocol and authoritative simulation.
 
@@ -26,7 +26,7 @@ This directory contains the design and implementation contract for Snowstorm PvP
 
 ## Decision status
 
-Architecture and scope below are the initial project baseline. Numeric gameplay
-values, wire layouts, and CLI details are proposed defaults until implemented and
-validated. Record changes in the owning document and update dependent guides.
-Do not silently turn an open decision into a claimed implemented feature.
+Each guide distinguishes implemented behavior from deferred design. The game
+design and networking documents include proposal sections; values there are not
+runtime guarantees unless identified as implemented and covered by the current
+code. Update dependent guides when behavior changes.

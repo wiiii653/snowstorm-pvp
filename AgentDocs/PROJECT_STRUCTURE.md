@@ -1,42 +1,46 @@
 # Project structure
 
-The build foundation, client/server entry points, core movement helper, local world simulation, and tests exist. The tree below remains the intended full layout; add remaining directories
-when their systems are implemented. Protocol and optional transport currently exist as CMake interface boundaries,
-without networking implementation.
+This is the current repository layout. The networking protocol has an interface
+target only; the optional server executable is a tick-rate-printing scaffold.
+There is no protocol serialization, transport, admission, or network session
+implementation.
 
 ```text
 CMakeLists.txt
 cmake/                  dependency and compiler configuration
 include/snowstorm/
-  core/                 shared primitives and configuration
-  simulation/           world state and gameplay API
-  data/                 validated map/settings API
-  protocol/             messages and serialization API
-  transport/            session/socket API
+  core/                 movement and tick primitives
+  simulation/           arena and authoritative local world API
+  data/                 map/settings file API
 src/
-  core/
-  data/
-  simulation/
-  protocol/
-  transport/
-client/                 executable, presentation, input, UI, ResourceManager
-server/                 executable, admission, authoritative tick loop
-assets/                 client textures, audio, fonts, and license manifest
-data/maps/              shared map data; no rendering-only dependencies
-tests/                  unit and integration tests
-  fixtures/             minimal maps and packet/replay fixtures
-third_party/            reviewed, pinned MIT JSON/Tweeny headers and licenses
-tools/                  optional validation and developer tools
-AgentDocs/              maintained design and engineering documentation
+  core/                 movement implementation
+  data/                 JSON/LDtk parsing, validation, and export
+  simulation/           world, collision, combat, and match rules
+client/
+  main.cpp              SFML application, screens, input loop, CLI
+  SceneRenderer.*       pixel-art rendering and HUD
+  Controllers.*         client-only SDL controller input adapter
+  InputProjection.hpp   camera/world directional conversion
+  ArcadeAudio.*         client-only music and sound playback
+  CombatFeedback.*      tick-based presentation feedback
+server/                 optional headless scaffold entry point
+assets/                 sprites, music, sound, and license manifest
+data/maps/              bundled native JSON and LDtk arenas
+tests/                  simulation, data, feedback, and virtual-controller tests
+third_party/            pinned JSON/Tweeny headers and licenses
+tools/                  reproducible sprite and audio generators
+AgentDocs/              design and engineering documentation
 README.md
 AGENTS.md
 ```
 
-Public headers mirror library boundaries under `include/snowstorm/`; private
-headers stay beside implementation. Client-only headers stay under `client/`.
-Keep shared simulation out of both executable directories. Use `AgentDocs/` as
-the documentation location rather than introducing a competing `docs/` tree.
+`snowstorm_core`, `snowstorm_simulation`, `snowstorm_data`, and
+`snowstorm_feedback` are separate libraries. Simulation has no SFML/SDL or file
+I/O dependency. `snowstorm_controllers` is client-only and links SDL2. The client
+links SFML Graphics, Window, and Audio. `snowstorm_protocol` and
+`snowstorm_transport` are interface boundaries, not implemented services;
+transport is created only for the optional server build.
 
-Build output belongs in ignored `build/` directories. Do not commit generated
-binaries, dependency archives, caches, or local machine paths. Reviewed vendored
-headers under third_party/ are intentional source dependencies.
+Build output belongs in ignored out-of-source `build-*` directories. CMake
+stages assets, maps, and third-party notices beside the client executable.
+Reviewed vendored headers under `third_party/` are intentional source dependencies.

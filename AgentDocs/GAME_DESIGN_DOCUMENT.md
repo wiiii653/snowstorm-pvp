@@ -17,7 +17,7 @@ is deferred; no server or internet connection is required.
 
 ## Implemented combat slice
 
-The game currently starts directly in a local match. F/K throws, health, respawns,
+The title screen starts local play. F/K throws, health, respawns,
 protection, elimination points, a five-minute timer, score/time results, and R rematch
 are implemented, together with G/L buildable snow walls and placement feedback.
 F2 match setup and a basic title screen are implemented. Enter or pad Start/A
@@ -154,9 +154,9 @@ two-person playtesting.
 
 ## Match flow
 
-Planned full flow: main menu -> local player setup -> match -> results -> rematch
-or main menu. Current flow: launch directly into match -> optional F2 setup -> results -> R rematch.
-Applying setup starts a fresh match and persists validated settings.
+Current flow: title -> local match -> results/rematch, with F2 setup available
+from the match. Q returns from pause/results to the title. Applying setup starts
+a fresh match and persists validated settings.
 Both local slots must be assigned before starting. No mid-match joins are required.
 A rematch resets entities, scores, timers, and inputs. Escape or focus loss pauses
 the entire local simulation and clears held inputs/actions. Resume requires an
@@ -177,5 +177,6 @@ No progression bonuses affect competitive gameplay.
 
 ## Decisions still open
 
-Map artwork, audio direction, optional controller rebinding, and tuning after playtests.
-These do not block a placeholder playable prototype.
+Controller rebinding and further tuning after two-person playtests. Current map
+art, audio cues, and music are implemented project assets; their future revision
+does not change the current gameplay contract.

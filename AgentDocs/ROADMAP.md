@@ -1,118 +1,53 @@
 # Roadmap
 
-The current priority is simultaneous two-player shared-screen local play.
-Networking is deferred. Do not require a dedicated server for local gameplay.
+The implemented product is a two-player shared-screen local game. The client
+runs the authoritative simulation; a server is not required. Physical controller
+coverage and two-person tuning remain manual validation work.
 
-## 0. Build foundation — implemented
+## Build foundation — implemented
 
-C++17/CMake boundaries, installed SFML 3.0.2, pinned Catch2 3.7.1, formatting,
-ignore rules, entry points, and movement normalization tests are implemented.
-Debug/Release tests pass. Server-only and core-only builds were verified.
-The client now also contains the initial local movement prototype.
-ASan/UBSan build succeeds; the sandbox prevents LeakSanitizer runtime validation.
+C++17/CMake targets, the SFML 3.0.2 client baseline, pinned Catch2 3.7.1,
+vendored JSON/Tweeny headers, formatting, and headless test infrastructure are
+in place. Core and simulation builds do not require SFML. ASan/UBSan support is
+available; LeakSanitizer runtime validation has been limited by the environment.
 
-## 1. Headless arena simulation — in progress
+## Shared-screen simulation and combat — implemented
 
-Implemented: built-in arena, two local players, fixed ticks, boundary/obstacle
-collision, facing, and deterministic movement replay tests. A shared-screen client
-renders this state with pause/focus handling and reset. Players are temporarily
-non-solid with respect to each other. Validated JSON arenas, LDtk import, stable
-obstacle/spawn IDs, and map-defined respawn candidates are implemented. Current
-projectiles and walls also use stable IDs; randomness remains unused.
-The initial rendered scene was captured and visually inspected. It now includes
-retro pixel winter sprites, holiday props, pixel pines/lanterns/
-crates, bitmap controls, and a pause overlay. Rendering uses a 640x360 internal
-frame with nearest-neighbor integer enlargement. Manual simultaneous-input smoke testing remains
-outstanding.
+The 24x24 world runs at 30 fixed ticks per second. Two players move and aim
+independently, throw snowballs, build temporary walls, slide, take damage,
+respawn, score eliminations, and play timed matches with results/rematches.
+Holiday trees and snowmen provide collision and hazard behavior. Default arenas
+have no permanent rectangular ice cover. Maps can define custom cover, spawns,
+and native-format holiday props. Unit tests cover movement, combat, map data,
+walls, hazards, slides, feedback, and replay consistency within the same build.
 
-### Remaining scope
+## Local client and presentation — implemented
 
-Map validation, fixed ticks, movement, static collision, stable IDs and same-build
-replay fixtures are implemented. Manual local playtesting remains.
-Acceptance: headless tests cover collision, spawn selection, and repeatable state
-for identical inputs on the same build/platform.
+The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD,
+fullscreen toggle, streamed title/match music, synthesized action cues, and
+tick-based combat feedback. JSON settings persist validated setup choices.
+LDtk import/export supports the documented subset. Player customization,
+additional modes, and rebinding remain future work.
 
-## 2. Shared-screen combat and presentation — in progress
+## Controller extension — implemented, hardware validation pending
 
-Implemented: F/K edge-triggered throwing, stable-ID projectiles, swept collisions,
-health, elimination scores, timed farthest-spawn respawning, protection, snowball
-impact pixels, health/score/time HUD, score/time match results, and R rematch.
-Headless tests cover exact cooldown/lifetime/respawn deadlines, protected hits,
-simultaneous elimination credit, geometry blocking, time limits, and frozen results.
-Combat, pause, and results frames were rendered and visually inspected.
-Implemented next: G/L grid-snapped snow walls, player/projectile collisions,
-three-hit destruction, exact lifetime/cooldown boundaries, owner limits, spawn
-reservations, placement outlines, rejection feedback, health pips, and lifetime
-bars. Wall placement and damaged-wall frames were visually inspected.
-Six solid holiday props are implemented: plain trees, recharging bulb-break contact
-stuns and shot-triggered crouches with face-covering feedback, and stationary snowmen with telegraphed
-retaliation/cooldowns. Headless obstacle tests cover collision, building exclusion,
-exact stun/windup/cooldown deadlines, neutral eliminations, replay, and rematch.
-Arena, bulb-stun, and snowman-windup frames were rendered and visually inspected.
-Slide dodges are implemented with a locked 36-tick slow-motion dodge at two-thirds walking speed, 90-tick cooldown,
-opponent-hit immunity and three cooldown-bypassing shots per slide, keyboard/pad input, visible pose
-and readiness hints. Active-slide and cooldown frames were rendered and visually
-inspected. Headless tests cover timing, immunity, shooting, collisions,
-stun cancellation, environment damage, and lifecycle gating. Controller tests
-cover Circle/B mappings, neutral gating, edges, and diagnostic counts.
-Map/slide/hazard integration was verified with 67 Debug checks, 57 Release
-server-only checks, map validation/export and temporary settings save checks.
-Both bundled native map frames were rendered and visually inspected after merging.
-Permanent rectangular cover has been removed from default/native/LDtk bundled
-arenas. Holiday props and temporary snow walls remain; custom-map rectangular
-collision is supported. Regression checks cover traversal, shots, and building
-in the formerly blocked center.
-Manual two-person combat/building/hazard/slide playtesting remains outstanding.
+Client-only SDL2 input supports mapped PS4, PS5, and Xbox devices, proportional
+left-stick movement, independent right-stick aim, triggers/buttons, slot swapping,
+hotplug handling, and an F3 diagnostic screen. Virtual-device tests cover the
+mappings and input lifecycle. Physical USB/Bluetooth tests remain outstanding;
+see the [playtest checklist](CONTROLLER_PLAYTEST.md).
 
-### Remaining scope
+## Networking — deferred
 
-Validate the integrated controls and tuning with two people; the planned combat
-and building systems are now implemented for the built-in arena.
-Acceptance: both players can simultaneously move, throw, and build on one screen;
-critical rules pass tests and render frame rate does not alter simulation results.
+The protocol and transport are CMake interface boundaries. The optional server
+target is a scaffold that reports its configured tick rate and exits. There is
+no connection, packet protocol, server simulation loop, or networked play.
 
-## 3. Playable local MVP
+## Remaining validation and later work
 
-F2 match setup now selects arenas, score/time rules, deadzones, combat effects, and
-window scale with persistent JSON settings. JSON/LDtk maps and tick-based Tweeny
-feedback are implemented. HUD/results, pause/focus behavior, rematch, asset
-diagnostics, and run instructions exist. A basic title screen with start/quit controls and title/gameplay music is implemented. Player customization and
-tuning through local playtests remain.
-Acceptance: two people complete a shared-screen match and rematch on one computer,
-without a server or network dependency. Full tests and manual smoke checks pass;
-keyboard rollover limitations are documented.
-
-## Controller extension — implemented, physical testing pending
-
-Client-only SDL2 2.32.10 maps PS4/PS5/Xbox controllers. Left sticks provide radial-
-deadzone proportional movement; right sticks provide independent continuous aim.
-Input compensates for the camera, preserves aim on release, and gates actions
-through neutral-state checks. Hotplug, stable slots, Tab swapping, pause/rematch,
-trigger/shoulder/face buttons, HUD hints, and mapping diagnostics are implemented.
-Virtual controller and analog tests pass; physical USB/Bluetooth testing is pending.
-A live F3/`--controller-test` screen now shows device assignments, raw/filtered
-sticks, trigger pressure, button IDs, and press counts without advancing gameplay.
-The physical playtest checklist/matrix records what still requires real hardware.
-
-## Later milestones
-
-Controller rebinding, accessibility improvements, and additional local players;
-dedicated-server networking designed around the existing shared simulation;
-additional modes/maps, classes, and weather. Ranked play, persistence, accounts,
-and seasonal content require separate designs and are not MVP prerequisites.
-
-## Arcade presentation pass on astra-dev
-
-Implemented within shared-screen combat/presentation: copper-style framing, ice
-board trim, sparse animated snow, central scores and slide recharge bars, richer
-projectile trails, bounded tick-based snow bursts/KO labels, results-card polish,
-and eight original synthesized action cues. M session mute and --no-audio are
-available. Gameplay rules and timing are unchanged. Streamed title/gameplay music is implemented. Physical two-player
-balance/audio playtests remain outstanding.
-
-Buildable cover now supports three active walls per player with a 20-second
-lifetime, five-second build cooldown, and revised snow-block art with cracks and
-chipped caps at lower health.
-
-Bulbs now relight after 10 simulation seconds with a visible recharge bar. F11
-fullscreen toggling preserves windowed geometry and pauses input safely.
+Manual two-person playtesting should check combat/build balance, keyboard rollover,
+audio mix, and overall match flow. Validate physical controller families and
+platform/display behavior. Later design work may cover more local players,
+rebinding/accessibility, additional modes/maps, and dedicated-server networking.
+Rankings, accounts, matchmaking, and seasonal content are outside the current
+release scope.
