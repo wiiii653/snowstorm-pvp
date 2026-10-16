@@ -42,8 +42,8 @@ two snowmen, two plain trees, and two bulbed trees.
 | Respawn | 3 seconds after elimination; 1 second of protection |
 | Scoring | 1 point per opponent elimination; no points for self/environment deaths |
 | Match | First to 10 points or 5 minutes; equal top scores at timeout produce a draw |
-| Snow wall | Axis-aligned 1 by 1 unit footprint; 3 hit points; 10-second lifetime |
-| Building | 5-second cooldown; maximum 2 active walls per player |
+| Snow wall | Axis-aligned 1 by 1 unit footprint; 3 hit points; 20-second lifetime |
+| Building | 5-second cooldown; maximum 3 active walls per player |
 
 Spawn selection chooses the valid predefined location farthest from living players;
 break equal-distance ties by spawn ID. If no location is valid, retry next tick.
@@ -111,9 +111,14 @@ and the current LDtk importer can define no props.
 Bumping an intact bulbed tree shatters its bulbs and freezes that player's movement,
 aim, throwing, and building for 24 ticks (0.8 seconds), with a face-covering pose
 and recovery bar. It causes no health damage; the other player remains active.
-Recovery allows actions exactly at the deadline. A snowball can also break the
-bulbs without stunning its shooter. Broken trees remain solid cover, never stun
-again that round, and restore their bulbs on rematch. Stunned action presses are
+Recovery allows actions exactly at the deadline. Shooting intact bulbs applies the
+same 24-tick penalty to the living shooter, who bends down and buries their face
+in both hands. Opponent snowballs pass overhead during this shot-triggered crouch;
+contact-triggered stuns remain vulnerable. Snowman snowballs can still hurt a
+crouching player. Both reactions cancel slides and discard unused rapid shots. Broken trees remain solid cover and relight after 300 simulation ticks (10 seconds).
+Contacts while unlit do not restart the recharge timer. Relighting happens before
+movement and projectile collision on its deadline, making the tree dangerous again.
+Rematch restores all bulbs immediately. Stunned action presses are
 consumed rather than queued for recovery. Respawning clears any remaining stun.
 
 Bumping or shooting a snowman provokes one return snowball after a 15-tick

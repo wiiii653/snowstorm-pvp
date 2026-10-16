@@ -76,7 +76,7 @@ int run(int argc, char* argv[])
                          "       [--data DIR] [--map FILE] [--level ID] [--settings FILE]\n"
                          "       [--validate-map FILE] [--export-map FILE] [--save-settings]\n"
                          "P1 WASD / F throw / G build / LShift slide;\n"
-                         "P2 arrows / K throw / L build / RShift slide; Escape pause; R rematch; M mute sound.\n"
+                         "P2 arrows / K throw / L build / RShift slide; Escape pause; R rematch; M mute sound; F11 fullscreen.\n"
                          "Pads: LS move / RS aim / RT throw / LT build / Circle or B slide / Start pause / A rematch.\n"
                          "F2 match setup. F3 tests pads. Tab swaps pad slots and pauses. First to 10 points or 5 minutes.\n";
             return 0;
@@ -182,6 +182,9 @@ int run(int argc, char* argv[])
     auto audio=noAudio ? nullptr : std::make_unique<snowstorm::ArcadeAudio>(assetRoot);
     snowstorm::CombatFeedback feedback;
     feedback.reset(world);
+    bool fullscreen=false;
+    auto windowedSize=window.getSize();
+    auto windowedPosition=window.getPosition();
     bool setupOpen=false;
     auto draft=settings;
     int setupRow=0;
@@ -230,6 +233,35 @@ int run(int argc, char* argv[])
             if (const auto* key = event->getIf<sf::Event::KeyPressed>())
             {
                 if (!window.hasFocus()) continue;
+                if (key->code == Key::F11)
+                {
+                    auto mode=sf::VideoMode::getDesktopMode();
+                    if (!fullscreen)
+                    {
+                        if (!mode.isValid())
+                        {
+                            const auto& modes=sf::VideoMode::getFullscreenModes();
+                            if (modes.empty())
+                            {
+                                std::cerr << "No fullscreen video mode available\n";
+                                continue;
+                            }
+                            mode=modes.front();
+                        }
+                        windowedSize=window.getSize();
+                        windowedPosition=window.getPosition();
+                    }
+                    fullscreen=!fullscreen;
+                    window.create(fullscreen ? mode : sf::VideoMode(windowedSize),
+                                  "Snowstorm PvP",sf::Style::Default,
+                                  fullscreen ? sf::State::Fullscreen : sf::State::Windowed);
+                    window.setFramerateLimit(60);
+                    window.setKeyRepeatEnabled(false);
+                    if (!fullscreen) window.setPosition(windowedPosition);
+                    paused=true;
+                    resetControls();
+                    break;
+                }
                 if (key->code == Key::M && audio) audio->toggleMute();
                 if (key->code == Key::F2)
                 {
@@ -278,8 +310,9 @@ int run(int argc, char* argv[])
                             feedback.reset(world);
                             setupOpen=false;
                             paused=false;
-                            window.setSize({snowstorm::SceneRenderer::pixelWidth*static_cast<unsigned>(settings.pixelScale),
-                                            snowstorm::SceneRenderer::pixelHeight*static_cast<unsigned>(settings.pixelScale)});
+                            windowedSize={snowstorm::SceneRenderer::pixelWidth*static_cast<unsigned>(settings.pixelScale),
+                                          snowstorm::SceneRenderer::pixelHeight*static_cast<unsigned>(settings.pixelScale)};
+                            if (!fullscreen) window.setSize(windowedSize);
                             resetControls();
                         }
                         catch (const std::exception& e)

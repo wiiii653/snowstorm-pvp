@@ -10,8 +10,9 @@ collision, facing indicators, pause, and reset. Headless simulation tests cover
 movement, combat, respawn/protection, scoring, and match outcomes. The retro pixel-art scene includes directional winter sprites, snow tiles, ice
 pines, lanterns, crates, bitmap lettering, and a pause overlay. Snowballs, health, respawns, scores, timed matches, and results/rematches are
 implemented. Buildable snow walls and six solid holiday obstacles are implemented. Bumping a lit
-tree breaks its bulbs and briefly stuns your player; bumping or shooting a snowman
-provokes a telegraphed return snowball. Plain trees provide cover. Bulbs reset on
+tree breaks its bulbs and briefly stuns your player; shooting lit bulbs causes a
+0.8-second face-in-hands crouch during which opponent shots pass overhead; bumping or shooting a snowman
+provokes a telegraphed return snowball. Plain trees provide cover. Bulbs relight after 10 seconds and reset on
 rematch, and snowman eliminations award no points. Players can perform a slow-motion slide for 1.2
 seconds at two-thirds walking speed with a three-second cooldown: Left Shift (P1), Right Shift (P2), or Circle/B
 on a pad. Slides absorb opponent hits and grant three rapid shots, one per press, bypassing
@@ -97,8 +98,8 @@ Holiday props, snow walls, and arena boundaries stop snowballs. By default, firs
 at 5 minutes the higher score wins, or equal scores draw. Results freeze gameplay;
 press R for a rematch. Health, scores, and remaining time appear in the HUD.
 G/L builds one grid-snapped wall ahead of the player. Walls block both players
-and snowballs, take three hits to destroy, and expire after ten seconds. Building
-has a five-second cooldown and a maximum of two active walls per player. Your
+and snowballs, take three hits to destroy, and expire after twenty seconds. Building
+has a five-second cooldown and a maximum of three active walls per player. Your
 own snowballs damage your walls too. The placement outline shows the intended
 cell; blocked placements consume no cooldown. Move or turn if the cell overlaps
 a player, the arena edge, static cover, another wall, or a reserved spawn point.
@@ -179,3 +180,6 @@ Press **M** to mute/unmute for the session. Use `--no-audio` to skip audio-devic
 initialization. The F2 effects setting also controls the new ambient snow, bursts,
 and projectile trails. Regenerate sound assets with
 `python3 tools/generate_arcade_audio.py`.
+
+Press **F11** to toggle fullscreen. Switching pauses the match; Escape/Start resumes.
+Returning to windowed mode restores the previous size and position.

@@ -30,6 +30,54 @@ void rect(sf::RenderTarget& target, V pos, V size, C color)
     shape.setFillColor(color);
     target.draw(shape);
 }
+// Original pixel terrain. Tile variation depends only on board coordinates.
+void snowTile(sf::RenderTarget& target, int x, int y)
+{
+    const auto a=project(static_cast<float>(x),static_cast<float>(y));
+    const auto b=project(static_cast<float>(x+1),static_cast<float>(y+1));
+    const auto size=b-a;
+    auto seed=static_cast<std::uint32_t>(x+1)*73856093U ^
+              static_cast<std::uint32_t>(y+1)*19349663U;
+    seed^=seed>>13;
+    constexpr std::array<C,4> packed{{C(216,234,235),C(222,239,238),
+                                     C(212,231,234),C(218,236,236)}};
+    const auto fill=packed[seed%packed.size()];
+    rect(target,a,size,fill);
+    // Broken bevels hint at individual snow tiles without a heavy grid.
+    if (seed%3!=0)
+        rect(target,a+V{2,0},{size.x-5,1},C(226,239,239));
+    if (seed%4==0)
+        rect(target,a+V{0,2},{1,size.y-4},C(228,241,240));
+    rect(target,{a.x+3,b.y-1},{size.x-7,1},C(209,229,232));
+    const float drift=static_cast<float>(3+(seed>>4)%8);
+    if (seed%11<2)
+    {
+        // Exposed ice under a stepped snow lip, with pale reflected streaks.
+        rect(target,a+V{drift,3},{11,4},C(200,225,232));
+        rect(target,a+V{drift+2,2},{7,6},C(200,225,232));
+        rect(target,a+V{drift+1,3},{8,1},C(222,241,243));
+        rect(target,a+V{drift+5,5},{5,1},C(210,234,240));
+        rect(target,a+V{drift-1,2},{5,1},white);
+        rect(target,a+V{drift+2,1},{6,1},snow);
+        if (seed%3==0)
+        {
+            rect(target,a+V{drift+3,5},{3,1},C(185,213,225));
+            rect(target,a+V{drift+5,6},{2,1},C(185,213,225));
+        }
+    }
+    else if (seed%3==0)
+    {
+        // Short wind-carved ridges and their cool shadow pixels.
+        rect(target,a+V{drift,4},{7,1},C(237,248,244));
+        rect(target,a+V{drift+4,3},{5,1},C(237,248,244));
+        rect(target,a+V{drift+1,5},{4,1},C(201,224,229));
+        if (seed%4==0)
+        {
+            rect(target,a+V{18,7},{3,1},C(198,222,228));
+            rect(target,a+V{20,6},{1,1},C(232,245,242));
+        }
+    }
+}
 // Original 5x7 bitmap alphabet. Each row is a five-bit mask; no font smoothing.
 constexpr std::array<std::array<unsigned, 7>, 36> glyphs{{
     {{14,17,17,31,17,17,17}}, {{30,17,17,30,17,17,30}}, {{14,17,16,16,16,17,14}},
@@ -115,15 +163,58 @@ void wall(sf::RenderTarget& target, const snowstorm::SnowWall& w, snowstorm::Tic
 {
     const auto a = project(w.center.x-0.5F,w.center.y-0.5F);
     const auto b = project(w.center.x+0.5F,w.center.y+0.5F);
-    rect(target, a-V{1,8}, b-a+V{2,10}, ink);
-    rect(target, a-V{0,7}, b-a+V{0,7}, C(182,218,225));
-    rect(target, a-V{0,7}, {b.x-a.x,2}, white);
-    rect(target, {a.x,b.y-7}, {b.x-a.x,7}, C(107,163,185));
-    rect(target, a-V{0,5}, {2,b.y-a.y+4}, w.owner == 0 ? blue : orange);
-    for (int hp=0;hp<w.health;++hp)
-        rect(target, {a.x+5+static_cast<float>(hp*5),b.y-5}, {3,2}, white);
-    const float fraction = static_cast<float>(w.expiresAt-tick)/snowstorm::World::wallLifetime;
-    rect(target, {a.x,b.y+3}, {std::floor((b.x-a.x)*fraction),1}, w.owner == 0 ? blue : orange);
+    const float width=b.x-a.x;
+    const auto owner=w.owner==0 ? blue : orange;
+    const C ice{146,190,207}, shade{98,146,172}, seam{116,166,187};
+    // Three staggered courses of packed snow, with a rounded snow cap.
+    rect(target,{a.x-2,b.y},{width+4,3},C(153,183,185));
+    rect(target,{a.x-1,a.y-9},{width+2,b.y-a.y+10},ink);
+    rect(target,{a.x,a.y-10},{width,2},ink);
+    rect(target,{a.x,a.y-8},{width,b.y-a.y+8},ice);
+    rect(target,{a.x+2,a.y-9},{width-4,4},white);
+    rect(target,{a.x,a.y-7},{width,3},snow);
+    rect(target,{a.x+1,a.y-4},{width-3,4},C(198,226,230));
+    rect(target,{a.x+1,a.y+1},{width-3,4},C(175,212,222));
+    rect(target,{a.x+1,a.y+6},{width-3,4},ice);
+    rect(target,{b.x-3,a.y-4},{3,b.y-a.y+4},shade);
+    for (int row=0;row<2;++row)
+    {
+        const float y=a.y+static_cast<float>(row*5);
+        rect(target,{a.x+1,y},{width-4,1},seam);
+        const float joint=a.x+(row==0 ? 8.0F : 16.0F);
+        rect(target,{joint,y-4},{1,4},seam);
+        rect(target,{joint+1,y-4},{1,3},white);
+    }
+    // Uneven cap and hanging snow lip vary slightly between placed walls.
+    const float drift=a.x+3+static_cast<float>(w.id%3)*4;
+    rect(target,{drift,a.y-11},{7,2},white);
+    rect(target,{drift+1,a.y-5},{3,3},white);
+    rect(target,{a.x+1,b.y-2},{width-2,2},shade);
+    // Small owner pennant remains visible on all damage states.
+    rect(target,{a.x+3,a.y-3},{5,7},ink);
+    rect(target,{a.x+4,a.y-3},{3,5},owner);
+    rect(target,{a.x+4,a.y-3},{2,1},white);
+    if (w.health<=2)
+    {
+        for (const auto offset:std::array<V,5>{{{15,-8},{14,-6},{15,-4},{16,-2},{15,0}}})
+            rect(target,a+offset,{2,3},shade);
+        rect(target,{a.x+17,a.y-6},{3,1},white);
+    }
+    if (w.health==1)
+    {
+        rect(target,{b.x-8,a.y-10},{6,4},ink);
+        rect(target,{b.x-7,a.y-6},{5,2},shade);
+        rect(target,{a.x+11,a.y+2},{3,2},shade);
+        rect(target,{a.x+10,a.y+4},{2,3},shade);
+        rect(target,{b.x-2,b.y+1},{4,2},white);
+        rect(target,{a.x-3,b.y+2},{3,2},ice);
+    }
+    // Readable status sits below the snow silhouette rather than on its face.
+    for (int hp=0;hp<3;++hp)
+        rect(target,{a.x+static_cast<float>(hp*4),b.y+4},{3,2},hp<w.health ? owner : shade);
+    const float fraction=static_cast<float>(w.expiresAt-tick)/snowstorm::World::wallLifetime;
+    rect(target,{a.x,b.y+7},{width,1},shade);
+    rect(target,{a.x,b.y+7},{std::floor(width*fraction),1},owner);
 }
 const char* buildMessage(snowstorm::BuildStatus status)
 {
@@ -193,6 +284,13 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
     if (obstacle.kind == snowstorm::ObstacleKind::BulbedTree)
     {
         rect(target, p+V{-2,-38}, {5,5}, C(255,218,105));
+        if (!obstacle.bulbsIntact)
+        {
+            const auto remaining=obstacle.bulbsReady>tick ? obstacle.bulbsReady-tick : 0;
+            const float ready=1-static_cast<float>(remaining)/snowstorm::World::bulbRechargeDuration;
+            rect(target,p+V{-10,7},{20,3},ink);
+            rect(target,p+V{-9,8},{std::floor(18*ready),1},C(255,218,105));
+        }
         constexpr std::array<V,6> bulbs{{{-4,-26},{4,-22},{-7,-18},{7,-14},{-10,-10},{1,-8}}};
         for (std::size_t i=0; i<bulbs.size(); ++i)
         {
@@ -312,16 +410,38 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
     }
     const auto tint=static_cast<std::uint8_t>(std::clamp(255-150*feedback.flash,0.0F,255.0F));
     sprite.setColor(C(255,tint,tint));
-    target.draw(sprite);
+    if (tick < p.duckUntil)
+    {
+        // Bend into a compact crouch, with the head bowed between both hands.
+        const auto elapsed=World::bulbStunDuration-(p.duckUntil-tick);
+        const float bend=static_cast<float>(std::min<Tick>(3,std::min(elapsed,p.duckUntil-tick)));
+        const V pose=ground+V{0,bend};
+        const auto coat=index==0 ? blue : orange;
+        rect(target,ground+V{-8,-3},{6,4},ink);
+        rect(target,ground+V{2,-3},{6,4},ink);
+        rect(target,pose+V{-8,-14},{16,11},ink);
+        rect(target,pose+V{-7,-13},{14,8},coat);
+        rect(target,pose+V{-6,-19},{12,10},ink);
+        rect(target,pose+V{-5,-18},{10,4},coat);
+        rect(target,pose+V{-6,-15},{12,2},white);
+        rect(target,pose+V{-5,-12},{4,5},C(255,218,173));
+        rect(target,pose+V{1,-12},{4,5},C(255,218,173));
+        rect(target,pose+V{-7,-9},{3,5},coat);
+        rect(target,pose+V{4,-9},{3,5},coat);
+    }
+    else target.draw(sprite);
     if (tick < p.stunnedUntil)
     {
         // Both mittens cover the face, with raised sleeves and a recovery bar.
         const auto coat = index == 0 ? blue : orange;
-        rect(target, ground+V{-7,-15}, {4,6}, coat);
-        rect(target, ground+V{3,-15}, {4,6}, coat);
-        rect(target, ground+V{-5,-19}, {5,5}, C(255,218,173));
-        rect(target, ground+V{0,-19}, {5,5}, C(255,218,173));
-        text(target, "OUCH", ground-V{11,43}, orange);
+        if (tick >= p.duckUntil)
+        {
+            rect(target, ground+V{-7,-15}, {4,6}, coat);
+            rect(target, ground+V{3,-15}, {4,6}, coat);
+            rect(target, ground+V{-5,-19}, {5,5}, C(255,218,173));
+            rect(target, ground+V{0,-19}, {5,5}, C(255,218,173));
+        }
+        text(target, tick < p.duckUntil ? "OOPS" : "OUCH", ground-V{11,43}, orange);
         rect(target, ground-V{9,35}, {18,2}, ink);
         rect(target, ground-V{9,35},
              {18*static_cast<float>(p.stunnedUntil-tick)/World::bulbStunDuration,2}, orange);
@@ -366,22 +486,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         rect(target,{a.x+static_cast<float>(x),b.y+2},{12,3},C(132,188,203));
         rect(target,{a.x+static_cast<float>(x)+2,b.y+6},{7,2},C(58,96,131));
     }
-    // Deliberately sparse pixel clusters, not a smooth vector grid.
-    for (int y = 0; y < 24; ++y)
-        for (int x = 0; x < 24; ++x)
-        {
-            const auto p = project(static_cast<float>(x), static_cast<float>(y));
-            if ((x + y) % 2 == 0)
-                rect(target, p, {25, 10}, C(217, 235, 232));
-            const auto seed = x * 47 + y * 113;
-            if (seed % 4 == 0)
-            {
-                rect(target, p + V{7, 4}, {3, 1}, white);
-                rect(target, p + V{9, 3}, {2, 1}, white);
-            }
-            if (seed % 9 == 0)
-                rect(target, p + V{17, 7}, {2, 1}, C(181, 210, 216));
-        }
+    for (int y=0;y<24;++y)
+        for (int x=0;x<24;++x)
+            snowTile(target,x,y);
     rect(target, a, {b.x-a.x, 2}, white);
     rect(target, a, {2, b.y-a.y}, white);
     rect(target, {b.x-2, a.y}, {2, b.y-a.y}, white);
@@ -564,7 +671,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             world.tick() < p.stunnedUntil ? "STUNNED" :
             p.buildFeedbackUntil > world.tick() ? buildMessage(p.lastBuildStatus) :
             cooldown > 0 ? "BUILD IN " + std::to_string(cooldown) : "BUILD READY";
-        text(target, state+" / "+std::to_string(count)+" WALLS", {i == 0 ? 16.0F : 496.0F,348},
+        text(target, state+" / "+std::to_string(count)+"/3 WALLS", {i == 0 ? 16.0F : 496.0F,348},
              i == 0 ? blue : orange);
     }
     text(target, "FIRST TO "+std::to_string(world.rules().scoreLimit), {266, 330}, white);

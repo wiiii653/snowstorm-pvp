@@ -56,3 +56,7 @@ Run `python3 tools/generate_arcade_audio.py` to reproduce the eight short
 noise and triangle oscillators with attack/release envelopes, with no third-party
 samples or dependencies. ArcadeAudio owns these optional buffers separately from
 the texture ResourceManager; missing cues log a diagnostic and remain silent.
+
+The original snow/ice board tile patterns are drawn by `snowTile` in
+`client/SceneRenderer.cpp`, using integer-pixel geometry and a fixed coordinate
+hash for variation. No external textures or runtime randomness are required.

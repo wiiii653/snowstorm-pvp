@@ -76,8 +76,8 @@ leave its matrix unverified until actual hardware results are recorded.
 ## Holiday obstacle checks
 
 `ObstacleTests.cpp` covers prop movement/projectile collision and placement
-exclusion, projectile bulb breaking without shooter stun, contact stun action
-gating and exact recovery, independent opponent movement, one-shot bulb state,
+exclusion, projectile bulb breaking with shooter crouch, contact stun action
+gating and exact recovery, independent opponent movement, bulb break/recharge state,
 snowman windup and cooldown deadlines, environmental damage/elimination without
 points, respawn protection, same-build replay, results freeze, and rematch reset.
 Two-person tuning and hardware input playtests remain outstanding.
@@ -114,7 +114,7 @@ The current LDtk contract imports cover/spawns without holiday props.
 
 Arcade feedback checks cover accepted versus rejected actions, single cue delivery,
 24-tick effect expiry, silent respawn timer reset, real damage/KO/respawn counts,
-one-shot bulb shattering, build rejection, fanfare deduplication, and rematch
+one cue per bulb shatter, build rejection, fanfare deduplication, and rematch
 cleanup. These tests do not initialize SFML audio. Local rendered previews cover
 normal play, simultaneous diagonal slides, knockout, effects-off, and results.
 An audio smoke preview exercises all eight buffers and the mute/stop lifecycle;
@@ -128,3 +128,16 @@ Rapid slide-fire tests cover both players, bypass of a pre-existing cooldown,
 three consecutive pressed shots, fourth-shot rejection and normal recovery,
 expiry/cancellation/rematch cleanup, refill only on accepted slides, and individual
 recoil/audio cues for every rapid shot. Input remains edge-triggered.
+
+Bulb reaction checks distinguish shot-triggered crouching from vulnerable contact
+stuns, verify passing opponent projectiles, action rejection, and exact recovery.
+
+Cover-limit regression checks place three concurrent walls for each player, reject
+a fourth, and verify that expiry immediately frees a slot for both players.
+
+Bulb recharge tests verify the exact 300-tick boundary, no extension from hits
+while unlit, a second penalty after relighting, and immediate reset on rematch.
+
+A local X11 input smoke check toggled F11 from 1280x720 to 2560x1440 fullscreen
+and back, verified fullscreen state and restored dimensions, and confirmed that
+the match remained paused. Other displays/platforms still need manual checks.

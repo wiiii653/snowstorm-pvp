@@ -56,11 +56,12 @@ TEST_CASE("Holiday props block movement projectiles and building", "[obstacles]"
         idle(world, 5);
         REQUIRE_FALSE(world.obstacles()[4].bulbsIntact);
         REQUIRE(world.snowballs().empty());
-        REQUIRE(world.players()[0].stunnedUntil == 0);
+        REQUIRE(world.players()[0].stunnedUntil > world.tick());
+        REQUIRE(world.players()[0].duckUntil == world.players()[0].stunnedUntil);
         REQUIRE(world.players()[0].health == 3);
         for (int i=0; i<60; ++i) world.step({{{0,1},{}}});
         REQUIRE(world.players()[0].position.y <= 6-World::propRadius-World::playerRadius);
-        REQUIRE(world.players()[0].stunnedUntil == 0);
+        REQUIRE(world.players()[0].stunnedUntil <= world.tick());
     }
 }
 
@@ -185,4 +186,89 @@ TEST_CASE("Obstacle reactions replay identically and results freeze hazard timer
     ended = World{};
     REQUIRE(ended.obstacles()[0].reactionReady == 0);
     REQUIRE(ended.obstacles()[0].reactionAt == 0);
+}
+
+TEST_CASE("Shot bulb penalty ducks opponent shots while bump penalty stays vulnerable", "[obstacles][combat]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.spawns={{0,{12,4}},{1,{9,4}}};
+    World world({},arena);
+    bool bump=false;
+    SECTION("Shooting ducks incoming snowballs") { bump=false; }
+    SECTION("Bumping leaves the player vulnerable") { bump=true; }
+    if (bump)
+    {
+        while (world.players()[0].stunnedUntil==0) world.step({{{0,1},{0,1}}});
+    }
+    else
+    {
+        faceDown(world,true);
+        while (world.players()[0].stunnedUntil==0) world.step({});
+    }
+    const auto deadline=world.players()[0].stunnedUntil;
+    REQUIRE(deadline==world.tick()+World::bulbStunDuration);
+    REQUIRE(world.players()[0].duckUntil==(bump ? 0 : deadline));
+    const auto position=world.players()[0].position;
+    const auto throwReady=world.players()[0].throwReady;
+    const auto delta=Vector2{position.x-world.players()[1].position.x,position.y-world.players()[1].position.y};
+    world.step({}, {false,true}, {}, {{{},delta}}, {false,true});
+    for (int i=0;i<9;++i)
+        world.step({{{-1,0},{}}},{true,false},{true,false},{},{},{true,false});
+    REQUIRE(world.players()[0].position.x==position.x);
+    REQUIRE(world.players()[0].throwReady==throwReady);
+    REQUIRE(world.players()[0].slideShotsRemaining==0);
+    REQUIRE(world.players()[0].health==(bump ? 2 : 3));
+    if (!bump)
+    {
+        REQUIRE(world.snowballs().size()==1);
+        REQUIRE(world.snowballs()[0].position.x>position.x); // It misses, not absorbs.
+    }
+    while (world.tick()+1<deadline) world.step({});
+    world.step({{{-1,0},{}}},{true,false});
+    REQUIRE(world.players()[0].position.x<position.x);
+    REQUIRE(world.players()[0].throwReady==world.tick()+World::throwCooldown);
+}
+
+TEST_CASE("Shot crouch immunity ends exactly at recovery", "[obstacles][combat]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.spawns={{0,{12,4}},{1,{9,4}}};
+    World world({},arena);
+    faceDown(world,true);
+    while (world.players()[0].duckUntil==0) world.step({});
+    const auto deadline=world.players()[0].duckUntil;
+    snowstorm::Tick fireAt=deadline-6;
+    int health=2;
+    SECTION("Contact before recovery misses") { fireAt=deadline-7; health=3; }
+    SECTION("Contact on recovery hits") {}
+    while (world.tick()+1<fireAt) world.step({});
+    world.step({}, {false,true}, {}, {{{},{1,0}}}, {false,true});
+    while (world.tick()<fireAt+6) world.step({});
+    REQUIRE(world.players()[0].health==health);
+}
+
+TEST_CASE("Bulbs recharge on their deadline and can penalize a player again", "[obstacles]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.spawns={{0,{12,4}},{1,{20,20}}};
+    World world({},arena);
+    faceDown(world,true);
+    while(world.obstacles()[4].bulbsIntact) world.step({});
+    const auto ready=world.obstacles()[4].bulbsReady;
+    REQUIRE(ready==world.tick()+World::bulbRechargeDuration);
+    idle(world,30);
+    faceDown(world,true); // A broken tree does not extend its recharge timer.
+    idle(world,6);
+    REQUIRE(world.obstacles()[4].bulbsReady==ready);
+    while(world.tick()+1<ready) world.step({});
+    REQUIRE_FALSE(world.obstacles()[4].bulbsIntact);
+    world.step({});
+    REQUIRE(world.obstacles()[4].bulbsIntact);
+    faceDown(world,true);
+    while(world.obstacles()[4].bulbsIntact) world.step({});
+    REQUIRE(world.players()[0].duckUntil==world.tick()+World::bulbStunDuration);
+    REQUIRE(world.obstacles()[4].bulbsReady==world.tick()+World::bulbRechargeDuration);
+    world=World({},arena);
+    REQUIRE(world.obstacles()[4].bulbsIntact);
+    REQUIRE(world.obstacles()[4].bulbsReady==0);
 }

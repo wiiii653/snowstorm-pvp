@@ -172,6 +172,7 @@ void World::respawn(std::size_t index)
     p.protectedUntil = tick_+protectionDuration;
     p.throwReady = tick_;
     p.stunnedUntil = 0;
+    p.duckUntil = 0;
     p.slideUntil = 0;
     p.slideDirection = {};
     p.slideShotsRemaining = 0;
@@ -183,9 +184,11 @@ void World::touchObstacle(std::size_t index, std::size_t player, bool bumped)
     {
         obstacle.bulbsIntact = false;
         obstacle.shatteredUntil = tick_+bulbStunDuration;
-        if (bumped && player < players_.size())
+        obstacle.bulbsReady = tick_+bulbRechargeDuration;
+        if (player < players_.size() && players_[player].health > 0)
         {
             players_[player].stunnedUntil = tick_+bulbStunDuration;
+            players_[player].duckUntil = bumped ? 0 : tick_+bulbStunDuration;
             players_[player].slideUntil = tick_;
             players_[player].slideShotsRemaining = 0;
         }
@@ -245,6 +248,7 @@ void World::advanceSnowballs()
         for (std::size_t i = 0; i < players_.size(); ++i)
         {
             if (i == ball.owner || players_[i].health == 0) continue;
+            if (ball.owner < players_.size() && tick_ < players_[i].duckUntil) continue;
             const float t = circleHit(ball.position, delta, players_[i].position,
                                       playerRadius+snowballRadius);
             // Geometry takes precedence for equal-time contact; lower player ID wins ties.
@@ -267,6 +271,7 @@ void World::advanceSnowballs()
                     if (p.health == 0)
                     {
                         p.respawnAt = tick_+respawnDelay;
+                        p.duckUntil = 0;
                         p.slideUntil = tick_;
                         p.slideShotsRemaining = 0;
                         if (ball.owner < players_.size()) ++players_[ball.owner].score;
@@ -285,6 +290,14 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
 {
     if (result_ != MatchResult::Playing) return;
     ++tick_;
+    // Relight before movement and projectile contact on the exact recharge tick.
+    for (auto& obstacle:obstacles_)
+        if (obstacle.kind==ObstacleKind::BulbedTree && !obstacle.bulbsIntact &&
+            tick_>=obstacle.bulbsReady)
+        {
+            obstacle.bulbsIntact=true;
+            obstacle.bulbsReady=0;
+        }
     walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
         [this](const auto& w) { return tick_ >= w.expiresAt || w.health == 0; }), walls_.end());
     impacts_.erase(std::remove_if(impacts_.begin(), impacts_.end(),

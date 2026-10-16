@@ -96,3 +96,22 @@ Eight original synthesized cues distinguish throw, slide, hit, knockout, build,
 bulb break, respawn, and match completion. M mutes/unmutes for the current session;
 `--no-audio` runs without opening an audio device. Mute is shown below the central
 HUD controls. Audio volume settings and music remain future work.
+
+Shooting lit bulbs causes a 0.8-second bowed, face-in-hands crouch with OOPS and
+a recovery bar. Opponent snowballs pass overhead. Bumping lit bulbs keeps the
+upright OUCH reaction and remains vulnerable to opponent fire.
+
+Buildable cover uses staggered snow-block courses, a rounded snow cap, shaded ice
+sides, and a player-coloured pennant. Two damage stages add cracks and chipped
+snow. Three health pips and a lifetime bar sit below the silhouette; the HUD shows
+active walls out of three. Walls last 20 seconds with a five-second build cooldown.
+
+Board tiles use fixed coordinate-based variations of packed snow, broken bevels,
+wind-carved ridges, and occasional exposed ice with reflective streaks. Texture
+contrast stays below characters and projectiles. Ice details are cosmetic and
+do not change movement or collision.
+
+Unlit trees show a small recharge bar and relight after 10 simulation seconds.
+F11 toggles fullscreen from gameplay, setup, or controller diagnostics. Switching
+pauses the match and clears pending input. Window size/position are restored on
+return; applying pixel scale in fullscreen sets the size used on return.

@@ -20,6 +20,7 @@ struct ArenaObstacle
     Tick reactionReady{0};
     Vector2 reactionTarget{};
     Tick shatteredUntil{0};
+    Tick bulbsReady{0};
 };
 struct BuildPlacement
 {
@@ -39,6 +40,7 @@ struct Player
     Tick respawnAt{0};
     Tick protectedUntil{0};
     Tick stunnedUntil{0};
+    Tick duckUntil{0}; // Shot-triggered bulb reaction: opponent projectiles pass overhead.
     Tick slideUntil{0};
     Tick slideReady{0};
     Vector2 slideDirection{};
@@ -85,10 +87,11 @@ public:
     static constexpr Tick protectionDuration = 30;
     static constexpr Tick snowballLifetime = 60;
     static constexpr Tick buildCooldown = 150;
-    static constexpr Tick wallLifetime = 300;
-    static constexpr std::size_t maxWallsPerPlayer = 2;
+    static constexpr Tick wallLifetime = 600;
+    static constexpr std::size_t maxWallsPerPlayer = 3;
     static constexpr float propRadius = holidayPropRadius;
     static constexpr Tick bulbStunDuration = 24;
+    static constexpr Tick bulbRechargeDuration = 10 * ticksPerSecond;
     static constexpr Tick snowmanWindup = 15;
     static constexpr Tick snowmanCooldown = 90;
     // Personal slow-motion dodge: 3.2 units over 1.2 seconds.

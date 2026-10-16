@@ -44,8 +44,8 @@ Implemented next: G/L grid-snapped snow walls, player/projectile collisions,
 three-hit destruction, exact lifetime/cooldown boundaries, owner limits, spawn
 reservations, placement outlines, rejection feedback, health pips, and lifetime
 bars. Wall placement and damaged-wall frames were visually inspected.
-Six solid holiday props are implemented: plain trees, one-shot bulb-break contact
-stuns with face-covering feedback, and stationary snowmen with telegraphed
+Six solid holiday props are implemented: plain trees, recharging bulb-break contact
+stuns and shot-triggered crouches with face-covering feedback, and stationary snowmen with telegraphed
 retaliation/cooldowns. Headless obstacle tests cover collision, building exclusion,
 exact stun/windup/cooldown deadlines, neutral eliminations, replay, and rematch.
 Arena, bulb-stun, and snowman-windup frames were rendered and visually inspected.
@@ -109,3 +109,10 @@ projectile trails, bounded tick-based snow bursts/KO labels, results-card polish
 and eight original synthesized action cues. M session mute and --no-audio are
 available. Gameplay rules and timing are unchanged. Music and physical two-player
 balance/audio playtests remain outstanding.
+
+Buildable cover now supports three active walls per player with a 20-second
+lifetime, five-second build cooldown, and revised snow-block art with cracks and
+chipped caps at lower health.
+
+Bulbs now relight after 10 simulation seconds with a visible recharge bar. F11
+fullscreen toggling preserves windowed geometry and pauses input safely.

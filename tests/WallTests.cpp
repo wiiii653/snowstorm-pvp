@@ -106,7 +106,7 @@ TEST_CASE("Build cooldown accepts at its boundary and active cover stays bounded
     REQUIRE(world.walls().size() == 2);
     REQUIRE(world.walls()[0].id < world.walls()[1].id);
     build(world);
-    REQUIRE(world.walls().size() == World::maxWallsPerPlayer);
+    REQUIRE(world.walls().size() == 2);
     for(int i=0;i<600;++i)
     {
         world.step({}, {}, {true,true});
@@ -188,4 +188,35 @@ TEST_CASE("Simultaneous placement conflicts resolve in player order", "[walls]")
     REQUIRE(world.walls()[0].owner == 0);
     REQUIRE(world.players()[1].lastBuildStatus == BuildStatus::Blocked);
     REQUIRE(world.players()[1].buildReady == 0);
+}
+
+TEST_CASE("Both players can maintain three walls and a fourth is rejected", "[walls]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.props.clear();
+    World world({},arena);
+    world.step({{{1,0},{1,0}}});
+    for (int placed=0;placed<4;++placed)
+    {
+        if (placed>0)
+        {
+            for (int i=0;i<15;++i) world.step({{{0,1},{0,-1}}});
+            while (world.tick()+1<world.players()[0].buildReady) world.step({});
+        }
+        world.step({}, {}, {true,true}, {{{1,0},{1,0}}}, {true,true});
+        for (std::size_t owner=0;owner<2;++owner)
+        {
+            std::size_t count=0;
+            for (const auto& wall:world.walls()) if(wall.owner==owner) ++count;
+            REQUIRE(count==static_cast<std::size_t>(placed<3 ? placed+1 : 3));
+            REQUIRE(world.players()[owner].lastBuildStatus==
+                    (placed<3 ? BuildStatus::Ready : BuildStatus::Limit));
+        }
+    }
+    const auto expiry=world.walls().front().expiresAt;
+    while (world.tick()+1<expiry) world.step({});
+    world.step({}, {}, {true,true}, {{{1,0},{1,0}}}, {true,true});
+    REQUIRE(world.walls().size()==6); // Expiry immediately frees a slot for each player.
+    REQUIRE(world.players()[0].lastBuildStatus==BuildStatus::Ready);
+    REQUIRE(world.players()[1].lastBuildStatus==BuildStatus::Ready);
 }
