@@ -68,12 +68,29 @@ struct Impact
     Vector2 position;
     Tick expiresAt;
 };
+enum class SlideBalance { Classic, Tactical };
 struct MatchRules
 {
     int scoreLimit{10};
     Tick duration{5 * 60 * ticksPerSecond};
+    SlideBalance slideBalance{SlideBalance::Classic};
+    [[nodiscard]] constexpr Tick slideCooldownTicks() const noexcept
+    {
+        return slideBalance==SlideBalance::Tactical ? 150 : 90;
+    }
+    [[nodiscard]] constexpr unsigned slideRapidShots() const noexcept
+    {
+        return slideBalance==SlideBalance::Tactical ? 1 : 3;
+    }
 };
 enum class MatchResult { Playing, Draw, Player1, Player2 };
+enum class HitOutcome { Damage, SlideBlock, Protected };
+struct PlayerHit
+{
+    std::size_t player;
+    std::size_t owner;
+    HitOutcome outcome;
+};
 
 class World
 {
@@ -97,8 +114,8 @@ public:
     static constexpr Tick snowmanCooldown = 90;
     // Personal slow-motion dodge: 3.2 units over 1.2 seconds.
     static constexpr Tick slideDuration = 36;
-    static constexpr Tick slideCooldown = 90;
-    static constexpr unsigned slideShotAllowance = 3;
+    static constexpr Tick slideCooldown = MatchRules{}.slideCooldownTicks();
+    static constexpr unsigned slideShotAllowance = MatchRules{}.slideRapidShots();
     static constexpr float slideSpeed = playerSpeed * (2.0F / 3.0F);
     // Environment projectiles damage players but award no elimination points.
     static constexpr std::size_t environmentOwner = 2;
@@ -117,6 +134,8 @@ public:
     [[nodiscard]] const std::vector<ArenaObstacle>& obstacles() const noexcept;
     [[nodiscard]] BuildPlacement buildPlacement(std::size_t player) const;
     [[nodiscard]] const std::vector<Impact>& impacts() const noexcept;
+    // Contacts accepted on the latest simulation tick; presentation never infers their cause.
+    [[nodiscard]] const std::vector<PlayerHit>& playerHits() const noexcept { return playerHits_; }
     [[nodiscard]] const Arena& arena() const noexcept;
     [[nodiscard]] const MatchRules& rules() const noexcept;
     [[nodiscard]] Tick tick() const noexcept;
@@ -134,6 +153,7 @@ private:
     std::vector<Snowball> snowballs_;
     std::vector<SnowWall> walls_;
     std::vector<Impact> impacts_;
+    std::vector<PlayerHit> playerHits_;
     std::vector<ArenaObstacle> obstacles_;
     MatchRules rules_;
     MatchResult result_{MatchResult::Playing};

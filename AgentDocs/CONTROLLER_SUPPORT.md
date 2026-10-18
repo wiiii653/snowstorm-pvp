@@ -16,17 +16,21 @@ virtual mappings for all three families pass automated checks.
 | Proportional movement | Left stick | Left stick |
 | Aim and shoot while deflected | Right stick | Right stick |
 | Alternate throw, once per press | R1 or Cross | RB or A |
-| Build, once per press | R2 (also L2, L1, or Square) | RT (also LT, LB, or X) |
-| Slide, once per press | Circle | B |
+| Build, once per press | R2 (also L1 or Square) | RT (also LB or X) |
+| Slide, once per press | L2 | LT |
 | Pause/resume | Options | Menu/Start |
-| Rematch at results | Cross or Options | A or Menu/Start |
+| Confirm menu selection | Cross | A |
+| Back/cancel menu | Circle | B |
+| Navigate menu | D-pad or left stick | D-pad or left stick |
+| Rematch at results | Options, or Cross on Rematch | Menu/Start, or A on Rematch |
 
 Tilt the left stick partially for slower movement. The right stick controls aiming
 independently of movement and shoots automatically outside the aim deadzone.
 Centering it stops shooting and retains the last aim direction. Walking alone
 never shoots. Stick fire requests are generated for each fixed simulation tick
 when the normal 15-tick (0.5-second) throw cooldown is ready, including during
-slides. Fresh throw-button presses can still use the three rapid slide shots.
+slides. Fresh throw-button presses can use three rapid shots in Classic or one
+in Tactical slide balance, selected through F2.
 Shots
 have fixed speed/damage, not pressure-dependent power. Four-direction sprite poses
 do not constrain projectile angles. Both sticks are compensated for the flattened
@@ -40,6 +44,13 @@ is remapped continuously outside the deadzone. Trigger activation is 55%, with a
 do not repeat; right-stick deflection repeats shots at the normal cooldown.
 
 ## Assignment and safety
+
+Accessibility/F4 can rebind throw, build and slide for either player slot using
+face buttons, shoulders, triggers or stick-clicks. Defaults preserve all aliases
+above. Menu A/B/Start and movement/aim axes stay fixed, so rebinding a gameplay
+action does not change menu navigation. Bindings survive device replacement and
+follow logical P1/P2 slots when swapping devices. See [accessibility](ACCESSIBILITY.md)
+for capture, conflict handling and restore defaults. HUD/help use current bindings.
 
 The first two mapped controllers occupy the first available P1/P2 slots. Surviving
 controllers retain their slot after another disconnects. Keyboard controls remain
@@ -82,17 +93,24 @@ Launch `--controller-test` or press F3 in-game. The paused test screen displays
 family/name/slot, raw and deadzone-filtered stick positions, pressure bars, current
 SDL button IDs, and cumulative throw/build/slide/start press counters. Diagnostics remain
 visible while neutral gating blocks gameplay. Activation is marked at 55% on each
-trigger bar. Hold either trigger to verify BUILD increments once; release below
-35% to permit another press. C clears counters without retriggering held buttons.
+trigger bar. With default bindings, hold L2/LT to verify SLIDE increments once, and R2/RT
+to verify BUILD increments once; release below 35% to permit another press. C clears counters without retriggering held buttons.
 Throw counters count R1/RB and Cross/A press edges, not automatic stick-fired shots.
 
-F3/Escape returns to the paused match; use Escape/Options/Menu to resume after
+F3/Escape returns to the originating menu or paused match; use Escape/Options/Menu to resume after
 releasing controls. Tab swaps player slots. While testing, pad menu/action buttons
 are diagnostic input only: no shots, building, sliding, rematch, or match-time advancement.
 Focus loss and hotplug retain the normal pause/neutral-gating behavior.
 See the [physical playtest checklist and matrix](CONTROLLER_PLAYTEST.md).
 
 ## Verification
+
+Title, pause, results, help and F2 setup accept D-pad/left-stick navigation, Cross/A
+confirmation and Circle/B back. Navigation requires a fresh deflection/press;
+holding a direction does not race through rows. D-pad holds also participate in
+neutral gating. Start plays/resumes/rematches directly, or applies setup. Pause
+includes Swap Controllers and Return to Title, so these do not require a keyboard.
+Virtual checks cover menu edges/hysteresis, D-pad connection gating and back edges.
 
 Pure headless tests cover analog magnitude, arbitrary aiming angles, independent
 move/aim, aim retention, and aim-directed building. Separate display-free SDL

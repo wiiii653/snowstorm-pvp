@@ -9,6 +9,8 @@ void CombatFeedback::reset(const World& world)
     events_.clear();
     bursts_.clear();
     puddles_.clear();
+    notices_={};
+    moving_={};
     walls_=world.walls();
     props_=world.obstacles();
     result_=world.result();
@@ -20,6 +22,15 @@ void CombatFeedback::observe(const World& world)
     events_.clear();
     if (world.tick()<tick_) { reset(world); return; }
     if (world.tick()==tick_) return; // Paused/results renders cannot advance effects.
+    for (auto& notice:notices_)
+        if (world.tick()>=notice.until) notice={};
+    for (const auto& hit:world.playerHits())
+    {
+        const auto kind=hit.outcome==HitOutcome::SlideBlock ? NoticeKind::SlideBlock :
+            hit.outcome==HitOutcome::Protected ? NoticeKind::Protected :
+            hit.owner==World::environmentOwner ? NoticeKind::SnowmanHit : NoticeKind::Hit;
+        notices_[hit.player]={kind,world.tick()+45};
+    }
     puddles_.erase(std::remove_if(puddles_.begin(),puddles_.end(),[&](const auto& puddle) {
         return world.tick()-puddle.born>=WallPuddle::lifetime;
     }),puddles_.end());
@@ -51,6 +62,12 @@ void CombatFeedback::observe(const World& world)
     {
         const auto& now=world.players()[i];
         const auto& old=previous_[i];
+        moving_[i]=old.health>0 && now.health>0 &&
+            (now.position.x!=old.position.x || now.position.y!=old.position.y);
+        if (now.stunnedUntil>old.stunnedUntil && world.tick()<now.stunnedUntil)
+            notices_[i]={world.tick()<now.duckUntil ? NoticeKind::TreeShot : NoticeKind::TreeBump,
+                         world.tick()+45};
+        if (old.health==0 && now.health>0) notices_[i]={};
         if (now.throwReady>old.throwReady && now.throwReady>world.tick()) emit(ArcadeCue::Throw,now.position,i);
         if (now.slideReady>old.slideReady) emit(ArcadeCue::Slide,now.position,i);
         if (now.buildReady>old.buildReady) emit(ArcadeCue::Build,world.buildPlacement(i).center,i);
@@ -84,7 +101,7 @@ std::array<PlayerFeedback,2> CombatFeedback::values() const
 {
     std::array<PlayerFeedback,2> result;
     for (std::size_t i=0;i<2;++i)
-        result[i]={tracks_[i].recoil.peek(),tracks_[i].flash.peek(),tracks_[i].score.peek()};
+        result[i]={tracks_[i].recoil.peek(),tracks_[i].flash.peek(),tracks_[i].score.peek(),moving_[i]};
     return result;
 }
 }

@@ -32,7 +32,23 @@ P2 can be a human or computer opponent, selected on the title screen or in F2.
 The headless AI input adapter uses ordinary World commands at fixed ticks; it
 does not change combat rules or require SFML/SDL. Human remains the default.
 Controller left sticks walk; right sticks aim and automatically shoot at the
-normal cooldown while deflected. Centering stops fire. R2/RT builds snow walls;
+normal cooldown while deflected. Centering stops fire. R2/RT builds snow walls; L2/LT slides;
 R1/RB and Cross/A throws
 remain edge-triggered, and neutral gating applies to stick fire too.
+The local playability milestone adds keyboard hold-to-fire (F/K, configurable),
+Left/Right Ctrl aim lock, controller navigation for title/pause/results/setup,
+F1 controls/rules help, visible release gating, player markers/health/reticles,
+and tick-based hit-cause notices. F2 offers Quick (5 points/180 seconds) and
+Standard (10/300) presets. Classic slides remain default (3 rapid shots/90-tick
+cooldown); Tactical is selectable (1 rapid shot/150-tick cooldown). Both retain
+36-tick duration and normal movement/collision rules. Held firing always follows
+normal cooldown; fresh presses may use rapid shots. Human balance testing remains pending.
+Three additional native maps provide permanent cover and flanking routes:
+Snowfort Courtyard, Split Ridge and Polar Loop. Original default maps remain open.
+F2 selects Easy/Normal/Hard AI difficulty; Normal preserves the original default.
+F4/Accessibility saves independent music/effects volumes, Standard/Large UI size,
+and keyboard plus controller gameplay bindings without restarting an active match.
+Menu controls and stick axes remain fixed; gameplay bindings are validated and
+require neutral input after changes. See [accessibility](AgentDocs/ACCESSIBILITY.md)
+and [AI difficulty](AgentDocs/AI_DIFFICULTY.md).
 Do not describe planned commands or features as already available.

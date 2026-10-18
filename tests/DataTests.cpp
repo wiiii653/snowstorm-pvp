@@ -95,6 +95,16 @@ TEST_CASE("Settings defaults overrides and invalid values are explicit", "[setti
     REQUIRE(defaults.matchRules().scoreLimit==10);
     REQUIRE(defaults.matchRules().duration==9000);
     REQUIRE(defaults.opponent==Opponent::Human);
+    REQUIRE(defaults.keyboardAutoFire);
+    REQUIRE(defaults.slideBalance==SlideBalance::Classic);
+    REQUIRE(defaults.matchRules().slideCooldownTicks()==90);
+    const auto tactical=parseSettings(R"({"version":1,"slide_balance":"tactical","keyboard_auto_fire":false})");
+    REQUIRE(tactical.matchRules().slideCooldownTicks()==150);
+    REQUIRE(tactical.matchRules().slideRapidShots()==1);
+    REQUIRE_FALSE(tactical.keyboardAutoFire);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"slide_balance":"unknown"})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"slide_balance":true})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"keyboard_auto_fire":1})"));
     REQUIRE(parseSettings(R"({"version":1,"opponent":"computer"})").opponent==Opponent::Computer);
     REQUIRE_THROWS(parseSettings(R"({"version":1,"opponent":"unknown"})"));
     REQUIRE_THROWS(parseSettings(R"({"version":1,"opponent":true})"));
@@ -116,9 +126,13 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     saveSettings(path,settings);
     settings.scoreLimit=7; settings.movementDeadzone=.35F; settings.animations=false; settings.level="Other";
     settings.opponent=Opponent::Computer;
+    settings.slideBalance=SlideBalance::Tactical;
+    settings.keyboardAutoFire=false;
     saveSettings(path,settings);
     REQUIRE(loadSettings(path).scoreLimit==7);
     REQUIRE(loadSettings(path).opponent==Opponent::Computer);
+    REQUIRE(loadSettings(path).slideBalance==SlideBalance::Tactical);
+    REQUIRE_FALSE(loadSettings(path).keyboardAutoFire);
     REQUIRE(loadSettings(path).level=="Other");
     REQUIRE(loadSettings(path).movementDeadzone==Catch::Approx(.35F));
     REQUIRE_FALSE(loadSettings(path).animations);
@@ -126,6 +140,83 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     REQUIRE_THROWS(saveSettings(path,settings));
     REQUIRE(loadSettings(path).pixelScale==2);
     REQUIRE(std::distance(std::filesystem::directory_iterator(path.parent_path()),std::filesystem::directory_iterator{})==1);
+}
+
+TEST_CASE("Difficulty accessibility and bindings have strict backwards compatible settings", "[settings][accessibility]")
+{
+    const auto defaults=parseSettings(R"({"version":1})");
+    REQUIRE(defaults.difficulty==ComputerDifficulty::Normal);
+    REQUIRE(defaults.uiScale==1);
+    REQUIRE(defaults.musicVolume==25);
+    REQUIRE(defaults.effectsVolume==35);
+    REQUIRE(defaults.keyboardBindings==defaultKeyboardBindings);
+    REQUIRE(defaults.padBindings==defaultPadBindings);
+    const auto custom=parseSettings(R"({"version":1,"ai_difficulty":"easy","ui_scale":2,"music_volume":0,"effects_volume":100,"keyboard_bindings":{"p1":{"throw":"SPACE"}},"controller_bindings":{"p2":{"throw":["Y"]}}})");
+    REQUIRE(custom.difficulty==ComputerDifficulty::Easy);
+    REQUIRE(custom.keyboardBindings[0][4]==KeyboardKey::Space);
+    REQUIRE(custom.padBindings[1][0]==padBit(PadControl::Y));
+    REQUIRE(custom.musicVolume==0);
+    for (const auto* invalid:{
+        R"({"version":1,"ai_difficulty":"expert"})",R"({"version":1,"ai_difficulty":1})",
+        R"({"version":1,"ui_scale":3})",R"({"version":1,"music_volume":101})",
+        R"({"version":1,"effects_volume":0.5})",R"({"version":1,"ui_scale":true})",
+        R"({"version":1,"keyboard_bindings":{"p1":{"throw":"K"}}})",
+        R"({"version":1,"keyboard_bindings":{"p1":{"throw":"M"}}})",
+        R"({"version":1,"keyboard_bindings":{"p1":{"thow":"H"}}})",
+        R"({"version":1,"keyboard_bindings":{"p3":{}}})",
+        R"({"version":1,"controller_bindings":{"p1":{"throw":["RT"]}}})",
+        R"({"version":1,"controller_bindings":{"p1":{"throw":[]}}})",
+        R"({"version":1,"controller_bindings":{"p1":{"throw":["Y","Y"]}}})",
+        R"({"version":1,"controller_bindings":{"p1":{"throw":["START"]}}})",
+        R"({"version":1,"controller_bindings":{"p1":{"throw":"Y"}}})"})
+        REQUIRE_THROWS(parseSettings(invalid));
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"access.json";
+    auto saved=custom;
+    saved.difficulty=ComputerDifficulty::Hard;
+    saveSettings(path,saved);
+    const auto restored=loadSettings(path);
+    REQUIRE(restored.difficulty==ComputerDifficulty::Hard);
+    REQUIRE(restored.uiScale==2);
+    REQUIRE(restored.musicVolume==0);
+    REQUIRE(restored.effectsVolume==100);
+    REQUIRE(restored.keyboardBindings==saved.keyboardBindings);
+    REQUIRE(restored.padBindings==saved.padBindings);
+    saved.effectsVolume=-1;
+    REQUIRE_THROWS(saveSettings(path,saved));
+    REQUIRE(loadSettings(path).effectsVolume==100);
+}
+
+TEST_CASE("Accessibility saves preserve match setup choices", "[settings][accessibility]")
+{
+    Settings active;
+    active.map="polar-loop.json";
+    active.scoreLimit=7;
+    active.durationSeconds=120;
+    active.opponent=Opponent::Computer;
+    active.difficulty=ComputerDifficulty::Hard;
+    active.slideBalance=SlideBalance::Tactical;
+    Settings edited;
+    edited.uiScale=2;
+    edited.musicVolume=0;
+    edited.effectsVolume=80;
+    (void)rebindKey(edited.keyboardBindings,0,4,KeyboardKey::Space);
+    (void)rebindPad(edited.padBindings,1,0,PadControl::Y);
+    const auto merged=accessibilitySettings(active,edited);
+    REQUIRE(merged.map==active.map);
+    REQUIRE(merged.scoreLimit==7);
+    REQUIRE(merged.durationSeconds==120);
+    REQUIRE(merged.difficulty==ComputerDifficulty::Hard);
+    REQUIRE(merged.opponent==Opponent::Computer);
+    REQUIRE(merged.slideBalance==SlideBalance::Tactical);
+    REQUIRE(merged.uiScale==2);
+    REQUIRE(merged.musicVolume==0);
+    REQUIRE(merged.effectsVolume==80);
+    REQUIRE(merged.keyboardBindings==edited.keyboardBindings);
+    REQUIRE(merged.padBindings==edited.padBindings);
+    edited.uiScale=3;
+    REQUIRE_THROWS(accessibilitySettings(active,edited));
+    REQUIRE(active.uiScale==1);
 }
 TEST_CASE("Malformed oversized and missing maps fail without entering simulation", "[maps]")
 {

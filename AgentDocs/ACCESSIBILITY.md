@@ -1,0 +1,69 @@
+# Accessibility settings
+
+Open Accessibility from the title, pause or results menu, or press F4. Up/Down or
+the D-pad/left stick selects a row; Left/Right changes its value. Enter/A on a
+value row, or Start from any row, saves and returns. Escape/B cancels. Opening
+from play pauses the match; saving returns to that pause without resetting the
+world, score, clock, opponent or difficulty. Resume explicitly afterwards.
+
+Preferences are edited as a draft. Saving validates and atomically writes the
+settings before applying them; failed saves retain the active preferences and
+allow retry. Cancel discards changes, including binding edits. F4 from F2 updates
+preferences while preserving any unsaved match-setup choices.
+
+## Audio
+
+Music and Effects each range from 0 to 100 percent in five-point steps. Defaults
+are 25 for music and 35 for effects, preserving the original mix; throws retain
+their quieter relative level. Zero silences that channel. M remains a session
+mute for both channels and does not overwrite saved volume levels. Applying
+volumes updates both music streams and active effect voices. `--no-audio` still
+skips construction of the audio system entirely. Menu changes apply on Save;
+they are not an audio preview.
+
+## UI size
+
+Standard (100 percent) preserves the original bitmap text size. Large (200
+percent) doubles body text using whole pixels. Menus and help paginate; a compact
+HUD keeps health, score, timer, slide/build readiness, wall counts and essential
+notices inside the existing margins. Detailed controls remain in How to Play.
+The entire arena, world sprite scale, camera projection and simulation stay the
+same. UI size is independent of Window Scale and fullscreen. The developer F3
+controller diagnostic plots retain their fixed reference layout.
+
+## Keyboard bindings
+
+Select Keyboard Bindings, choose a player/action, and press Enter/A. Press the new
+key, or Escape/B to cancel capture. All eight gameplay actions can be rebound for
+both players: four movement directions, throw, build, slide, and aim lock.
+Capturing a key already assigned elsewhere swaps the two assignments, including
+between players; every action remains bound. Restore Default Bindings is the last
+row. Return to Accessibility and save there to persist the changes.
+
+Supported keys include letters, digits, arrows, Shift/Ctrl/Alt, Space, punctuation,
+navigation keys and numpad digits. M, Q and R remain reserved shortcuts, along
+with Enter/Escape/Tab and function keys. Bindings use SFML's localized logical
+keys, so their letters follow the operating system's keyboard layout. Keyboard
+rollover remains a hardware limitation. Resume gating checks the configured keys,
+including held fire and aim lock; pending actions are cleared after rebinding.
+
+## Controller bindings
+
+Select Controller Bindings and a player/action, then press Enter/A to capture
+one face button, shoulder, trigger or stick-click. Capture can use either
+connected pad. Start or keyboard Escape cancels capture. B is bindable during
+pad capture; outside capture it goes back. Throw, build and slide are configurable
+per player slot. Movement/aim stick axes and menu navigation stay fixed.
+
+Defaults are A/RB for throw, X/LB/RT for build, and LT for slide.
+PlayStation equivalents are Cross/R1, Square/L1/R2 and L2. Rebinding an
+action replaces its aliases with the captured control. If this removes the final
+binding from a conflicting action, that action receives the old assignment.
+Buttons cannot trigger two gameplay actions. Restore Defaults restores all aliases.
+Menu A/confirm, B/back and Start remain fixed independently of gameplay bindings.
+Both triggers retain the 55-percent activation / 35-percent release hysteresis.
+
+Settings use version-1 optional fields `music_volume`, `effects_volume`, `ui_scale`,
+`keyboard_bindings`, and `controller_bindings`; omitted fields retain defaults.
+See [settings format](MAPS_AND_SETTINGS.md). Hardware controller comfort and
+human readability still require [physical playtests](CONTROLLER_PLAYTEST.md).

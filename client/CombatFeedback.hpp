@@ -12,6 +12,13 @@ struct PlayerFeedback
     float recoil{0};
     float flash{0};
     float scorePop{0};
+    bool moving{false};
+};
+enum class NoticeKind { None, Hit, SnowmanHit, SlideBlock, Protected, TreeShot, TreeBump };
+struct CombatNotice
+{
+    NoticeKind kind{NoticeKind::None};
+    Tick until{0};
 };
 enum class ArcadeCue { Throw, Slide, Hit, Knockout, Build, Shatter, Respawn, Finish };
 struct ArcadeEvent
@@ -41,6 +48,7 @@ public:
     [[nodiscard]] const std::vector<ArcadeEvent>& events() const { return events_; }
     [[nodiscard]] const std::vector<SnowBurst>& bursts() const { return bursts_; }
     [[nodiscard]] const std::vector<WallPuddle>& puddles() const { return puddles_; }
+    [[nodiscard]] const std::array<CombatNotice,2>& notices() const { return notices_; }
 private:
     struct Track
     {
@@ -57,5 +65,7 @@ private:
     std::vector<SnowBurst> bursts_;
     std::vector<SnowWall> walls_;
     std::vector<WallPuddle> puddles_;
+    std::array<CombatNotice,2> notices_{};
+    std::array<bool,2> moving_{};
 };
 }

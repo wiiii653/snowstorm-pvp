@@ -2,6 +2,7 @@
 
 #include "snowstorm/core/Movement.hpp"
 #include "snowstorm/core/Tick.hpp"
+#include "snowstorm/core/Input.hpp"
 #include <SDL.h>
 #include <array>
 #include <filesystem>
@@ -38,6 +39,10 @@ struct ControllerInput
     bool slidePressed{false};
     bool pausePressed{false};
     bool confirmPressed{false};
+    bool backPressed{false};
+    int menuHorizontal{0};
+    int menuVertical{0};
+    PadMask controlsPressed{0};
     bool anyHeld{false};
     ControllerTelemetry telemetry;
     // The client calls this for each fixed tick, not once per render frame.
@@ -69,6 +74,7 @@ public:
     void swapPlayers();
     void resetPressCounts();
     void setDeadzones(float movement, float aim);
+    void setBindings(const PadBindings& bindings);
 
 private:
     struct Close { void operator()(SDL_GameController* pad) const { SDL_GameControllerClose(pad); } };
@@ -82,6 +88,10 @@ private:
         bool sliding{false};
         bool pausing{false};
         bool confirming{false};
+        bool backing{false};
+        PadMask previousControls{0};
+        int navigationX{0};
+        int navigationY{0};
         bool rightTrigger{false};
         bool leftTrigger{false};
         std::uint64_t throwPresses{0};
@@ -93,5 +103,6 @@ private:
     ControllerDevices devices_;
     float movementDeadzone_{0.18F};
     float aimDeadzone_{0.22F};
+    PadBindings bindings_{defaultPadBindings};
 };
 } // namespace snowstorm

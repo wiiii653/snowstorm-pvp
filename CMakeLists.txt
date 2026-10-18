@@ -98,7 +98,7 @@ endif()
 
 if(BUILD_TESTING)
     include(cmake/Testing.cmake)
-    add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/DataTests.cpp tests/FeedbackTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp tests/ComputerTests.cpp)
+    add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/DataTests.cpp tests/FeedbackTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp tests/ComputerTests.cpp tests/LocalPlayTests.cpp tests/MapRoutesTests.cpp)
     target_link_libraries(snowstorm_tests PRIVATE snowstorm_data snowstorm_feedback snowstorm_ai snowstorm_json Catch2::Catch2WithMain)
     target_compile_definitions(snowstorm_tests PRIVATE SNOWSTORM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
     snowstorm_configure_target(snowstorm_tests)

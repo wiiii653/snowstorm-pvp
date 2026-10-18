@@ -172,14 +172,52 @@ TEST_CASE("Computer issues no actions while eliminated", "[computer]")
 
 TEST_CASE("Computer can complete a match on every bundled arena", "[computer][maps]")
 {
-    for (const auto* name : {"frosty-clearing.json","frosty-crossroads.json","frosty-crossroads.ldtk"})
+    for (const auto* name : {"frosty-clearing.json","frosty-crossroads.json","frosty-crossroads.ldtk",
+                            "snowfort-courtyard.json","split-ridge.json","polar-loop.json"})
     {
+      for (const auto difficulty:{ComputerDifficulty::Easy,ComputerDifficulty::Normal,ComputerDifficulty::Hard})
+      {
         INFO(name);
+        INFO(difficultyName(difficulty));
         const auto arena=loadArena(std::filesystem::path(SNOWSTORM_TEST_DATA_DIR)/"maps"/name);
         World world({1,3000},arena);
-        ComputerPlayer computer;
+        ComputerPlayer computer(difficulty);
         for (int tick=0; tick<2000 && world.result()==MatchResult::Playing; ++tick)
             stepComputer(world,computer.update(world,1));
         REQUIRE(world.result()==MatchResult::Player2);
+      }
     }
+}
+
+TEST_CASE("AI difficulty changes reaction and aim while retaining normal combat rules", "[computer][difficulty]")
+{
+    REQUIRE(computerTuning(ComputerDifficulty::Easy).reactionTicks==12);
+    REQUIRE(computerTuning(ComputerDifficulty::Normal).reactionTicks==6);
+    REQUIRE(computerTuning(ComputerDifficulty::Hard).reactionTicks==3);
+    auto arena=emptyArena();
+    arena.spawns={{0,{8,12}},{1,{14,12}}};
+    for (const auto difficulty:{ComputerDifficulty::Easy,ComputerDifficulty::Normal,ComputerDifficulty::Hard})
+    {
+        ComputerPlayer first(difficulty), second(difficulty);
+        World a({10,900},arena), b({10,900},arena);
+        for (int tick=0;tick<120;++tick)
+        {
+            const auto one=first.update(a,1), two=second.update(b,1);
+            REQUIRE(one.movement.x==two.movement.x);
+            REQUIRE(one.aim.x==two.aim.x);
+            REQUIRE(one.aim.y==two.aim.y);
+            REQUIRE(one.throwPressed==two.throwPressed);
+            REQUIRE(std::hypot(one.movement.x,one.movement.y)<=1.001F);
+            if (one.throwPressed && a.tick()>=a.players()[1].slideUntil)
+                REQUIRE(a.tick()+1>=a.players()[1].throwReady);
+            stepComputer(a,one); stepComputer(b,two);
+            REQUIRE(a.players()[1].health==b.players()[1].health);
+        }
+        first.reset();
+        REQUIRE(first.difficulty()==difficulty);
+        World fresh({},arena);
+        ComputerPlayer reference(difficulty);
+        REQUIRE(first.update(fresh,1).aim.x==reference.update(fresh,1).aim.x);
+    }
+    REQUIRE_THROWS(ComputerPlayer(static_cast<ComputerDifficulty>(99)));
 }

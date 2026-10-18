@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "id": "snowfort-courtyard",
+  "name": "SNOWFORT COURTYARD",
+  "size": [
+    24,
+    24
+  ],
+  "obstacles": [
+    {
+      "id": 1,
+      "x": 7,
+      "y": 6,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": 2,
+      "x": 7,
+      "y": 7,
+      "width": 1,
+      "height": 3
+    },
+    {
+      "id": 3,
+      "x": 13,
+      "y": 17,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": 4,
+      "x": 16,
+      "y": 14,
+      "width": 1,
+      "height": 3
+    },
+    {
+      "id": 5,
+      "x": 14,
+      "y": 6,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "id": 6,
+      "x": 16,
+      "y": 7,
+      "width": 1,
+      "height": 3
+    },
+    {
+      "id": 7,
+      "x": 7,
+      "y": 17,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "id": 8,
+      "x": 7,
+      "y": 14,
+      "width": 1,
+      "height": 3
+    }
+  ],
+  "spawns": [
+    {
+      "id": 0,
+      "x": 4,
+      "y": 4
+    },
+    {
+      "id": 1,
+      "x": 20,
+      "y": 20
+    },
+    {
+      "id": 2,
+      "x": 20,
+      "y": 4
+    },
+    {
+      "id": 3,
+      "x": 4,
+      "y": 20
+    }
+  ],
+  "props": [
+    {
+      "id": 3,
+      "x": 4,
+      "y": 12,
+      "kind": "tree"
+    },
+    {
+      "id": 4,
+      "x": 20,
+      "y": 12,
+      "kind": "tree"
+    },
+    {
+      "id": 5,
+      "x": 12,
+      "y": 3,
+      "kind": "snowman"
+    },
+    {
+      "id": 6,
+      "x": 12,
+      "y": 21,
+      "kind": "snowman"
+    }
+  ]
+}

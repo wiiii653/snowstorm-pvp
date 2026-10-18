@@ -192,6 +192,64 @@ TEST_CASE("Every rapid slide shot produces its own recoil and audio cue", "[feed
     REQUIRE(feedback.events().empty());
 }
 
+TEST_CASE("Contact notices identify slide blocks and expire only with simulation ticks", "[feedback][combat]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.obstacles.clear(); arena.props.clear();
+    arena.spawns={{0,{4,4}},{1,{6,4}}};
+    snowstorm::World world({},arena);
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    world.step({{{1,0},{}}}, {false,true}, {}, {{{1,0},{-1,0}}}, {true,true}, {true,false});
+    feedback.observe(world);
+    bool blocked=false;
+    for (int i=0;i<8;++i)
+    {
+        world.step({});
+        for (const auto& hit:world.playerHits())
+        {
+            REQUIRE(hit.player==0);
+            REQUIRE(hit.owner==1);
+            REQUIRE(hit.outcome==snowstorm::HitOutcome::SlideBlock);
+            blocked=true;
+        }
+        feedback.observe(world);
+    }
+    REQUIRE(blocked);
+    REQUIRE(world.players()[0].health==3);
+    REQUIRE(feedback.notices()[0].kind==snowstorm::NoticeKind::SlideBlock);
+    REQUIRE(feedback.values()[0].flash==0);
+    const auto until=feedback.notices()[0].until;
+    for (int i=0;i<10;++i) feedback.observe(world);
+    REQUIRE(feedback.notices()[0].until==until);
+    while (world.tick()<until) { world.step({}); feedback.observe(world); }
+    REQUIRE(feedback.notices()[0].kind==snowstorm::NoticeKind::None);
+    REQUIRE(world.playerHits().empty());
+    feedback.reset(snowstorm::World{});
+    REQUIRE(feedback.notices()[0].until==0);
+}
+
+TEST_CASE("Tree notices explain the difference between shooting and contact stuns", "[feedback][obstacles]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.obstacles.clear();
+    arena.props={{3,{6,4},snowstorm::ObstacleKind::BulbedTree}};
+    arena.spawns={{0,{4,4}},{1,{20,20}}};
+    snowstorm::World world({},arena);
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    bool shot=false;
+    SECTION("Shoot") { shot=true; }
+    SECTION("Bump") {}
+    for (int i=0;i<15 && feedback.notices()[0].kind==snowstorm::NoticeKind::None;++i)
+    {
+        world.step({{shot ? snowstorm::Vector2{} : snowstorm::Vector2{1,0},{}}},
+                   {shot && i==0,false}, {}, {{{1,0},{}}}, {true,false});
+        feedback.observe(world);
+    }
+    REQUIRE(feedback.notices()[0].kind==(shot ? snowstorm::NoticeKind::TreeShot : snowstorm::NoticeKind::TreeBump));
+}
+
 TEST_CASE("Melted walls leave temporary puddles that freeze and reset with the match", "[feedback][walls]")
 {
     snowstorm::World world;

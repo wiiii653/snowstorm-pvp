@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": "split-ridge",
+  "name": "SPLIT RIDGE",
+  "size": [
+    24,
+    24
+  ],
+  "obstacles": [
+    {
+      "id": 1,
+      "x": 3,
+      "y": 8,
+      "width": 7,
+      "height": 1
+    },
+    {
+      "id": 2,
+      "x": 14,
+      "y": 8,
+      "width": 7,
+      "height": 1
+    },
+    {
+      "id": 3,
+      "x": 3,
+      "y": 15,
+      "width": 7,
+      "height": 1
+    },
+    {
+      "id": 4,
+      "x": 14,
+      "y": 15,
+      "width": 7,
+      "height": 1
+    },
+    {
+      "id": 5,
+      "x": 11.5,
+      "y": 11,
+      "width": 1,
+      "height": 2
+    }
+  ],
+  "spawns": [
+    {
+      "id": 0,
+      "x": 4,
+      "y": 4
+    },
+    {
+      "id": 1,
+      "x": 20,
+      "y": 20
+    },
+    {
+      "id": 2,
+      "x": 20,
+      "y": 4
+    },
+    {
+      "id": 3,
+      "x": 4,
+      "y": 20
+    }
+  ],
+  "props": [
+    {
+      "id": 3,
+      "x": 5,
+      "y": 12,
+      "kind": "tree"
+    },
+    {
+      "id": 4,
+      "x": 19,
+      "y": 12,
+      "kind": "tree"
+    },
+    {
+      "id": 5,
+      "x": 6,
+      "y": 3,
+      "kind": "snowman"
+    },
+    {
+      "id": 6,
+      "x": 18,
+      "y": 21,
+      "kind": "snowman"
+    }
+  ]
+}

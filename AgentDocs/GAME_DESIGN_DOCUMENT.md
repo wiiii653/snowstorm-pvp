@@ -10,13 +10,15 @@ The playable prototype offers selectable maps, one free-for-all mode, two local 
 on one computer and one shared screen, one snowball weapon, and one buildable snow
 wall. Play is simultaneous, not turn-based. Use placeholder art initially.
 P1 may face a human or computer-controlled P2, chosen on the title screen or F2
-setup. Human is the backward-compatible default. One computer difficulty is
-implemented with tick-based reactions, navigation, leading aim, strafing,
-projectile dodging, and defensive building. It obeys the same combat rules and
+setup. Human is the backward-compatible default. Easy, Normal and Hard computer
+difficulties use tick-based reactions, navigation, aiming, strafing, projectile
+dodging and defensive building; see [difficulty tuning](AI_DIFFICULTY.md). It obeys the same combat rules and
 receives no extra health, speed, or shortened cooldowns. Fine difficulty/balance
 tuning and especially narrow custom-map passages need playtesting.
 Players can share the keyboard or use PS4, PS5, or Xbox controllers. Keyboard aim
-follows the last nonzero movement direction. Controller left sticks provide
+follows the last nonzero movement direction unless that player's Ctrl key locks
+it. F/K can be held to repeat at the normal cooldown (configurable in F2).
+Controller left sticks provide
 proportional movement; right sticks aim and shoot independently in any direction,
 repeating at the normal cooldown while deflected. Centering stops fire and
 retains the last aim. Throw-button shots remain one per press. Three/four-player local play follows the MVP. Networking
@@ -105,11 +107,11 @@ stun are consumed without queuing a later slide. Pause/results freeze deadlines.
 
 During the slide, opponent snowballs are consumed on contact without damage.
 Immunity ends exactly at the slide deadline. Independent aiming, throwing, and
-building remain available. Each activation grants three rapid shots, one per fresh
+building remain available. Each Classic activation grants three rapid shots, one per fresh
 throw press, bypassing even a pre-existing throw cooldown. Every shot starts the
 normal firing cooldown; after the three rapid shots it gates further shots again.
 Unused shots expire when sliding ends or is cancelled; they never carry over.
-Automatic right-stick fire retains the normal firing cadence during slides;
+Automatic right-stick and held-key fire retain the normal firing cadence during slides;
 fresh throw-button presses can spend the rapid-shot allowance immediately.
 Building retains its normal cooldown. Throwing/building still
 ends respawn protection but does not cancel slide immunity. Own-projectile immunity
@@ -119,6 +121,12 @@ a blocked slide runs out its timer. Bulb contact stuns and cancels the slide,
 without refunding cooldown. Elimination also cancels it. Side-profile or overhead slide sprites follow projected travel direction; a snow
 trail, blue glints, and separate readiness/countdown hints communicate slide state.
 Duration, speed, and cooldown need two-person balance testing.
+
+F2 also offers Tactical slide balance: one rapid shot per activation and a
+150-tick (five-second) cooldown. Duration, speed, immunity, cancellation and
+collision remain identical. Classic (90 ticks, three rapid shots) is the default.
+These are selectable playtest alternatives; neither is claimed to be better
+balanced without human comparison. Match rules own the chosen configuration.
 
 ## Holiday obstacles
 
@@ -165,7 +173,12 @@ two-person playtesting.
 
 Current flow: title -> local match -> results/rematch, with F2 setup available
 from the match. Q returns from pause/results to the title. Applying setup starts
-a fresh match and persists validated settings.
+a fresh match and persists validated settings. Quick Match selects five points /
+180 seconds; Standard selects ten points / 300 seconds, preserving other options.
+Keyboard/controller menus offer setup, help, restart and title return. F1 opens
+paginated help explaining controls and combat/hazards with current bindings. Cancel returns to the originating
+menu or paused match. Simulation waits for neutral controls on start/resume;
+a prompt explains the wait rather than silently ignoring movement.
 Both local slots must be assigned before starting. No mid-match joins are required.
 A rematch resets entities, scores, timers, and inputs. Escape or focus loss pauses
 the entire local simulation and clears held inputs/actions. Resume requires an
@@ -173,19 +186,20 @@ explicit menu action; do not advance paused gameplay time.
 Leaving a running local match returns both players to the menu.
 
 Initial facing is toward the arena center at each spawn, with a fixed +X fallback
-if spawned at the center. Keyboard actions are edge-triggered; holding throw or
-build does not repeatedly fire. Physical keyboard rollover limitations should be
+if spawned at the center. Build/slide and fresh throw presses are edge-triggered.
+Keyboard throwing repeats at the normal cooldown by default; F2 can disable
+repeat. Holding does not bypass cooldown to spend rapid shots. Left/Right Ctrl
+locks P1/P2 facing while moving. Physical keyboard rollover limitations should be
 listed as a known limitation until tested on representative hardware.
 
 ## Deferred scope
 
-Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, additional AI difficulties,
-Scout/Tank/Builder/Frost Mage classes, weather, cosmetics, profile statistics,
+Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, Scout/Tank/Builder/Frost Mage classes, weather, cosmetics, profile statistics,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.
 
 ## Decisions still open
 
-Controller rebinding and further tuning after two-person playtests. Current map
+Further input, AI difficulty and combat tuning after two-person playtests. Current map
 art, audio cues, and music are implemented project assets; their future revision
 does not change the current gameplay contract.

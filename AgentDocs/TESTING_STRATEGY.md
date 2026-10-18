@@ -39,6 +39,38 @@ consistency checks, not fabricated build/test claims.
 
 ## Implemented combat checks
 
+Map/difficulty/accessibility checks cover keyboard conflict swaps and injected
+sampling, controller conflicts, strict defaulted JSON fields/round trips,
+invalid-save preservation and preference merges preserving match setup. Virtual
+pads verify rebound actions, fixed menu confirm/back, capture masks and neutral
+gating. Map checks cover player clearance, rotational symmetry, spawn connectivity
+and outer flanks with the center excluded. AI completion checks exercise all
+three levels on every bundled map, plus reset/replay/normal combat constraints.
+Polar Loop completion guards against prop-edge firing-position oscillation.
+
+Both UI sizes are rendered for title, accessibility, bindings, match setup, every
+wrapped help page, maps, pause/results and release prompts. Independent volume
+limits, mute preservation and stream/voice lifecycle are smoke checked with
+OpenAL's null driver; this does not establish audible mix quality. The new desktop
+keyboard smoke run was interrupted and is not counted as passing; live binding
+and menu checks remain manual. Playability smoke results below refer to the
+preceding milestone.
+
+Local playability coverage includes shared menu actions/wrapping, setup/help
+navigation, diagnostics isolation, held-fire cooldown boundaries during slides,
+strict settings defaults/round trips, Tactical rapid-shot/cooldown deadlines,
+tick-local protected/blocked contacts, notice expiry/pause/reset, and distinct
+tree notices. Virtual SDL checks cover D-pad connection gating, stick navigation
+edges/hysteresis and back edges. These checks do not replace real input feel or
+human balance comparisons; use [the local playtest protocol](LOCAL_PLAYTEST.md).
+
+Rendered previews cover title, controls, combat rules, both setup/balance options,
+gameplay, pause/results, release gating, contact notices with effects off, and
+stun marker placement. A live Linux keyboard smoke check covers navigation,
+cancel/apply persistence, aim lock, held fire, pause/release-gate freezing,
+fullscreen restoration and title return. Hardware controller and two-person
+balance matrices remain pending until actual human tests are recorded.
+
 `ComputerTests.cpp` checks winning through ordinary combat, routing around solid
 cover, avoiding bulb provocation, escaping boundary-adjacent spawns, legal slide
 and defensive build reactions, eliminated/results gating, same-build replay, and
@@ -150,8 +182,9 @@ multiple normal-cooldown shots during a slide, and exact recovery.
 Rapid slide-fire tests cover both players, bypass of a pre-existing cooldown,
 three consecutive pressed shots, fourth-shot rejection and normal recovery,
 expiry/cancellation/rematch cleanup, refill only on accepted slides, and individual
-recoil/audio cues for every rapid shot. Keyboard/throw-button input remains
-edge-triggered. Right-stick fire repeats only when the normal cooldown is ready.
+recoil/audio cues for every rapid shot. Fresh keyboard/throw-button presses remain
+edge-triggered. Keyboard holds (when enabled) and right-stick fire repeat only
+when the normal cooldown is ready.
 Virtual-pad checks cover left-stick walking without firing, right-stick shot
 cadence across reused render frames, centering with aim retention, drift rejection,
 neutral gating, and disconnect cleanup for all three controller families.

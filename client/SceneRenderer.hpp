@@ -2,6 +2,7 @@
 
 #include "snowstorm/simulation/World.hpp"
 #include "CombatFeedback.hpp"
+#include "LocalPlay.hpp"
 #include "snowstorm/data/Files.hpp"
 #include <SFML/Graphics.hpp>
 #include <filesystem>
@@ -11,6 +12,17 @@
 namespace snowstorm
 {
 struct ControllerFrame;
+struct PlayOverlay
+{
+    int selected{0};
+    bool waitingForRelease{false};
+    bool keyboardAutoFire{true};
+    std::array<bool,2> aimLocked{};
+    std::array<CombatNotice,2> notices{};
+    int uiScale{1};
+    KeyboardBindings keyboardBindings{defaultKeyboardBindings};
+    PadBindings padBindings{defaultPadBindings};
+};
 
 class ResourceManager
 {
@@ -27,12 +39,21 @@ public:
     static constexpr unsigned pixelWidth = 640;
     static constexpr unsigned pixelHeight = 360;
     explicit SceneRenderer(const ResourceManager& resources);
-    void drawTitle(sf::RenderTarget& target, bool muted, Opponent opponent = Opponent::Human) const;
+    void drawTitle(sf::RenderTarget& target, bool muted, Opponent opponent = Opponent::Human,
+                   int selected = 0, const std::array<std::string,2>& controllers = {},
+                   int uiScale = 1, ComputerDifficulty difficulty = ComputerDifficulty::Normal) const;
+    void drawControls(sf::RenderTarget& target, const Settings& settings, int page) const;
+    [[nodiscard]] static int controlsPages(const Settings& settings);
+    void drawAccessibility(sf::RenderTarget& target, const Settings& settings, int selected,
+                           std::string_view status) const;
+    void drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
+                      bool capturing, std::string_view status) const;
     void draw(sf::RenderTarget& target, const World& world, bool paused,
               const std::array<std::string, 2>& controllers = {},
               const std::array<PlayerFeedback,2>& feedback = {},
               const std::vector<SnowBurst>& bursts = {}, bool effects = true,
-              bool muted = false, const std::vector<WallPuddle>& puddles = {}) const;
+              bool muted = false, const std::vector<WallPuddle>& puddles = {},
+              const PlayOverlay& overlay = {}) const;
 
     void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
                       std::string_view status) const;

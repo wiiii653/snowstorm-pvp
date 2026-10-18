@@ -24,8 +24,8 @@ C clears press counters without generating a new press on a held button.
 3. Tilt the left stick slightly, halfway, and fully. Output should increase
    continuously, reaching 100 PCT at full deflection. Repeat with the right stick.
 4. Slowly squeeze each trigger. Its bar should move from 0 to 100 PCT. The white
-   tick marks activation at 55%. Hold above that tick: BUILD must increment
-   only once. Release below 35%, squeeze again, and verify one new increment.
+   tick marks activation at 55%. With default bindings, L2/LT increments SLIDE
+   and R2/RT increments BUILD only once while held. Release below 35%, squeeze again, and verify one new increment.
 5. Try shoulders, face buttons, and Options/Menu. BUTTONS lists normalized SDL
    button IDs currently held; action counters count mapped press edges. In this
    screen, pressing action/menu buttons does not affect the match or close it.
@@ -36,7 +36,8 @@ C clears press counters without generating a new press on a held button.
    stick while strafing. Hold the right stick outside the deadzone: one shot
    every 0.5 seconds. Center it: shooting stops and facing is retained. Walking
    alone must not shoot. Press R2/RT to build a wall at a valid placement outline;
-   holding it must not repeat. With the right stick centered, press R1/RB to
+   holding it must not repeat. Press L2/LT to slide without building; holding
+   it must not repeat. With the right stick centered, press R1/RB to
    verify one shot per press. Try pause/focus
    loss and unplugging during movement; the match must pause without stuck input.
 8. Repeat after pairing over Bluetooth if your hardware/OS supports it. Record

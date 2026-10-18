@@ -1,0 +1,177 @@
+#include "LocalPlay.hpp"
+#include "snowstorm/simulation/World.hpp"
+#include "snowstorm/core/Input.hpp"
+#include <catch2/catch_test_macros.hpp>
+
+using namespace snowstorm;
+
+TEST_CASE("Local menus expose couch play actions and wrap selection", "[local-play][menus]")
+{
+    LocalMenu menu;
+    MenuCommand command;
+    command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Start);
+    command={}; command.vertical=-1;
+    REQUIRE(menu.input(command)==MenuAction::None);
+    REQUIRE(menu.selected==4);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Quit);
+    menu.show(LocalScreen::Paused);
+    command={}; command.vertical=-1;
+    (void)menu.input(command);
+    REQUIRE(menu.selected==6);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Title);
+    menu.selected=5;
+    REQUIRE(menu.input(command)==MenuAction::SwapControllers);
+    menu.selected=2;
+    REQUIRE(menu.input(command)==MenuAction::Settings);
+    menu.selected=4;
+    REQUIRE(menu.input(command)==MenuAction::Controls);
+    command={}; command.back=true;
+    REQUIRE(menu.input(command)==MenuAction::Resume);
+    menu.show(LocalScreen::Results);
+    REQUIRE(menu.input(command)==MenuAction::Title);
+    command={}; command.start=true;
+    REQUIRE(menu.input(command)==MenuAction::Restart);
+}
+
+TEST_CASE("Accessibility and binding menus save without requesting a new match", "[local-play][accessibility]")
+{
+    LocalMenu menu;
+    menu.selected=2;
+    MenuCommand command; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Accessibility);
+    menu.show(LocalScreen::Accessibility);
+    command={}; command.horizontal=1;
+    REQUIRE(menu.input(command)==MenuAction::NextValue);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Apply);
+    menu.selected=4;
+    REQUIRE(menu.input(command)==MenuAction::KeyboardBindings);
+    menu.selected=5;
+    REQUIRE(menu.input(command)==MenuAction::ControllerBindings);
+    menu.show(LocalScreen::KeyBindings);
+    REQUIRE(menu.input(command)==MenuAction::CaptureBinding);
+    menu.selected=16;
+    REQUIRE(menu.input(command)==MenuAction::ResetBindings);
+    command={}; command.back=true;
+    REQUIRE(menu.input(command)==MenuAction::Cancel);
+    menu.show(LocalScreen::Controls);
+    menu.controlsPages=5;
+    command={}; command.horizontal=-1;
+    (void)menu.input(command);
+    REQUIRE(menu.controlsPage==4);
+}
+
+TEST_CASE("Nested accessibility and help preserve the originating music stream", "[local-play][accessibility]")
+{
+    using S=LocalScreen;
+    REQUIRE(titleMusicContext(S::Accessibility,S::Title,S::Title,S::Title,S::Paused));
+    REQUIRE(titleMusicContext(S::KeyBindings,S::Title,S::Title,S::Settings,S::Paused));
+    REQUIRE(titleMusicContext(S::PadBindings,S::Title,S::Title,S::Settings,S::Paused));
+    REQUIRE(titleMusicContext(S::ControllerTest,S::Title,S::Settings,S::Title,S::Controls));
+    REQUIRE_FALSE(titleMusicContext(S::Accessibility,S::Paused,S::Paused,S::Paused,S::Paused));
+    REQUIRE_FALSE(titleMusicContext(S::Controls,S::Paused,S::Results,S::Title,S::Paused));
+    REQUIRE_FALSE(titleMusicContext(S::Settings,S::Settings,S::Controls,S::Accessibility,S::ControllerTest));
+}
+
+TEST_CASE("Rebinding swaps keyboard conflicts and sampled commands use new keys", "[local-play][bindings]")
+{
+    auto bindings=defaultKeyboardBindings;
+    REQUIRE(rebindKey(bindings,0,4,KeyboardKey::K));
+    REQUIRE(bindings[0][4]==KeyboardKey::K);
+    REQUIRE(bindings[1][4]==KeyboardKey::F);
+    REQUIRE_NOTHROW(validateBindings(bindings));
+    REQUIRE_FALSE(rebindKey(bindings,0,7,KeyboardKey::Space));
+    const auto input=sampleKeyboard(bindings[0],[](KeyboardKey key) {
+        return key==KeyboardKey::K || key==KeyboardKey::Space || key==KeyboardKey::A;
+    });
+    REQUIRE(input.movement.x==-1);
+    REQUIRE(input.movement.y==0);
+    REQUIRE(input.throwHeld);
+    REQUIRE(input.aimLocked);
+    REQUIRE(input.anyHeld);
+    REQUIRE_FALSE(sampleKeyboard(bindings[0],[](KeyboardKey key) { return key==KeyboardKey::F; }).throwHeld);
+    REQUIRE_THROWS(rebindKey(bindings,0,4,KeyboardKey::M));
+    REQUIRE_THROWS(rebindKey(bindings,0,4,static_cast<KeyboardKey>(999)));
+    bindings[1][0]=bindings[0][0];
+    REQUIRE_THROWS(validateBindings(bindings));
+}
+
+TEST_CASE("Pad rebinding preserves distinct assigned actions including conflicts", "[local-play][bindings]")
+{
+    auto bindings=defaultPadBindings;
+    REQUIRE(defaultPadActions[2]==padBit(PadControl::LT));
+    REQUIRE((defaultPadActions[1] & padBit(PadControl::LT))==0);
+    REQUIRE(rebindPad(bindings,0,0,PadControl::LT));
+    REQUIRE(bindings[0][0]==padBit(PadControl::LT));
+    REQUIRE(bindings[0][2]==defaultPadActions[0]);
+    REQUIRE_NOTHROW(validateBindings(bindings));
+    REQUIRE_FALSE(rebindPad(bindings,0,0,PadControl::RT));
+    REQUIRE((bindings[0][1] & padBit(PadControl::RT))==0);
+    REQUIRE_NOTHROW(validateBindings(bindings));
+    REQUIRE(bindings[1]==defaultPadActions);
+    bindings[0][2]=0;
+    REQUIRE_THROWS(validateBindings(bindings));
+}
+
+TEST_CASE("Setup and help share navigation without leaking combat actions", "[local-play][menus]")
+{
+    LocalMenu menu;
+    menu.show(LocalScreen::Settings);
+    MenuCommand command;
+    command.vertical=-1;
+    (void)menu.input(command);
+    REQUIRE(menu.selected==LocalMenu::settingsRows-1);
+    command={}; command.horizontal=1;
+    REQUIRE(menu.input(command)==MenuAction::NextValue);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Apply);
+    command={}; command.back=true;
+    REQUIRE(menu.input(command)==MenuAction::Cancel);
+    menu.show(LocalScreen::Controls);
+    command={}; command.horizontal=-1;
+    (void)menu.input(command);
+    REQUIRE(menu.controlsPage==1);
+    (void)menu.input(command);
+    REQUIRE(menu.controlsPage==0);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Cancel);
+    menu.show(LocalScreen::Playing);
+    REQUIRE(menu.input(command)==MenuAction::None);
+    command={}; command.start=true;
+    REQUIRE(menu.input(command)==MenuAction::Pause);
+    menu.show(LocalScreen::ControllerTest);
+    command.back=command.confirm=true;
+    command.vertical=1;
+    REQUIRE(menu.input(command)==MenuAction::None);
+    REQUIRE(menu.selected==0);
+}
+
+TEST_CASE("Held fire uses exact normal cooldowns even during a rapid slide", "[local-play][combat]")
+{
+    auto arena=defaultArena();
+    arena.props.clear();
+    arena.obstacles.clear();
+    World world({},arena);
+    // A shot immediately before the slide must keep its normal deadline.
+    world.step({}, {true,false});
+    const auto deadline=world.players()[0].throwReady;
+    for (int tick=0;tick<14;++tick)
+    {
+        const bool request=heldThrowRequested(true,world.tick()+1,world.players()[0].throwReady);
+        REQUIRE_FALSE(request);
+        world.step({}, {request,false}, {}, {}, {}, {tick==0,false});
+        REQUIRE(world.players()[0].throwReady==deadline);
+        REQUIRE(world.players()[0].slideShotsRemaining==3);
+    }
+    REQUIRE(heldThrowRequested(true,world.tick()+1,world.players()[0].throwReady));
+    world.step({}, {true,false});
+    REQUIRE(world.players()[0].slideShotsRemaining==2);
+    REQUIRE_FALSE(heldThrowRequested(false,world.tick()+1,world.players()[0].throwReady));
+    // A fresh manual press can still bypass cooldown, one press per fixed tick.
+    world.step({}, {true,false});
+    REQUIRE(world.players()[0].slideShotsRemaining==1);
+    REQUIRE_FALSE(heldThrowRequested(true,world.tick()+1,world.players()[0].throwReady));
+}

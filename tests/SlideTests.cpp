@@ -256,3 +256,35 @@ TEST_CASE("Unused rapid shots expire and only a new accepted slide refills them"
     world=World{};
     REQUIRE(world.players()[0].slideShotsRemaining==0);
 }
+
+TEST_CASE("Tactical slides grant one rapid shot and recover exactly after five seconds", "[slide][tactical]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.props.clear();
+    arena.obstacles.clear();
+    snowstorm::MatchRules rules;
+    rules.slideBalance=snowstorm::SlideBalance::Tactical;
+    World world(rules,arena);
+    world.step({}, {true,true});
+    world.step({}, {true,true}, {}, {}, {}, {true,true});
+    const auto ready=world.players()[0].slideReady;
+    REQUIRE(ready==world.tick()+150);
+    for (const auto& p:world.players()) REQUIRE(p.slideShotsRemaining==0);
+    const auto throwReady=world.players()[0].throwReady;
+    world.step({}, {true,true});
+    REQUIRE(world.players()[0].throwReady==throwReady);
+    while (world.tick()+1<ready)
+    {
+        world.step({}, {}, {}, {}, {}, {true,true});
+        REQUIRE(world.players()[0].slideReady==ready);
+    }
+    world.step({}, {}, {}, {}, {}, {true,true});
+    REQUIRE(world.tick()==ready);
+    for (const auto& p:world.players())
+    {
+        REQUIRE(p.slideReady==ready+150);
+        REQUIRE(p.slideUntil==ready+World::slideDuration);
+        REQUIRE(p.slideShotsRemaining==1);
+    }
+    REQUIRE_THROWS(World(snowstorm::MatchRules{10,9000,static_cast<snowstorm::SlideBalance>(99)}));
+}

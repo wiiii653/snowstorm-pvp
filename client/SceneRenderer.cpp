@@ -8,6 +8,7 @@
 #include <string_view>
 #include <string>
 #include <vector>
+#include <sstream>
 
 namespace
 {
@@ -134,6 +135,27 @@ void panel(sf::RenderTarget& target, V position, V size)
     rect(target, position, size, C(70, 99, 117));
     rect(target, position + V{1, 1}, size - V{2, 2}, C(33, 56, 76));
     rect(target, position + V{2, 2}, {size.x - 4, 1}, C(99, 140, 153));
+}
+void menuRow(sf::RenderTarget& target, std::string_view label, float y, bool selected, int scale = 1)
+{
+    if (selected) rect(target,{190,y-5},{260,20},C(52,82,104));
+    text(target,label,{320-static_cast<float>(label.size())*3*scale,y},selected ? blue : white,scale);
+    if (selected) text(target,"+",{199,y},blue,scale);
+}
+std::string_view noticeText(snowstorm::NoticeKind kind)
+{
+    using N=snowstorm::NoticeKind;
+    switch (kind)
+    {
+    case N::Hit: return "SNOWBALL HIT";
+    case N::SnowmanHit: return "SNOWMAN HIT";
+    case N::SlideBlock: return "SLIDE BLOCKED HIT";
+    case N::Protected: return "SPAWN SHIELD";
+    case N::TreeShot: return "BULBS HIT / DUCKING";
+    case N::TreeBump: return "TREE BUMP / STUNNED";
+    case N::None: return {};
+    }
+    return {};
 }
 void shadow(sf::RenderTarget& target, V p, float width)
 {
@@ -436,8 +458,7 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
     const float screenY = p.facing.y*camera::yPixelsPerUnit;
     const int direction = std::abs(screenX) > std::abs(screenY) ?
                           (screenX > 0 ? 2 : 3) : (screenY > 0 ? 0 : 1);
-    // Two-frame ambient pose; movement-specific animation can follow combat work.
-    const int frame = static_cast<int>((tick / 15) % 2);
+    const int frame = feedback.moving ? static_cast<int>((tick / 6) % 2) : 0;
     sf::Sprite sprite(resources_.players, sf::IntRect({direction * 16,
         (static_cast<int>(index) * 2 + frame) * 24}, {16, 24}));
     sprite.setPosition(ground - V{8, 22});
@@ -503,39 +524,206 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
         rect(target, ground-V{9,35},
              {18*static_cast<float>(p.stunnedUntil-tick)/World::bulbStunDuration,2}, orange);
     }
-    text(target, index == 0 ? "P1" : "P2", ground - V{5, 32}, index == 0 ? blue : orange);
     if (feedback.scorePop>0)
     {
         auto color=index == 0 ? blue : orange;
         color.a=static_cast<std::uint8_t>(255*std::clamp(feedback.scorePop,0.0F,1.0F));
         text(target,"+1",base-V{6,40+(1-feedback.scorePop)*15},color,2);
     }
-    const auto aim = project(p.position.x + p.facing.x * 0.8F, p.position.y + p.facing.y * 0.8F);
-    rect(target, aim - V{1, 1}, {3, 2}, index == 0 ? blue : orange);
+    // Aiming is shown at projectile height, separate from the ground-level build preview.
+    if (tick>=p.stunnedUntil)
+    {
+        const auto aim = project(p.position.x+p.facing.x*1.6F,p.position.y+p.facing.y*1.6F,8);
+        const auto color=index==0 ? blue : orange;
+        rect(target,aim-V{4,0},{9,1},ink);
+        rect(target,aim-V{0,3},{1,7},ink);
+        rect(target,aim-V{3,0},{7,1},color);
+        rect(target,aim-V{0,2},{1,5},color);
+    }
 }
-void SceneRenderer::drawTitle(sf::RenderTarget& target, bool muted, Opponent opponent) const
+namespace
+{
+std::string padNames(PadMask mask)
+{
+    std::string value;
+    for (std::size_t i=0;i<padControlNames.size();++i)
+        if (mask & padBit(static_cast<PadControl>(i)))
+        {
+            if (!value.empty()) value+="/";
+            value+=padControlNames[i];
+        }
+    return value;
+}
+std::string padHint(PadMask mask, const std::string& family)
+{
+    const bool ps=family=="PS4" || family=="PS5";
+    for (const auto button:{PadControl::RT,PadControl::RB,PadControl::B,PadControl::A,PadControl::X,
+                           PadControl::Y,PadControl::LT,PadControl::LB,PadControl::LS,PadControl::RS})
+        if (mask & padBit(button))
+        {
+            if (ps)
+            {
+                if (button==PadControl::RT) return "R2";
+                if (button==PadControl::LT) return "L2";
+                if (button==PadControl::RB) return "R1";
+                if (button==PadControl::LB) return "L1";
+                if (button==PadControl::A) return "CROSS";
+                if (button==PadControl::B) return "CIRCLE";
+                if (button==PadControl::X) return "SQUARE";
+                if (button==PadControl::Y) return "TRIANGLE";
+            }
+            return std::string(padControlNames[static_cast<std::size_t>(button)]);
+        }
+    return "PAD";
+}
+void centered(sf::RenderTarget& target, std::string_view label, float y, C color, int scale=1)
+{
+    text(target,label,{320-static_cast<float>(label.size())*3*scale,y},color,scale);
+}
+void optionsList(sf::RenderTarget& target, std::string_view title, const std::vector<std::string>& rows,
+                 int selected, int scale, std::string_view status, std::string_view footer)
+{
+    target.clear(C(24,40,57));
+    panel(target,{28,18},{584,324});
+    text(target,title,{54,34},white,2);
+    const int visible=scale==2 ? 7 : 10;
+    const int first=std::clamp(selected-visible/2,0,std::max(0,static_cast<int>(rows.size())-visible));
+    const int last=std::min(static_cast<int>(rows.size()),first+visible);
+    const float spacing=scale==2 ? 25.0F : 19.0F;
+    for (int i=first;i<last;++i)
+    {
+        const float y=70+static_cast<float>(i-first)*spacing;
+        if (i==selected) rect(target,{47,y-4},{544,scale==2 ? 21.0F : 16.0F},C(52,82,104));
+        auto value=rows[static_cast<std::size_t>(i)];
+        for (auto& c:value) if (c>='a' && c<='z') c=static_cast<char>(c-'a'+'A');
+        text(target,value.substr(0,static_cast<std::size_t>(86/scale)),{54,y},i==selected ? blue : white,scale);
+    }
+    const auto range=std::to_string(first+1)+"-"+std::to_string(last)+"/"+std::to_string(rows.size());
+    text(target,range,{592-static_cast<float>(range.size())*6*scale,36},blue,scale);
+    centered(target,scale==2 ? "ARROWS / D-PAD SELECT AND CHANGE" : "ARROWS / D-PAD / LEFT STICK SELECT AND CHANGE",264,white,scale);
+    centered(target,footer,286,blue,scale);
+    centered(target,status.substr(0,static_cast<std::size_t>(88/scale)),318,orange,scale);
+}
+std::vector<std::string> helpLines(const Settings& settings)
+{
+    std::vector<std::string> paragraphs;
+    for (std::size_t p=0;p<2;++p)
+    {
+        const auto& keys=settings.keyboardBindings[p];
+        const auto name=[&](std::size_t a) { return std::string(keyName(keys[a])); };
+        const auto player=p==0 ? "P1 " : "P2 ";
+        paragraphs.push_back(std::string(player)+"MOVE "+name(0)+"/"+name(1)+"/"+name(2)+"/"+name(3));
+        paragraphs.push_back(std::string(player)+"THROW "+name(4)+" / BUILD "+name(5)+" / SLIDE "+name(6));
+        paragraphs.push_back(std::string(player)+"HOLD "+name(7)+" TO LOCK AIM WHILE MOVING");
+        paragraphs.push_back(std::string(player)+"PAD THROW "+padNames(settings.padBindings[p][0])+" / BUILD "+
+                             padNames(settings.padBindings[p][1])+" / SLIDE "+padNames(settings.padBindings[p][2]));
+    }
+    paragraphs.push_back(settings.keyboardAutoFire ? "HOLD THROW TO FIRE EVERY HALF SECOND" : "KEYBOARD THROW IS PRESS ONLY");
+    paragraphs.push_back("FRESH PRESSES CAN SPEND RAPID SLIDE SHOTS");
+    paragraphs.push_back("PAD LEFT STICK WALKS / RIGHT STICK AIMS AND AUTO FIRES");
+    paragraphs.push_back("PAD A/B/X/Y MEANS CROSS/CIRCLE/SQUARE/TRIANGLE ON PLAYSTATION");
+    paragraphs.push_back("ENTER OR A SELECTS / ESC OR B GOES BACK / START PAUSES");
+    paragraphs.push_back("F4 ACCESSIBILITY REBINDS CONTROLS AND SETS VOLUME AND UI SIZE");
+    paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
+    paragraphs.push_back("THREE HITS ELIMINATE / EACH OPPONENT ELIMINATION SCORES");
+    paragraphs.push_back("WALLS BLOCK BOTH PLAYERS AND SHOTS / THREE HITS DESTROY THEM / TWENTY SECONDS TO MELT");
+    paragraphs.push_back("SLIDE LOCKS TRAVEL / AIM AND SHOOT WHILE SLIDING");
+    paragraphs.push_back("SLIDE ABSORBS OPPONENT SHOTS / SNOWMEN STILL HURT");
+    paragraphs.push_back(settings.slideBalance==SlideBalance::Classic ? "CLASSIC THREE RAPID SHOTS / THREE SECOND COOLDOWN" : "TACTICAL ONE RAPID SHOT / FIVE SECOND COOLDOWN");
+    paragraphs.push_back("LIT TREE BUMP STUNS YOU AND LEAVES YOU VULNERABLE");
+    paragraphs.push_back("SHOOT LIT BULBS TO DUCK / OPPONENT SHOTS PASS OVER YOU");
+    paragraphs.push_back("PROVOKED SNOWMEN AIM AT YOUR OLD POSITION / MOVE AWAY");
+    paragraphs.push_back("RESPAWN SHIELD LASTS ONE SECOND / THROW OR BUILD ENDS IT");
+    paragraphs.push_back("F2 SELECTS MAPS AND EASY NORMAL OR HARD COMPUTER OPPONENTS");
+    std::vector<std::string> lines;
+    const std::size_t width=static_cast<std::size_t>(86/settings.uiScale);
+    for (const auto& paragraph:paragraphs)
+    {
+        std::istringstream words(paragraph);
+        std::string word,line;
+        while (words>>word)
+        {
+            if (!line.empty() && line.size()+word.size()+1>width) { lines.push_back(line); line.clear(); }
+            if (!line.empty()) line+=' ';
+            line+=word;
+        }
+        if (!line.empty()) lines.push_back(line);
+    }
+    return lines;
+}
+}
+void SceneRenderer::drawTitle(sf::RenderTarget& target, bool muted, Opponent opponent,
+                              int selected, const std::array<std::string,2>& controllers,
+                              int scale, ComputerDifficulty difficulty) const
 {
     target.clear(C(18,27,49));
-    for (int i=0; i<100; ++i)
-        rect(target,{static_cast<float>((i*83+13)%640),static_cast<float>((i*43+7)%360)},
-             {2,2},C(91,133,151));
-    panel(target,{104,73},{432,212});
-    text(target,"SNOWSTORM",{212,96},white,4);
-    text(target,"LOCAL SNOWBALL SHOWDOWN",{188,143},blue,2);
-    const std::string choice=opponent==Opponent::Computer ? "OPPONENT  < COMPUTER >" : "OPPONENT  < HUMAN >";
-    text(target,choice,{320-static_cast<float>(choice.size())*6,173},orange,2);
-    text(target,"LEFT RIGHT / PAD STICK OR D-PAD",{230,194},snow);
-    text(target,"ENTER / PAD START OR A TO PLAY",{146,214},white,2);
-    text(target,"F2 MATCH SETUP    F3 CONTROLLER CHECK",{215,246},snow);
-    text(target,"ESC QUIT    M MUSIC AND SOUND",{236,266},snow);
-    text(target,muted ? "AUDIO MUTED" : "WINTER BELL LOOP",{278,303},blue);
+    for (int i=0;i<100;++i)
+        rect(target,{static_cast<float>((i*83+13)%640),static_cast<float>((i*43+7)%360)},{2,2},C(91,133,151));
+    panel(target,{60,18},{520,320});
+    centered(target,"SNOWSTORM",36,white,4);
+    centered(target,"LOCAL SNOWBALL SHOWDOWN",77,blue,2);
+    const std::string choice=opponent==Opponent::Computer ? "COMPUTER / "+std::string(difficultyName(difficulty)) : "HUMAN OPPONENT";
+    centered(target,choice,108,orange,scale);
+    centered(target,"LEFT RIGHT CHANGES OPPONENT",129,snow,scale);
+    constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","QUIT"};
+    for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],156+static_cast<float>(i)*23,i==selected,scale);
+    const std::string p1="P1 "+(controllers[0].empty() ? std::string("KEYBOARD") : controllers[0]);
+    const std::string p2="P2 "+(opponent==Opponent::Computer ? std::string("CPU") : controllers[1].empty() ? std::string("KEYBOARD") : controllers[1]);
+    text(target,p1,{105,270},blue,scale);
+    text(target,p2,{365,270},orange,scale);
+    centered(target,"UP DOWN SELECT / ENTER A CONFIRM",294,snow,scale);
+    centered(target,"F1 HELP / F2 SETUP / F4 OPTIONS",318,snow,scale);
+    centered(target,muted ? "M SOUND OFF" : "M SOUND ON",346,blue);
+}
+int SceneRenderer::controlsPages(const Settings& settings)
+{
+    const int perPage=settings.uiScale==2 ? 10 : 12;
+    return std::max(1,(static_cast<int>(helpLines(settings).size())+perPage-1)/perPage);
+}
+void SceneRenderer::drawControls(sf::RenderTarget& target, const Settings& settings, int page) const
+{
+    target.clear(C(18,27,49));
+    panel(target,{28,18},{584,324});
+    text(target,"HOW TO PLAY",{54,36},white,2);
+    const auto lines=helpLines(settings);
+    const int perPage=settings.uiScale==2 ? 10 : 12;
+    const int pages=controlsPages(settings);
+    page=std::clamp(page,0,pages-1);
+    for (int i=0;i<perPage && page*perPage+i<static_cast<int>(lines.size());++i)
+        text(target,lines[static_cast<std::size_t>(page*perPage+i)],{54,72+static_cast<float>(i)*(settings.uiScale==2 ? 22 : 18)},white,settings.uiScale);
+    text(target,"PAGE "+std::to_string(page+1)+"/"+std::to_string(pages),{54,320},blue,settings.uiScale);
+    text(target,settings.uiScale==2 ? "ARROWS PAGE / B ESC BACK" : "ARROWS OR D-PAD PAGE / A ENTER OR B ESC BACK",
+         {settings.uiScale==2 ? 270.0F : 198.0F,320},white,settings.uiScale);
+}
+void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& settings, int selected,
+                                      std::string_view status) const
+{
+    const std::vector<std::string> rows{
+        "MUSIC VOLUME  "+std::to_string(settings.musicVolume)+" PCT",
+        "EFFECTS VOLUME  "+std::to_string(settings.effectsVolume)+" PCT",
+        std::string("UI SIZE  ")+(settings.uiScale==2 ? "LARGE / 200 PCT" : "STANDARD / 100 PCT"),
+        std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
+        "KEYBOARD BINDINGS / ENTER TO EDIT","CONTROLLER BINDINGS / ENTER TO EDIT"};
+    optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL");
+}
+void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
+                                 bool capturing, std::string_view status) const
+{
+    std::vector<std::string> rows;
+    for (std::size_t p=0;p<2;++p)
+        for (std::size_t a=0;a<(pad ? 3U : 8U);++a)
+            rows.push_back("P"+std::to_string(p+1)+" "+std::string(actionLabels[pad ? a+4 : a])+"  "+
+                (pad ? padNames(settings.padBindings[p][a]) : std::string(keyName(settings.keyboardBindings[p][a]))));
+    rows.push_back("RESTORE DEFAULT BINDINGS");
+    optionsList(target,pad ? "PAD BINDINGS" : "KEYBOARD BINDINGS",rows,selected,settings.uiScale,status,
+                capturing ? "PRESS CONTROL / ESC CANCEL" : "ENTER A REBIND / ESC B BACK");
 }
 
 void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
                          const std::array<std::string, 2>& controllers,
                          const std::array<PlayerFeedback,2>& feedback,
                          const std::vector<SnowBurst>& bursts, bool effects, bool muted,
-                         const std::vector<WallPuddle>& puddles) const
+                         const std::vector<WallPuddle>& puddles, const PlayOverlay& overlay) const
 {
     target.clear(C(18, 27, 49));
     const float phase=effects ? static_cast<float>(world.tick()%720)*6.2831853F/720 : 0;
@@ -626,6 +814,24 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     for (std::size_t i=0; i<world.players().size(); ++i)
         if (world.players()[i].health > 0 && world.tick() < world.players()[i].stunnedUntil)
             player(target, world.players()[i], i, world.tick(),feedback[i]);
+    // Player identity and health remain visible over foreground cover.
+    for (std::size_t i=0;i<world.players().size();++i)
+    {
+        const auto& p=world.players()[i];
+        if (p.health==0) continue;
+        const auto feet=project(p.position.x,p.position.y);
+        const float side=world.tick()<p.stunnedUntil ? (feet.x<580 ? 22.0F : -22.0F) : 0.0F;
+        const V base{std::clamp(feet.x+side,34.0F,606.0F),std::max(93.0F,feet.y)};
+        const auto color=i==0 ? blue : orange;
+        rect(target,base-V{8,35},{17,8},ink);
+        text(target,i==0 ? "P1" : "P2",base-V{5,34},color);
+        rect(target,base-V{8,26},{17,4},ink);
+        for (int hp=0;hp<p.health;++hp)
+            rect(target,base+V{-7+static_cast<float>(hp*5),-25},{4,2},color);
+        // Feet markers locate a player even when a tall prop hides the sprite.
+        rect(target,feet-V{10,1},{3,1},color);
+        rect(target,feet+V{8,-1},{3,1},color);
+    }
     if (effects)
         for (const auto& burst:bursts)
         {
@@ -692,6 +898,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     lamp(target, project(15, -0.6F));
     crate(target, project(24.55F, 12));
     crate(target, project(12, 24.7F));
+    if (overlay.uiScale==1)
+    {
     panel(target, {8, 5}, {624, 23});
     text(target, "SNOWSTORM", {17, 11}, C(18,27,49), 2);
     text(target, "SNOWSTORM", {16, 9}, C(159,222,233), 2);
@@ -714,30 +922,32 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         const auto& p = world.players()[i];
         const auto cooldown = p.slideReady > world.tick() ?
             (p.slideReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
-        const std::string key = controllers[i]=="CPU" ? "CPU" : controllers[i].empty() ? (i == 0 ? "LSHIFT" : "RSHIFT") :
-            (controllers[i] == "PS4" || controllers[i] == "PS5" ? "CIRCLE" : "B");
+        const std::string key = controllers[i]=="CPU" ? "CPU" : controllers[i].empty() ? std::string(keyName(overlay.keyboardBindings[i][6])) :
+            padHint(overlay.padBindings[i][2],controllers[i]);
         const std::string state = p.health == 0 ? "RESPAWNING" :
             world.tick() < p.stunnedUntil ? "STUNNED" :
             world.tick() < p.slideUntil ? "SLOWMO "+std::to_string(p.slideShotsRemaining) :
             cooldown > 0 ? "SLIDE IN "+std::to_string(cooldown) : "SLIDE READY";
         panel(target, {i == 0 ? 8.0F : 476.0F,32}, {156,19});
-        text(target, key+" / "+state, {i == 0 ? 16.0F : 484.0F,36}, i == 0 ? blue : orange);
+        text(target, (key+" / "+state).substr(0,25), {i == 0 ? 16.0F : 484.0F,36}, i == 0 ? blue : orange);
         const float remaining=p.slideReady>world.tick() ? static_cast<float>(p.slideReady-world.tick()) : 0;
-        const float ready=std::clamp(1-remaining/static_cast<float>(World::slideCooldown),0.0F,1.0F);
+        const float ready=std::clamp(1-remaining/static_cast<float>(world.rules().slideCooldownTicks()),0.0F,1.0F);
         const float left=i==0 ? 16.0F : 484.0F;
         rect(target,{left,46},{140,2},ink);
         rect(target,{left,46},{std::floor(140*ready),2},i==0 ? blue : orange);
     }
     panel(target, {8, 324}, {624, 32});
     text(target, controllers[0].empty() ? "P1 BLUE" : "P1 " + controllers[0], {16, 330}, blue);
-    const auto controls = [](const std::string& name, bool first) {
-        if (name=="CPU") return "COMPUTER OPPONENT";
-        if (name.empty()) return first ? "WASD F THROW G BUILD" : "ARROWS K THROW L BUILD";
-        return name == "PS4" || name == "PS5" ? "RS SHOOT R2 BUILD" : "RS SHOOT RT BUILD";
+    const auto controls = [&](const std::string& name, bool first) {
+        if (name=="CPU") return std::string("COMPUTER OPPONENT");
+        const std::size_t slot=first ? 0 : 1;
+        if (name.empty()) return std::string(overlay.keyboardAutoFire ? "HOLD " : "PRESS ")+std::string(keyName(overlay.keyboardBindings[slot][4]))+
+            " / "+std::string(keyName(overlay.keyboardBindings[slot][5]))+" BUILD";
+        return std::string("RS FIRE / ")+padHint(overlay.padBindings[slot][1],name)+" BUILD";
     };
-    text(target, controls(controllers[0], true), {16, 339}, white);
+    text(target, controls(controllers[0], true).substr(0,25), {16, 339}, white);
     text(target, controllers[1].empty() ? "P2 ORANGE" : "P2 " + controllers[1], {526, 330}, orange);
-    text(target, controls(controllers[1], false), {496, 339}, white);
+    text(target, controls(controllers[1], false).substr(0,22), {496, 339}, white);
     for (std::size_t i = 0; i < 2; ++i)
     {
         const float x = i == 0 ? 68.0F : 590.0F;
@@ -763,34 +973,90 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     text(target, "FIRST TO "+std::to_string(world.rules().scoreLimit), {266, 330}, white);
     text(target, "F2 SETUP / R REMATCH", {260, 341}, C(148, 190, 199));
     text(target,muted ? "M SOUND OFF" : "M SOUND ON",{278,350},C(148,190,199));
-    if (world.result() != MatchResult::Playing)
-    {
-        rect(target, {0,0}, {640,360}, C(13, 29, 44, 180));
-        panel(target, {184, 118}, {272, 116});
-        for (int stripe=0;stripe<5;++stripe)
-            rect(target,{190,123+static_cast<float>(stripe*2)},{260,1},
-                 C(static_cast<std::uint8_t>(60+stripe*22),static_cast<std::uint8_t>(90+stripe*24),180));
-        text(target,"SNOWSTORM / MATCH COMPLETE",{245,136},C(148,190,199));
-        const auto result = world.result();
-        const auto title = result == MatchResult::Draw ? "MATCH DRAW" :
-                           result == MatchResult::Player1 ? "BLUE WINS" : "ORANGE WINS";
-        text(target, title, {320.0F-static_cast<float>(std::string_view(title).size()*6), 153}, white, 2);
-        text(target, "BLUE " + std::to_string(world.players()[0].score) + " / ORANGE " +
-                     std::to_string(world.players()[1].score), {266, 177}, blue);
-        text(target, "R / A / CROSS TO REMATCH", {254, 205}, white);
-        text(target, "Q TITLE SCREEN", {278, 221}, blue);
+    text(target,world.rules().slideBalance==SlideBalance::Tactical ? "TACTICAL / F1 HELP" : "CLASSIC / F1 HELP",{266,316},blue);
     }
-    if (paused && world.result() == MatchResult::Playing)
+    else
     {
-        rect(target, {0,0}, {640,360}, C(13, 29, 44, 180));
-        panel(target, {202, 139}, {236, 98});
-        text(target, "SNOW BREAK", {260, 151}, white, 2);
-        text(target, "BOTH PLAYERS PAUSED", {266, 180}, blue);
-        text(target, "ESC / START TO RESUME", {260, 198}, white);
-        text(target, "TAB SWAPS PAD PLAYERS", {260, 211}, blue);
-        text(target, "Q TITLE SCREEN", {278, 225}, white);
+        // Larger text uses compact status lines inside the existing margins.
+        // The arena camera, sprite scale and input projection stay unchanged.
+        panel(target,{8,5},{624,47});
+        panel(target,{8,324},{624,32});
+        const auto seconds=(world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
+        const auto timer=std::to_string(seconds/60)+"-"+(seconds%60<10 ? "0" : "")+std::to_string(seconds%60);
+        centered(target,timer,7,seconds<=30 ? orange : white,2);
+        centered(target,"FIRST "+std::to_string(world.rules().scoreLimit),30,white,2);
+        centered(target,"ESC MENU",326,white,2);
+        centered(target,"F1 HELP",342,blue,2);
+        for (std::size_t i=0;i<2;++i)
+        {
+            const auto& p=world.players()[i];
+            const float x=i==0 ? 16.0F : 440.0F;
+            const auto color=i==0 ? blue : orange;
+            const std::string name=controllers[i]=="CPU" ? "CPU" : i==0 ? "P1" : "P2";
+            text(target,name+" HP"+std::to_string(p.health)+" S"+std::to_string(p.score),{x,7},color,2);
+            const auto slide=p.slideReady>world.tick() ? (p.slideReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
+            const std::string state=p.health==0 ? "BACK "+std::to_string(p.respawnAt>world.tick() ? (p.respawnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0) :
+                world.tick()<p.stunnedUntil ? "STUNNED" : world.tick()<p.slideUntil ? "DODGE "+std::to_string(p.slideShotsRemaining) :
+                slide>0 ? "SLIDE "+std::to_string(slide) : "SLIDE READY";
+            text(target,state,{x,30},color,2);
+            const auto count=std::count_if(world.walls().begin(),world.walls().end(),[i](const auto& wall) { return wall.owner==i; });
+            const auto build=p.buildReady>world.tick() ? (p.buildReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
+            const auto buildState=p.health==0 ? "OUT" : world.tick()<p.stunnedUntil ? "STUNNED" : build>0 ? "BUILD "+std::to_string(build) : "BUILD READY";
+            text(target,"W"+std::to_string(count)+"/3 "+buildState,{x,326},color,2);
+            const auto hint=controllers[i]=="CPU" ? std::string("COMPUTER") : controllers[i].empty() ?
+                "T "+std::string(keyName(overlay.keyboardBindings[i][4]))+" B "+std::string(keyName(overlay.keyboardBindings[i][5])) :
+                "RS / "+padHint(overlay.padBindings[i][1],controllers[i])+" BUILD";
+            text(target,hint.substr(0,15),{x,342},white,2);
+        }
+    }
+    for (std::size_t i=0;i<2;++i)
+    {
+        const auto& notice=overlay.notices[i];
+        const auto caption=notice.until>world.tick() ? noticeText(notice.kind) :
+            overlay.aimLocked[i] ? std::string_view("AIM LOCKED") : std::string_view{};
+        if (caption.empty()) continue;
+        const float width=static_cast<float>(caption.size()*6*overlay.uiScale);
+        const float x=i==0 ? 16.0F : 632-width;
+        const float y=overlay.uiScale==2 ? 307.0F : 316.0F;
+        rect(target,{x-2,y-2},{width+4,overlay.uiScale==2 ? 18.0F : 10.0F},ink);
+        text(target,caption,{x,y},i==0 ? blue : orange,overlay.uiScale);
+    }
+    if (world.result()!=MatchResult::Playing)
+    {
+        rect(target,{0,0},{640,360},C(13,29,44,180));
+        const float left=overlay.uiScale==2 ? 80.0F : 174.0F;
+        const float width=overlay.uiScale==2 ? 480.0F : 292.0F;
+        panel(target,{left,78},{width,238});
+        for (int stripe=0;stripe<5;++stripe)
+            rect(target,{left+6,83+static_cast<float>(stripe*2)},{width-12,1},C(60+stripe*22,90+stripe*24,180));
+        centered(target,"MATCH COMPLETE",102,blue,overlay.uiScale);
+        const auto result=world.result();
+        centered(target,result==MatchResult::Draw ? "MATCH DRAW" : result==MatchResult::Player1 ? "BLUE WINS" : "ORANGE WINS",123,white,2);
+        centered(target,"BLUE "+std::to_string(world.players()[0].score)+" / ORANGE "+std::to_string(world.players()[1].score),148,blue,overlay.uiScale);
+        centered(target,world.remainingTicks()==0 ? "TIME LIMIT REACHED" : "SCORE LIMIT REACHED",168,snow,overlay.uiScale);
+        constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
+        for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],192+static_cast<float>(i)*21,i==overlay.selected,overlay.uiScale);
+        centered(target,"A ENTER SELECT / B ESC TITLE",298,blue,overlay.uiScale);
+    }
+    if (paused && world.result()==MatchResult::Playing)
+    {
+        rect(target,{0,0},{640,360},C(13,29,44,180));
+        panel(target,{overlay.uiScale==2 ? 80.0F : 174.0F,64},{overlay.uiScale==2 ? 480.0F : 292.0F,266});
+        centered(target,"SNOW BREAK",78,white,2);
+        centered(target,"BOTH PLAYERS PAUSED",101,blue,overlay.uiScale);
+        constexpr std::array rows{"RESUME","RESTART MATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","SWAP CONTROLLERS","TITLE SCREEN"};
+        for (int i=0;i<7;++i) menuRow(target,rows[static_cast<std::size_t>(i)],127+static_cast<float>(i)*23,i==overlay.selected,overlay.uiScale);
+        centered(target,overlay.uiScale==2 ? "A ENTER SELECT / B RESUME" : "UP DOWN / D-PAD SELECT / A ENTER CONFIRM",292,white,overlay.uiScale);
+        centered(target,"START RESUME / Q TITLE",314,blue,overlay.uiScale);
+    }
+    if (!paused && world.result()==MatchResult::Playing && overlay.waitingForRelease)
+    {
+        panel(target,{80,140},{480,70});
+        centered(target,"RELEASE CONTROLS TO CONTINUE",151,white,overlay.uiScale);
+        centered(target,"RELEASE KEYS AND CENTER STICKS",181,blue,overlay.uiScale);
     }
 }
+
 void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
                                       const std::array<std::string, 2>& labels,
                                       const std::array<std::string, 2>& names) const
@@ -863,7 +1129,7 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
         text(target, buttons.substr(0,46), {x+10,263}, color);
         text(target, "THROW "+std::to_string(t.throwPresses)+" BUILD "+std::to_string(t.buildPresses)+
                      " START "+std::to_string(t.pausePresses), {x+10,279}, white);
-        text(target, "SLIDE "+std::to_string(t.slidePresses)+" / CIRCLE OR B", {x+10,290}, color);
+        text(target, "SLIDE "+std::to_string(t.slidePresses), {x+10,290}, color);
     }
     panel(target, {8,307}, {624,45});
     text(target, "COLORED DOT RAW / WHITE DOT DEADZONE OUTPUT", {18,315}, white);
@@ -873,10 +1139,10 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
 void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& settings,
                                  int selected, std::string_view status) const
 {
-    target.clear(C(24,40,57));
-    panel(target,{28,18},{584,321});
-    text(target,"MATCH SETUP",{54,34},white,2);
-    const std::array<std::string,8> rows{
+    const std::string preset=settings.scoreLimit==5 && settings.durationSeconds==180 ? "QUICK / 5 PTS / 3 MIN" :
+        settings.scoreLimit==10 && settings.durationSeconds==300 ? "STANDARD / 10 PTS / 5 MIN" : "CUSTOM";
+    const std::vector<std::string> rows{
+        "MATCH PRESET  "+preset,
         "ARENA  "+std::filesystem::path(settings.map).filename().string(),
         "SCORE LIMIT  "+std::to_string(settings.scoreLimit),
         "MATCH SECONDS  "+std::to_string(settings.durationSeconds),
@@ -884,17 +1150,18 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         "AIM DEADZONE  "+std::to_string(static_cast<int>(std::round(settings.aimDeadzone*100)))+" PCT",
         std::string("ANIMATIONS  ")+(settings.animations ? "ON" : "OFF"),
         "WINDOW SCALE  "+std::to_string(settings.pixelScale),
-        std::string("P2 OPPONENT  ")+(settings.opponent==Opponent::Computer ? "COMPUTER" : "HUMAN")};
-    for (int i=0;i<8;++i)
+        std::string("P2 OPPONENT  ")+(settings.opponent==Opponent::Computer ? "COMPUTER" : "HUMAN"),
+        std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
+        std::string("SLIDE BALANCE  ")+(settings.slideBalance==SlideBalance::Tactical ? "TACTICAL / 1 SHOT / 5 SEC" : "CLASSIC / 3 SHOTS / 3 SEC"),
+        "AI DIFFICULTY  "+std::string(difficultyName(settings.difficulty))};
+    if (selected==1 && status=="CHANGES START A NEW MATCH")
     {
-        const float y=74+static_cast<float>(i)*23;
-        if (i==selected) rect(target,{47,y-5},{544,19},C(52,82,104));
-        auto value=rows[static_cast<std::size_t>(i)];
-        for (auto& c:value) if (c>='a'&&c<='z') c=static_cast<char>(c-'a'+'A');
-        text(target,value.substr(0,82),{56,y},i==selected ? blue : white);
+        const auto map=std::filesystem::path(settings.map).filename();
+        if (map=="snowfort-courtyard.json") status="BUNKERS / COURTYARD / OUTER FLANKS";
+        if (map=="split-ridge.json") status="RIDGES / CENTER CROSSING / EDGE ROUTES";
+        if (map=="polar-loop.json") status="CENTRAL COVER / SHORTCUT / OUTER LOOP";
     }
-    text(target,"UP DOWN SELECT / LEFT RIGHT CHANGE",{54,267},white);
-    text(target,"ENTER SAVE AND START / ESC CANCEL",{54,282},blue);
-    text(target,status.substr(0,86),{54,310},orange);
+    optionsList(target,"MATCH SETUP",rows,selected,settings.uiScale,status,"ENTER A START PLAY / ESC B CANCEL");
 }
+
 } // namespace snowstorm

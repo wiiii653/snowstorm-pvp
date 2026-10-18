@@ -1,5 +1,6 @@
 #include "ArcadeAudio.hpp"
 #include <iostream>
+#include <stdexcept>
 
 namespace snowstorm
 {
@@ -19,7 +20,7 @@ ArcadeAudio::ArcadeAudio(const std::filesystem::path& root)
         musicLoaded_[i]=music_[i].openFromFile(path);
         if (!musicLoaded_[i]) std::cerr << "Optional music unavailable: " << path << '\n';
         music_[i].setLooping(true);
-        music_[i].setVolume(25.0F);
+        music_[i].setVolume(static_cast<float>(musicVolume_));
     }
 }
 void ArcadeAudio::play(const std::vector<ArcadeEvent>& events)
@@ -31,7 +32,8 @@ void ArcadeAudio::play(const std::vector<ArcadeEvent>& events)
         if (!loaded_[index]) continue;
         auto& voice=voices_[next_];
         voice=std::make_unique<sf::Sound>(buffers_[index]);
-        voice->setVolume(event.cue==ArcadeCue::Throw ? 22.0F : 35.0F);
+        voiceLevels_[next_]=event.cue==ArcadeCue::Throw ? 22.0F/35 : 1.0F;
+        voice->setVolume(static_cast<float>(effectsVolume_)*voiceLevels_[next_]);
         voice->play();
         next_=(next_+1)%voices_.size();
     }
@@ -39,6 +41,16 @@ void ArcadeAudio::play(const std::vector<ArcadeEvent>& events)
 void ArcadeAudio::silence()
 {
     for (auto& voice:voices_) if (voice) voice->stop();
+}
+void ArcadeAudio::setVolumes(int music, int effects)
+{
+    if (music<0 || music>100 || effects<0 || effects>100)
+        throw std::invalid_argument("Audio volumes must be 0..100");
+    musicVolume_=music;
+    effectsVolume_=effects;
+    for (auto& track:music_) track.setVolume(static_cast<float>(music));
+    for (std::size_t i=0;i<voices_.size();++i)
+        if (voices_[i]) voices_[i]->setVolume(static_cast<float>(effects)*voiceLevels_[i]);
 }
 void ArcadeAudio::toggleMute()
 {

@@ -15,7 +15,7 @@ tree breaks its bulbs and briefly stuns your player; shooting lit bulbs causes a
 provokes a telegraphed return snowball. Plain trees provide cover. Bulbs relight after 10 seconds and reset on
 rematch, and snowman eliminations award no points. Players can perform a slow-motion slide for 1.2
 seconds at two-thirds walking speed with a three-second cooldown: Left Shift (P1), Right Shift (P2), or Circle/B
-on a pad. Slides absorb opponent hits and grant three rapid shots, one per press, bypassing
+on a pad. Classic slides absorb opponent hits and grant three rapid shots, one per press, bypassing
 the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
@@ -33,8 +33,8 @@ Choose a **Human** or **Computer** opponent with **Left/Right** on the title
 screen, then press Enter to play. A pad's left stick or D-pad also changes the
 choice; Start/A begins the match. P1 is human; P2 uses the selected control type.
 The computer navigates around cover, aims ahead of movement, strafes, dodges
-incoming shots, and builds defensively using normal gameplay rules. There is
-one AI difficulty. F2's **P2 Opponent** row also changes this choice and saves it
+incoming shots, and builds defensively using normal gameplay rules. There are three selectable AI levels: Easy, Normal (default), and Hard. F2 selects
+the level; all use the same combat rules as humans. F2's **P2 Opponent** row also changes this choice and saves it
 with the match settings. Title-screen changes last for the session unless saved
 through F2. Rematches retain the choice.
 
@@ -94,19 +94,26 @@ The client opens the shared-screen combat prototype:
 | WASD | Move blue P1 |
 | Arrow keys | Move orange P2 |
 | Escape | Pause/resume both players |
-| F / K | P1 / P2 throw one snowball per press |
+| F / K | P1 / P2 throw; hold to repeat at normal cooldown (configurable) |
+| Left Ctrl / Right Ctrl | P1 / P2 hold aim direction while moving |
 | G / L | P1 / P2 build a snow wall |
 | Left Shift / Right Shift | P1 / P2 slide dodge |
 | R | Start a fresh match, clearing scores, health, and projectiles |
-| F2 | Match setup: arena, rules, deadzones, animations, window scale |
-| F3 | Open/close the live controller check; match remains paused |
+| F1 | Controls and combat rules, paginated for the selected UI size |
+| F4 | Accessibility: rebinding, separate volumes, UI size |
+| F2 | Match setup, Quick/Standard presets, keyboard fire, slide balance |
+| F3 | Open/close the live controller check; pauses an active match |
 
-Facing follows movement and is shown by a colored marker. Focus loss pauses the game;
+Facing follows movement unless that player's Ctrl key is held; a reticle shows aim.
+Player labels, feet markers, and nearby health pips remain visible over cover.
+Focus loss pauses the game;
 press Escape to resume, releasing movement keys before controlling players again.
 Players currently pass through each other; trees, snowmen, and snow walls block movement.
 Close the window to exit. Snowballs deal 1 damage; 3 hits eliminate a player.
 Respawn takes 3 seconds and grants 1 second of protection, which ends if that
-player throws. A throw has a 0.5-second cooldown; holding F/K does not auto-fire.
+player throws or builds. A throw has a 0.5-second cooldown; holding F/K repeats
+at this cadence by default. F2 can select Press Only. Fresh presses can spend
+rapid slide shots; holding never bypasses the normal firing cooldown.
 Holiday props, snow walls, and arena boundaries stop snowballs. By default, first to 10 points wins;
 at 5 minutes the higher score wins, or equal scores draw. Results freeze gameplay;
 press R for a rematch. Health, scores, and remaining time appear in the HUD.
@@ -137,10 +144,36 @@ using the checked-in `.clang-format` configuration.
 ## Arenas and match setup
 
 Press **F2** for setup. Up/Down selects a setting; Left/Right changes it;
-Enter saves and starts a new match. Escape cancels to the paused match.
-Choose Frosty Crossroads (default), the original Frosty Clearing, or the editable
-LDtk sample. Tune score/time limits, stick deadzones, combat effects, window scale,
-and whether P2 is human or computer-controlled.
+Enter saves and starts a new match. Escape cancels to the previous menu (or a
+paused match when opened during play). D-pad/left stick selects and changes
+settings; Cross/A or Start applies, Circle/B cancels.
+Choose Frosty Crossroads (default), Frosty Clearing, the editable LDtk sample,
+or one of three new cover arenas: Snowfort Courtyard, Split Ridge, and Polar Loop. Tune score/time limits, stick deadzones, combat effects, window scale,
+and whether P2 is human or computer-controlled, and Easy/Normal/Hard AI difficulty. Quick Match selects 5 points /
+3 minutes; Standard selects 10 points / 5 minutes. Both preserve other settings.
+Classic slides (default) grant three rapid shots with a three-second cooldown.
+Tactical grants one rapid shot with a five-second cooldown; slide movement and
+immunity duration stay at 1.2 seconds. This is an alternative for balance playtests.
+
+Title, pause, and results have selectable menus operated with arrows/Enter/Escape
+or D-pad/left stick/Cross/A/Circle/B. Pause includes restart, setup, controls,
+controller swapping, and return to title. F1 explains controls and hazards.
+Starting/resuming waits for released gameplay controls, with an on-screen prompt.
+HUD notices distinguish normal damage, snowman hits, slide blocks, spawn shields,
+and the two tree reactions. Notices remain available with effects off.
+
+The new arenas offer different routes: **Snowfort Courtyard** has L-shaped bunkers
+and an open center; **Split Ridge** has broken ridges with a central crossing and
+edge flanks; **Polar Loop** has central cover, a shortcut and outer routes. All
+preserve four spawns and rotationally symmetric cover. Existing maps remain available.
+
+Open **Accessibility** from the menus or **F4** to rebind either player's keyboard
+actions and controller throw/build/slide, adjust music and effects separately,
+or choose **Large UI (200%)**. Large text keeps the arena and camera unchanged.
+Conflicting keyboard bindings swap assignments; controller menu buttons remain fixed.
+Changes are drafts until saved. Saving preferences returns to the current menu
+or paused match without restarting it. See [accessibility details](AgentDocs/ACCESSIBILITY.md)
+and [AI difficulty](AgentDocs/AI_DIFFICULTY.md).
 
 Maps live in `data/maps/`, copied beside the executable during builds. Use
 `--map FILE`, `--data DIR`, or `--settings FILE` for custom paths.
@@ -154,8 +187,9 @@ for dependency versions and licenses.
 Use the **left stick to walk** and point the **right stick to aim and shoot** in
 any direction. Holding it outside the aim deadzone fires every 0.5 seconds;
 centering it stops firing and retains the last facing direction. Walking alone
-does not shoot. R2/RT builds a snow wall, Circle/B slides, Options/Menu pauses, and Cross/A
-starts a rematch at results. L2/LT, L1/LB, and Square/X also build. R1/RB and
+does not shoot. R2/RT builds a snow wall, L2/LT slides, Options/Menu pauses, and Cross/A
+confirms the selected results action (Rematch is selected initially). Start
+rematches directly. L1/LB and Square/X also build. R1/RB and
 Cross/A throw once per press. Stick fire keeps
 the normal cooldown during slides; fresh throw-button presses can spend the rapid shots.
 
@@ -171,7 +205,7 @@ For live stick/trigger/button testing, run:
 
 F3 opens this screen in-game. It shows raw/filtered stick positions, trigger
 pressure, normalized button IDs, and single-press counters for both players.
-C clears counters; Tab swaps pads. F3/Escape returns to the paused match.
+C clears counters; Tab swaps pads. F3/Escape returns to the previous menu or paused match.
 Follow the [physical playtest checklist](AgentDocs/CONTROLLER_PLAYTEST.md).
 Run `./build-debug/snowstorm_client --list-controllers` for detection diagnostics.
 See [controller support](AgentDocs/CONTROLLER_SUPPORT.md) for mappings, deadzones,

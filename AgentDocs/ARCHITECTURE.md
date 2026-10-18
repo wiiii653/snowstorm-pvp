@@ -130,3 +130,53 @@ The client selects the stream from its screen state and pauses it for focus loss
 setup, diagnostics, gameplay pause, or mute. Stream changes stop the previous
 track and start the new one from its beginning. Music never changes simulation
 state or timing, and `--no-audio` skips both music and action audio.
+
+## Local playability
+
+`client/LocalPlay.hpp` holds device-independent menu navigation and the held-fire
+cooldown predicate. The main loop uses explicit LocalScreen states for title,
+playing, pause, results, setup, controls and controller diagnostics. Keyboard and
+pad adapters emit the same menu commands. Opening/cancelling setup/help preserves
+its return screen. Screen transitions clear actions and require neutral input;
+simulation freezes during this gate and the client shows a release-controls prompt.
+Keyboard Ctrl sets independent-facing input without changing simulation movement.
+Keyboard hold fire is configurable; fresh presses remain separate commands.
+
+MatchRules owns the Classic/Tactical slide choice. Duration/speed stay shared;
+rule accessors select cooldown/rapid-shot allowance for World and the HUD.
+Existing Classic constants remain aliases for compatibility.
+
+World exposes tick-local PlayerHit records for accepted player contacts, with
+owner and Damage/SlideBlock/Protected outcome. They clear on the next active step;
+the feedback observer consumes each tick once and retains 45-tick notices.
+Tree notices use accepted stun/duck transitions. Notices and movement-driven
+sprite state are presentation data; they never change combat. Essential notices
+remain visible when optional effects are disabled.
+
+## Maps, difficulty and accessibility extension
+
+Native map data adds cover arenas without changing collision or simulation rules.
+ComputerPlayer owns a validated Easy/Normal/Hard configuration and preserves it
+when resetting decision state. `ai/Difficulty.hpp` is a headless configuration
+header; data reads its enum without linking the AI implementation. Difficulty
+changes reaction/aim/defensive intentions only. Firing-position planning uses a
+clearance margin consistent with moving before launch validation.
+
+`core/Input.hpp` owns device-independent action/key/control IDs, default bindings,
+validation, conflict swaps and keyboard sampling through an injected callback.
+`client/Keyboard.hpp` translates logical SFML keys. Controllers translates SDL
+buttons/triggers through per-slot masks while keeping menu controls fixed.
+No SFML/SDL types enter saved settings, AI or simulation. Neutral gating and
+edge consumption use new bindings, including old held pad controls.
+
+Accessibility and binding screens edit a separate Settings draft. The data helper
+`accessibilitySettings` merges only volumes, UI size, keyboard fire and bindings
+into active settings. Save validates/writes first, applies adapters/audio second,
+and returns to the originating menu or pause. World, computer state, clock,
+scores and effects are preserved; pending inputs are cleared. Cancel discards
+all edits. Large UI doubles bitmap text, paginates lists/help and uses compact
+HUD rows in the original margins. Arena/world/input projection stays unchanged.
+
+ArcadeAudio scales its streams and effect voices independently; M keeps its
+session-mute role and --no-audio bypasses the audio object. Settings remain
+compatible with version-1 files through defaulted optional fields.

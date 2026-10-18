@@ -116,7 +116,14 @@ TEST_CASE("Protected respawn absorbs an incoming snowball without damage", "[com
     world.step({{{-0.5F,1},{}}});
     while (world.tick() < deadline-40) world.step({});
     world.step({}, {true,false});
-    idle(world, 49);
+    bool sawProtectedContact=false;
+    for (int i=0;i<49;++i)
+    {
+        world.step({});
+        for (const auto& hit:world.playerHits())
+            if (hit.player==1 && hit.outcome==snowstorm::HitOutcome::Protected) sawProtectedContact=true;
+    }
+    REQUIRE(sawProtectedContact);
     REQUIRE(world.players()[1].position.x == 4);
     REQUIRE(world.players()[1].position.y == 20);
     REQUIRE(world.tick() < world.players()[1].protectedUntil);

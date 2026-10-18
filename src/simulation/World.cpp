@@ -96,8 +96,11 @@ World::World(MatchRules rules, Arena arena)
     }
     if (rules.scoreLimit <= 0 || rules.duration == 0)
         throw std::invalid_argument("Match score limit and duration must be positive");
+    if (rules.slideBalance!=SlideBalance::Classic && rules.slideBalance!=SlideBalance::Tactical)
+        throw std::invalid_argument("Unknown slide balance");
     snowballs_.reserve(16);
     impacts_.reserve(16);
+    playerHits_.reserve(16);
     walls_.reserve(4);
 }
 bool World::canOccupy(Vector2 position) const noexcept
@@ -268,6 +271,8 @@ void World::advanceSnowballs()
             {
                 auto& p = players_[victim];
                 const bool dodgingOpponent = ball.owner < players_.size() && tick_ < p.slideUntil;
+                playerHits_.push_back({victim,ball.owner,tick_ < p.protectedUntil ? HitOutcome::Protected :
+                    dodgingOpponent ? HitOutcome::SlideBlock : HitOutcome::Damage});
                 if (tick_ >= p.protectedUntil && !dodgingOpponent)
                 {
                     --p.health;
@@ -292,6 +297,7 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
                  const std::array<bool, 2>& twinStick, const std::array<bool, 2>& slides)
 {
     if (result_ != MatchResult::Playing) return;
+    playerHits_.clear();
     ++tick_;
     // Relight before movement and projectile contact on the exact recharge tick.
     for (auto& obstacle:obstacles_)
@@ -325,8 +331,8 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
             const float length = std::hypot(intent.x, intent.y);
             p.slideDirection = length > 0 ? Vector2{intent.x/length, intent.y/length} : p.facing;
             p.slideUntil = tick_+slideDuration;
-            p.slideReady = tick_+slideCooldown;
-            p.slideShotsRemaining = slideShotAllowance;
+            p.slideReady = tick_+rules_.slideCooldownTicks();
+            p.slideShotsRemaining = rules_.slideRapidShots();
         }
         const bool sliding = tick_ < p.slideUntil;
         const auto travel = sliding ? p.slideDirection : intent;

@@ -28,6 +28,14 @@ bool edge(bool held, bool& previous)
     previous = held;
     return pressed;
 }
+int menuAxis(float value, int& previous)
+{
+    const float threshold=previous==0 ? 0.55F : 0.35F;
+    const int direction=value>threshold ? 1 : value<-threshold ? -1 : 0;
+    const int pressed=direction!=previous ? direction : 0;
+    previous=direction;
+    return pressed;
+}
 }
 namespace snowstorm
 {
@@ -113,11 +121,25 @@ ControllerFrame Controllers::poll()
         const bool rt = trigger(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, slot.rightTrigger);
         const bool lt = trigger(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT, slot.leftTrigger);
         const bool confirm = button(pad, SDL_CONTROLLER_BUTTON_A);
-        const bool throwing = button(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) || confirm;
-        const bool building = rt || lt || button(pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER) || button(pad, SDL_CONTROLLER_BUTTON_X);
-        const bool sliding = button(pad, SDL_CONTROLLER_BUTTON_B);
+        const bool back=button(pad,SDL_CONTROLLER_BUTTON_B);
+        const std::array<bool,10> heldControls{confirm,back,button(pad,SDL_CONTROLLER_BUTTON_X),
+            button(pad,SDL_CONTROLLER_BUTTON_Y),button(pad,SDL_CONTROLLER_BUTTON_LEFTSHOULDER),
+            button(pad,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER),lt,rt,
+            button(pad,SDL_CONTROLLER_BUTTON_LEFTSTICK),button(pad,SDL_CONTROLLER_BUTTON_RIGHTSTICK)};
+        PadMask controls=0;
+        for (std::size_t control=0;control<heldControls.size();++control)
+            if (heldControls[control]) controls=static_cast<PadMask>(controls|padBit(static_cast<PadControl>(control)));
+        const bool throwing=(controls & bindings_[i][0])!=0;
+        const bool building=(controls & bindings_[i][1])!=0;
+        const bool sliding=(controls & bindings_[i][2])!=0;
         const bool pausing = button(pad, SDL_CONTROLLER_BUTTON_START);
-        input.anyHeld = move.x != 0 || move.y != 0 || aim.x != 0 || aim.y != 0 || throwing || building || sliding || pausing;
+        const bool left=button(pad,SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+        const bool right=button(pad,SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+        const bool up=button(pad,SDL_CONTROLLER_BUTTON_DPAD_UP);
+        const bool down=button(pad,SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+        const float navigationX=left || right ? static_cast<float>(right)-static_cast<float>(left) : move.x;
+        const float navigationY=up || down ? static_cast<float>(down)-static_cast<float>(up) : move.y;
+        input.anyHeld = move.x != 0 || move.y != 0 || aim.x != 0 || aim.y != 0 || controls!=0 || pausing || left || right || up || down;
         // Connect/resume with all controls neutral before accepting actions.
         if (!slot.armed)
         {
@@ -126,6 +148,10 @@ ControllerFrame Controllers::poll()
             slot.sliding = sliding;
             slot.pausing = pausing;
             slot.confirming = confirm;
+            slot.backing = back;
+            slot.previousControls=controls;
+            (void)menuAxis(navigationX,slot.navigationX);
+            (void)menuAxis(navigationY,slot.navigationY);
             if (!input.anyHeld) slot.armed = true;
             telemetry.ready = slot.armed;
             continue;
@@ -138,6 +164,11 @@ ControllerFrame Controllers::poll()
         input.slidePressed = edge(sliding, slot.sliding);
         input.pausePressed = edge(pausing, slot.pausing);
         input.confirmPressed = edge(confirm, slot.confirming);
+        input.backPressed = edge(back,slot.backing);
+        input.controlsPressed=static_cast<PadMask>(controls & ~slot.previousControls);
+        slot.previousControls=controls;
+        input.menuHorizontal = menuAxis(navigationX,slot.navigationX);
+        input.menuVertical = menuAxis(navigationY,slot.navigationY);
         if (input.throwPressed) ++slot.throwPresses;
         if (input.buildPressed) ++slot.buildPresses;
         if (input.slidePressed) ++slot.slidePresses;
@@ -199,6 +230,12 @@ void Controllers::setDeadzones(float movement, float aim)
         throw std::invalid_argument("Controller deadzones must be between 0 and 0.5");
     movementDeadzone_=movement;
     aimDeadzone_=aim;
+    blockUntilNeutral();
+}
+void Controllers::setBindings(const PadBindings& bindings)
+{
+    validateBindings(bindings);
+    bindings_=bindings;
     blockUntilNeutral();
 }
 } // namespace snowstorm

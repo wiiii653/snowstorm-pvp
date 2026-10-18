@@ -4,8 +4,9 @@
 
 F2 opens match setup and pauses the current match. Use Up/Down to select a row,
 Left/Right to change it, Enter to save and start a fresh match, or Escape/F2 to
-cancel to the paused match. Escape then resumes. Setup navigation currently uses
-the keyboard. Applying clears scores, entities, effects, timers, and held inputs.
+cancel to the originating menu or paused match. Escape then resumes a paused match.
+D-pad/left stick selects and changes values; Cross/A or Start applies, Circle/B
+cancels. Applying clears scores, entities, effects, timers, and held inputs.
 A bad map or failed settings save leaves the existing match intact.
 
 Options are arena, score limit (1..50), duration (30..1800 seconds in 30-second
@@ -17,10 +18,17 @@ bundled native JSON maps contain six holiday props with different layouts.
 The bundled LDtk map also has an empty Collision layer. Custom map collision
 rectangles remain supported; temporary player-built snow walls are unchanged.
 
-The eighth row, **P2 Opponent**, selects Human (default) or Computer. Enter saves
+The **P2 Opponent** row selects Human (default) or Computer. Enter saves
 the choice and starts a fresh match. The title screen also changes the opponent
 with Left/Right or P1 pad left stick/D-pad; those changes are session choices
 until saved through F2. Human P2 movement/combat input is ignored in Computer mode.
+
+The first row offers Quick (5 points/180 seconds) and Standard (10/300) match
+presets, changing score/time only. Custom limits display Custom. The last two
+rows select keyboard firing (Hold or Press by default, or Press Only) and slide
+balance (Classic by default, or Tactical). Classic uses three rapid shots and
+a 90-tick cooldown; Tactical uses one rapid shot and a 150-tick cooldown. Both
+use the same 36-tick slide duration, speed, immunity, and collision rules.
 
 Settings load from `$XDG_CONFIG_HOME/snowstorm-pvp/settings.json`, or
 `$HOME/.config/snowstorm-pvp/settings.json`. Without either environment variable,
@@ -37,10 +45,47 @@ a diagnostic; fix the file or select another path using `--settings FILE`.
 The first command writes defaults (or rewrites that file's existing valid settings)
 and exits without creating a graphics context. The version-1 settings fields are
 `version`, `map`, `level`, `score_limit`, `duration_seconds`, `movement_deadzone`,
-`aim_deadzone`, `animations`, `pixel_scale`, and `opponent`. `opponent` is
+`aim_deadzone`, `animations`, `pixel_scale`, `opponent`, `keyboard_auto_fire`,
+and `slide_balance`. `keyboard_auto_fire` is a strict boolean, default true;
+`slide_balance` accepts `"classic"` (default) or `"tactical"`. Missing new fields
+use those defaults. `opponent` is
 `"human"` (default) or `"computer"`; other values/types are rejected. Existing
 settings without this field continue to select Human. Only `version: 1` is required;
 omitted fields use defaults. `level` is an optional LDtk level identifier.
+
+Additional optional fields are `ai_difficulty` (`easy`, `normal`, `hard`; default
+`normal`), `music_volume` (integer 0..100, default 25), `effects_volume` (0..100,
+default 35), and `ui_scale` (1 or 2; default 1). UI scale is independent of window
+pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus;
+it saves presentation/input preferences without starting a fresh match.
+Difficulty remains an F2 match choice and is also shown on the Computer title entry.
+
+`keyboard_bindings` is an optional object with `p1`/`p2` objects containing any of
+`up`, `down`, `left`, `right`, `throw`, `build`, `slide`, `aim_lock`. Values are
+uppercase key names from `core/Input.hpp`, for example `SPACE`, `H`, `LCTRL`, or
+`NUMPAD0`. Omitted actions retain defaults. Keys must be supported and globally
+unique across both players; M/Q/R and menu/function keys are reserved. Interactive
+capture swaps conflicts automatically. Manual JSON must specify both sides of a
+swap together. Unknown players/actions, wrong types, duplicate or reserved keys
+are rejected.
+
+`controller_bindings` uses the same `p1`/`p2` structure with `throw`, `build`, `slide`
+arrays. Each contains one or more of `A`, `B`, `X`, `Y`, `LB`, `RB`, `LT`, `RT`,
+`LS`, `RS`. Arrays must be nonempty with no duplicate or overlapping controls
+within a player's three actions. Omitted actions retain defaults; menu/stick-axis
+bindings are fixed. Example overrides with no default conflicts:
+
+```json
+{
+  "version": 1,
+  "ai_difficulty": "easy",
+  "music_volume": 20,
+  "effects_volume": 40,
+  "ui_scale": 2,
+  "keyboard_bindings": {"p1": {"throw": "SPACE"}},
+  "controller_bindings": {"p2": {"throw": ["Y"]}}
+}
+```
 
 CMake stages `data/` beside the client executable. `--data DIR` overrides it;
 relative settings map names resolve under `DIR/maps/`. Absolute map paths work.
@@ -50,6 +95,20 @@ maps directory and the current custom map. Changing maps clears the level choice
 multi-level custom projects should select their level through the CLI/settings.
 
 ## Native JSON maps
+
+F2 also lists three new cover layouts. Existing default and LDtk maps are
+preserved. Each new arena has four spawns, rotationally symmetric cover and
+routes around the outside as well as through the center.
+
+| Arena | Layout and choices |
+| --- | --- |
+| `snowfort-courtyard.json` | L-shaped bunkers protect approaches to an open courtyard; wide outer flanks bypass the bunkers. |
+| `split-ridge.json` | Broken horizontal ridges split the arena into lanes; cross through the middle or around either end. |
+| `polar-loop.json` | Central cover offers a shortcut between its halves, with outer loops and flank baffles. |
+
+Route checks use player clearance and verify all spawns remain connected even
+with the center excluded. AI completion checks exercise all levels. These
+establish navigability; human match balance still needs [playtesting](LOCAL_PLAYTEST.md).
 
 See `data/maps/frosty-crossroads.json` and `frosty-clearing.json`. Version 1:
 

@@ -18,9 +18,9 @@ public:
         desc.version=SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
         desc.type=SDL_JOYSTICK_TYPE_GAMECONTROLLER;
         desc.naxes=6;
-        desc.nbuttons=15;
+        desc.nbuttons=19;
         desc.axis_mask=(1U<<6)-1;
-        desc.button_mask=(1U<<15)-1;
+        desc.button_mask=(1U<<19)-1;
         desc.vendor_id=vendor;
         desc.product_id=product;
         desc.name=name;
@@ -34,7 +34,7 @@ public:
         const std::string mapping=std::string(guid)+","+name+
             ",a:b0,b:b1,x:b2,y:b3,back:b4,guide:b5,start:b6,leftstick:b7,rightstick:b8,"
             "leftshoulder:b9,rightshoulder:b10,leftx:a0,lefty:a1,rightx:a2,righty:a3,"
-            "lefttrigger:a4,righttrigger:a5,type:"+type+",";
+            "lefttrigger:a4,righttrigger:a5,dpup:b15,dpdown:b16,dpleft:b17,dpright:b18,type:"+type+",";
         REQUIRE(SDL_GameControllerAddMapping(mapping.c_str())>=0);
         axis(4,-32768); axis(5,-32768);
     }
@@ -79,11 +79,16 @@ TEST_CASE("PS4 PS5 and Xbox normalized layouts expose analog movement and aim", 
     pad.axis(4,12000);
     pad.axis(5,12000);
     pad.button(10,true); // R1/RB remains an alternate throw button.
-    pad.button(1,true);
     const auto actions=controllers.poll();
     REQUIRE(actions.players[0].throwPressed);
     REQUIRE(actions.players[0].buildPressed);
     REQUIRE(actions.players[0].slidePressed);
+    pad.axis(4,-32768); pad.axis(5,-32768); pad.button(10,false);
+    (void)controllers.poll();
+    pad.button(1,true); // Circle/B still goes back in menus, without sliding.
+    const auto back=controllers.poll().players[0];
+    REQUIRE(back.backPressed);
+    REQUIRE_FALSE(back.slidePressed);
     REQUIRE(controllers.labels()[0] == (std::string(type) == "XboxOne" ? "XBOX" : type));
     snowstorm::World world;
     const auto aim=snowstorm::camera::worldInput(sample.players[0].aim);
@@ -115,7 +120,19 @@ TEST_CASE("Triggers use hysteresis and cannot repeat while held", "[controllers]
     pad.axis(5,-32768);
     (void)controllers.poll();
     pad.axis(4,12000);
-    REQUIRE(controllers.poll().players[0].buildPressed);
+    sample=controllers.poll().players[0];
+    REQUIRE(sample.slidePressed);
+    REQUIRE_FALSE(sample.buildPressed);
+    REQUIRE_FALSE(sample.throwPressed);
+    REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
+    pad.axis(4,0); // 50%: stays latched until pressure falls below 35%.
+    REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
+    pad.axis(4,12000);
+    REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
+    pad.axis(4,-32768);
+    (void)controllers.poll();
+    pad.axis(4,12000);
+    REQUIRE(controllers.poll().players[0].slidePressed);
 }
 
 TEST_CASE("PS5 R2 builds a snow wall without firing and requires a fresh press", "[controllers][walls]")
@@ -366,20 +383,23 @@ TEST_CASE("Diagnostic press counters count edges rather than held frames", "[con
     REQUIRE(frame.players[0].telemetry.throwPresses == 0);
 }
 
-TEST_CASE("Slide buttons require neutral and count only fresh edges", "[controllers][slide]")
+TEST_CASE("L2 slide requires neutral and counts only fresh edges", "[controllers][slide]")
 {
     snowstorm::Controllers controllers({}, snowstorm::ControllerDevices::VirtualOnly);
     VirtualPad pad("Virtual Slide PS5",0x054c,0x0ce6,"PS5");
-    pad.button(1,true);
+    (void)controllers.poll(); // Open the virtual device with neutral trigger axes.
+    controllers.blockUntilNeutral();
+    pad.axis(4,12000);
     auto sample=controllers.poll();
     REQUIRE(sample.players[0].anyHeld);
     REQUIRE_FALSE(sample.players[0].slidePressed);
     REQUIRE_FALSE(sample.players[0].telemetry.ready);
-    pad.button(1,false);
+    pad.axis(4,-32768);
     (void)controllers.poll();
-    pad.button(1,true);
+    pad.axis(4,12000);
     sample=controllers.poll();
     REQUIRE(sample.players[0].slidePressed);
+    REQUIRE_FALSE(sample.players[0].buildPressed);
     REQUIRE(sample.players[0].telemetry.slidePresses == 1);
     REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
     controllers.resetPressCounts();
@@ -388,9 +408,9 @@ TEST_CASE("Slide buttons require neutral and count only fresh edges", "[controll
     REQUIRE_FALSE(sample.players[0].slidePressed);
     controllers.blockUntilNeutral();
     REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
-    pad.button(1,false);
+    pad.axis(4,-32768);
     (void)controllers.poll();
-    pad.button(1,true);
+    pad.axis(4,12000);
     REQUIRE(controllers.poll().players[0].slidePressed);
     pad.disconnect();
     REQUIRE_FALSE(controllers.poll().players[0].slidePressed);
@@ -415,4 +435,77 @@ TEST_CASE("Configured deadzones filter input and require neutral after changes",
     REQUIRE(sample.players[0].telemetry.movementDeadzone==.3F);
     REQUIRE_THROWS(controllers.setDeadzones(.6F,.2F));
     REQUIRE(controllers.poll().players[0].telemetry.movementDeadzone==.3F);
+}
+
+TEST_CASE("Menu stick and D-pad navigation use edges and neutral gating", "[controllers][menus]")
+{
+    snowstorm::Controllers controllers({},snowstorm::ControllerDevices::VirtualOnly);
+    VirtualPad pad("Virtual menu pad",0x045e,0x0b13,"XboxOne");
+    pad.button(16,true); // Held D-pad at connection must never select a menu row.
+    auto frame=controllers.poll();
+    REQUIRE_FALSE(frame.players[0].telemetry.ready);
+    REQUIRE(frame.players[0].anyHeld);
+    REQUIRE(frame.players[0].menuVertical==0);
+    pad.button(16,false);
+    (void)controllers.poll();
+    pad.button(16,true);
+    REQUIRE(controllers.poll().players[0].menuVertical==1);
+    REQUIRE(controllers.poll().players[0].menuVertical==0);
+    pad.button(16,false);
+    (void)controllers.poll();
+    pad.axis(0,30000);
+    REQUIRE(controllers.poll().players[0].menuHorizontal==1);
+    REQUIRE(controllers.poll().players[0].menuHorizontal==0);
+    pad.axis(0,21000); // Remains latched, without repeat near activation threshold.
+    REQUIRE(controllers.poll().players[0].menuHorizontal==0);
+    pad.axis(0,0);
+    (void)controllers.poll();
+    pad.axis(0,-30000);
+    REQUIRE(controllers.poll().players[0].menuHorizontal==-1);
+    pad.axis(0,0);
+    pad.button(1,true);
+    REQUIRE(controllers.poll().players[0].backPressed);
+    REQUIRE_FALSE(controllers.poll().players[0].backPressed);
+    controllers.blockUntilNeutral();
+    REQUIRE_FALSE(controllers.poll().players[0].backPressed);
+    pad.button(1,false);
+    (void)controllers.poll();
+    pad.button(1,true);
+    REQUIRE(controllers.poll().players[0].backPressed);
+}
+
+TEST_CASE("Rebound pad actions preserve fixed menu buttons and neutral gating", "[controllers][bindings]")
+{
+    snowstorm::Controllers controllers({},snowstorm::ControllerDevices::VirtualOnly);
+    VirtualPad pad("Virtual rebound pad",0x045e,0x0b13,"XboxOne");
+    (void)controllers.poll();
+    auto bindings=snowstorm::defaultPadBindings;
+    (void)snowstorm::rebindPad(bindings,0,0,snowstorm::PadControl::Y);
+    (void)snowstorm::rebindPad(bindings,0,2,snowstorm::PadControl::RB);
+    controllers.setBindings(bindings);
+    pad.button(3,true); // Y held while applying must be gated.
+    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    pad.button(3,false); (void)controllers.poll();
+    pad.button(3,true);
+    auto frame=controllers.poll();
+    REQUIRE(frame.players[0].throwPressed);
+    REQUIRE(frame.players[0].controlsPressed & snowstorm::padBit(snowstorm::PadControl::Y));
+    REQUIRE_FALSE(controllers.poll().players[0].throwPressed);
+    pad.button(3,false); (void)controllers.poll();
+    pad.button(0,true);
+    frame=controllers.poll();
+    REQUIRE(frame.players[0].confirmPressed);
+    REQUIRE_FALSE(frame.players[0].throwPressed);
+    pad.button(0,false); (void)controllers.poll();
+    pad.button(1,true);
+    frame=controllers.poll();
+    REQUIRE(frame.players[0].backPressed);
+    REQUIRE_FALSE(frame.players[0].slidePressed);
+    pad.button(1,false); (void)controllers.poll();
+    pad.button(10,true); // Right shoulder now slides.
+    frame=controllers.poll();
+    REQUIRE(frame.players[0].slidePressed);
+    REQUIRE_FALSE(frame.players[0].backPressed);
+    auto invalid=bindings; invalid[0][0]=0;
+    REQUIRE_THROWS(controllers.setBindings(invalid));
 }

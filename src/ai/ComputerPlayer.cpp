@@ -9,6 +9,9 @@ namespace
 {
 using namespace snowstorm;
 constexpr float clearance = World::playerRadius + 0.04F;
+// Plan firing positions with room for the following movement step and launch check.
+// Grazing a prop with the unpadded sight ray can otherwise trap the bot in a loop.
+constexpr float shotClearance = World::snowballRadius + 0.08F;
 constexpr int gridWidth = 48;
 constexpr int cells = gridWidth * gridWidth;
 
@@ -22,6 +25,25 @@ Vector2 unit(Vector2 v)
 Vector2 offset(Vector2 p, Vector2 direction, float distance)
 {
     return {p.x+direction.x*distance, p.y+direction.y*distance};
+}
+float interceptTime(Vector2 relative, Vector2 velocity)
+{
+    const float a=velocity.x*velocity.x+velocity.y*velocity.y-World::snowballSpeed*World::snowballSpeed;
+    const float b=2*(relative.x*velocity.x+relative.y*velocity.y);
+    const float c=relative.x*relative.x+relative.y*relative.y;
+    const float discriminant=b*b-4*a*c;
+    if (discriminant<0 || std::abs(a)<.0001F) return length(relative)/World::snowballSpeed;
+    const float first=(-b-std::sqrt(discriminant))/(2*a);
+    const float second=(-b+std::sqrt(discriminant))/(2*a);
+    return first>0 && second>0 ? std::min(first,second) : std::max(0.0F,std::max(first,second));
+}
+// Tick-derived variation is reproducible without wall clocks or shared random state.
+std::uint32_t decisionNoise(Tick decision, std::size_t slot)
+{
+    auto value=static_cast<std::uint32_t>(decision)^static_cast<std::uint32_t>(slot+1)*0x9e3779b9U;
+    value=(value^(value>>16))*0x7feb352dU;
+    value=(value^(value>>15))*0x846ca68bU;
+    return value^(value>>16);
 }
 bool intersectsBox(Vector2 a, Vector2 b, Vector2 low, Vector2 high, float radius)
 {
@@ -103,7 +125,7 @@ std::vector<Vector2> routeToOpponent(const World& world, Vector2 start, Vector2 
         const auto center=cellCenter(current);
         const float distance=length(difference(target,center));
         if (distance<closest) { closest=distance; best=current; }
-        if (distance>=4 && distance<=8 && clearPath(world,center,target,World::snowballRadius))
+        if (distance>=4 && distance<=8 && clearPath(world,center,target,shotClearance))
         {
             best=current;
             break;
@@ -144,13 +166,18 @@ Vector2 safeDirection(const World& world, Vector2 position, Vector2 preferred)
 
 namespace snowstorm
 {
-void ComputerPlayer::reset() { *this=ComputerPlayer{}; }
+ComputerPlayer::ComputerPlayer(ComputerDifficulty difficulty) : difficulty_(difficulty)
+{
+    (void)computerTuning(difficulty);
+}
+void ComputerPlayer::reset() { *this=ComputerPlayer(difficulty_); }
 
 ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
 {
     if (slot>=world.players().size()) return {};
     const auto& self=world.players()[slot];
     const auto& target=world.players()[1-slot];
+    const auto tuning=computerTuning(difficulty_);
     if (world.result()!=MatchResult::Playing || self.health==0 || world.tick()<self.stunnedUntil)
     {
         reset();
@@ -172,16 +199,24 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
     command_.slidePressed=false;
     if (world.tick()>=nextDecision_)
     {
-        nextDecision_=world.tick()+reactionTicks;
+        nextDecision_=world.tick()+tuning.reactionTicks;
         route_.clear();
         waypoint_=0;
         command_.movement={};
         const auto toward=difference(target.position,self.position);
         const float distance=length(toward);
-        const float lead=std::min(.4F,distance/World::snowballSpeed);
-        const auto aimPoint=offset(target.position,targetVelocity,lead);
+        const float flight=difficulty_==ComputerDifficulty::Hard ? interceptTime(toward,targetVelocity) : distance/World::snowballSpeed;
+        const float lead=std::min(tuning.leadLimit,flight)*tuning.leadFraction;
+        auto aimPoint=offset(target.position,targetVelocity,lead);
+        if (tuning.aimError>0)
+        {
+            const float error=(static_cast<float>(decisionNoise(world.tick()/tuning.reactionTicks,slot)%2001)/1000-1)*tuning.aimError;
+            const auto delta=difference(aimPoint,self.position);
+            aimPoint=offset(self.position,{delta.x*std::cos(error)-delta.y*std::sin(error),
+                                          delta.x*std::sin(error)+delta.y*std::cos(error)},1);
+        }
         command_.aim=unit(difference(aimPoint,self.position));
-        const bool sight=clearPath(world,self.position,target.position,World::snowballRadius);
+        const bool sight=clearPath(world,self.position,target.position,shotClearance);
         if (target.health>0)
         {
             if (distance>8 || !sight)
@@ -189,13 +224,15 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
             else
             {
                 const auto forward=unit(toward);
-                const float side=((world.tick()/(2*ticksPerSecond)+slot)%2)==0 ? 1.0F : -1.0F;
+                const auto phase=difficulty_==ComputerDifficulty::Hard ? decisionNoise(world.tick()/45,slot) :
+                    static_cast<std::uint32_t>(world.tick()/((difficulty_==ComputerDifficulty::Easy ? 3 : 2)*ticksPerSecond)+slot);
+                const float side=phase%2==0 ? 1.0F : -1.0F;
                 Vector2 desired{-forward.y*side,forward.x*side};
                 if (distance<4) desired={desired.x-forward.x,desired.y-forward.y};
                 command_.movement=safeDirection(world,self.position,desired);
             }
             command_.throwPressed=distance<18 && sight &&
-                clearPath(world,self.position,aimPoint,World::snowballRadius) &&
+                clearPath(world,self.position,aimPoint,shotClearance) &&
                 world.tick()>=target.protectedUntil &&
                 (world.tick()>=self.throwReady || (world.tick()<self.slideUntil && self.slideShotsRemaining>0));
         }
@@ -207,7 +244,7 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
             const float speedSquared=ball.velocity.x*ball.velocity.x+ball.velocity.y*ball.velocity.y;
             if (speedSquared<=0) continue;
             const float arrival=(toSelf.x*ball.velocity.x+toSelf.y*ball.velocity.y)/speedSquared;
-            if (arrival<0 || arrival>.65F) continue;
+            if (arrival<0 || arrival>tuning.dodgeLookahead) continue;
             const auto nearest=offset(ball.position,ball.velocity,arrival);
             if (length(difference(nearest,self.position))>.9F) continue;
             auto dodge=safeDirection(world,self.position,{-ball.velocity.y,ball.velocity.x});
@@ -215,7 +252,8 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
             {
                 route_.clear();
                 command_.movement=dodge;
-                command_.slidePressed=ball.owner!=World::environmentOwner && arrival<.4F && world.tick()>=self.slideReady;
+                command_.slidePressed=tuning.useSlides && ball.owner!=World::environmentOwner &&
+                    arrival<tuning.slideLookahead && world.tick()>=self.slideReady;
             }
             command_.buildPressed=!command_.slidePressed && self.health<=2 &&
                 world.buildPlacement(slot).status==BuildStatus::Ready;

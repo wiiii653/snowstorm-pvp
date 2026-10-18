@@ -27,7 +27,7 @@ The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
 LDtk import/export supports the documented subset. Player customization,
-additional modes, and rebinding remain future work.
+additional modes remain future work. Gameplay rebinding is implemented below.
 
 ## Controller extension — implemented, hardware validation pending
 
@@ -43,7 +43,8 @@ Title and F2 setup select Human or Computer for P2. F2 persists the choice;
 existing settings default to Human. The separate headless AI adapter navigates
 around cover, leads shots, strafes, dodges, and builds defensively through normal
 player inputs. Its state resets on rematch/setup and freezes with simulation.
-There is one difficulty. Navigation/combat/lifecycle/settings checks are headless;
+Easy, Normal and Hard difficulties are implemented; see [their rules](AI_DIFFICULTY.md).
+Navigation/combat/lifecycle/settings checks are headless;
 human-versus-computer balance and narrow custom-map routes need playtesting.
 
 ## Networking — deferred
@@ -54,9 +55,34 @@ no connection, packet protocol, server simulation loop, or networked play.
 
 ## Remaining validation and later work
 
+### Cover maps, AI difficulty and accessibility — implemented
+
+Snowfort Courtyard, Split Ridge and Polar Loop add symmetric permanent cover,
+central crossings and outer flanking routes. Geometry/route checks verify spawn
+connectivity and outer paths; all three AI levels can complete matches against
+an idle target on every bundled map. Firing-position clearance fixes a prop-edge
+navigation/shooting loop found on Polar Loop. Human map balance remains pending.
+
+F2 selects Easy/Normal/Hard AI levels without changing World rules. F4 and menus
+open a separate accessibility draft: independent music/effects volume, 100/200
+percent UI size and keyboard/controller gameplay rebinding. Preference saves
+preserve active match progress. Large UI keeps the full arena/projection and
+uses compact HUD text with paginated menus/help. No new dependencies are added.
+
+The local playability milestone adds configurable keyboard hold-to-fire, Ctrl aim
+lock, shared keyboard/controller menus, F1 controls/rules help, release gating
+prompts, visible player markers/health/reticles and tick-based hit-cause notices.
+Ordinary animation follows movement. F2 offers Quick (5 points/180 seconds) and
+Standard (10/300) presets. Classic slides remain the default (three rapid shots,
+90-tick cooldown); Tactical uses one rapid shot and a 150-tick cooldown. Both
+retain the existing duration, speed, collision and immunity. These alternatives
+support human balance comparisons; improved balance is not yet established.
+That milestone added no dependencies or additional content. The next implemented
+milestone adds maps, AI levels and accessibility as described below.
+
 Manual two-person playtesting should check combat/build balance, keyboard rollover,
 audio mix, and overall match flow. Validate physical controller families and
 platform/display behavior. Later design work may cover more local players,
-rebinding/accessibility, additional modes/maps, and dedicated-server networking.
+additional modes, further map/AI tuning, and dedicated-server networking.
 Rankings, accounts, matchmaking, and seasonal content are outside the current
 release scope.

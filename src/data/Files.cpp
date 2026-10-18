@@ -207,12 +207,19 @@ void saveArena(const std::filesystem::path& path, Arena a)
 MatchRules Settings::matchRules() const
 {
     validateSettings(*this);
-    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond};
+    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance};
 }
 void validateSettings(const Settings& s)
 {
+    (void)computerTuning(s.difficulty);
+    validateBindings(s.keyboardBindings);
+    validateBindings(s.padBindings);
+    if ((s.uiScale!=1 && s.uiScale!=2) || s.musicVolume<0 || s.musicVolume>100 || s.effectsVolume<0 || s.effectsVolume>100)
+        fail("UI scale must be 1 or 2; music/effects volume must be 0..100");
     if (s.opponent!=Opponent::Human && s.opponent!=Opponent::Computer)
         fail("Invalid opponent: expected human or computer");
+    if (s.slideBalance!=SlideBalance::Classic && s.slideBalance!=SlideBalance::Tactical)
+        fail("Invalid slide balance: expected classic or tactical");
     if (s.scoreLimit<1 || s.scoreLimit>50 || s.durationSeconds<30 || s.durationSeconds>1800 ||
         !std::isfinite(s.movementDeadzone) || s.movementDeadzone<0 || s.movementDeadzone>0.5F ||
         !std::isfinite(s.aimDeadzone) || s.aimDeadzone<0 || s.aimDeadzone>0.5F ||
@@ -226,6 +233,59 @@ Settings parseSettings(std::string_view source)
         const auto root=J::parse(source);
         if (integer(root.at("version"))!=1) fail("unsupported settings version");
         Settings s;
+        if (root.contains("ai_difficulty"))
+        {
+            const auto value=root.at("ai_difficulty").get<std::string>();
+            if (value!="easy" && value!="normal" && value!="hard") fail("ai_difficulty must be easy, normal or hard");
+            s.difficulty=value=="easy" ? ComputerDifficulty::Easy : value=="hard" ? ComputerDifficulty::Hard : ComputerDifficulty::Normal;
+        }
+        if (root.contains("ui_scale")) s.uiScale=integer(root.at("ui_scale"));
+        if (root.contains("music_volume")) s.musicVolume=integer(root.at("music_volume"));
+        if (root.contains("effects_volume")) s.effectsVolume=integer(root.at("effects_volume"));
+        if (root.contains("keyboard_bindings"))
+        {
+            const auto& bindings=root.at("keyboard_bindings");
+            if (!bindings.is_object()) fail("keyboard_bindings must be an object");
+            for (const auto& player:bindings.items())
+            {
+                if ((player.key()!="p1" && player.key()!="p2") || !player.value().is_object()) fail("Invalid keyboard player bindings");
+                const std::size_t slot=player.key()=="p1" ? 0 : 1;
+                for (const auto& action:player.value().items())
+                {
+                    const auto found=std::find(actionNames.begin(),actionNames.end(),action.key());
+                    if (found==actionNames.end()) fail("Unknown keyboard action");
+                    const auto key=parseKey(action.value().get<std::string>());
+                    if (!key) fail("Unsupported or reserved keyboard binding");
+                    s.keyboardBindings[slot][static_cast<std::size_t>(found-actionNames.begin())]=*key;
+                }
+            }
+        }
+        if (root.contains("controller_bindings"))
+        {
+            const auto& bindings=root.at("controller_bindings");
+            if (!bindings.is_object()) fail("controller_bindings must be an object");
+            for (const auto& player:bindings.items())
+            {
+                if ((player.key()!="p1" && player.key()!="p2") || !player.value().is_object()) fail("Invalid controller player bindings");
+                const std::size_t slot=player.key()=="p1" ? 0 : 1;
+                for (const auto& action:player.value().items())
+                {
+                    const auto found=std::find(actionNames.begin()+4,actionNames.begin()+7,action.key());
+                    if (found==actionNames.begin()+7 || !action.value().is_array()) fail("Invalid controller action");
+                    PadMask mask=0;
+                    for (const auto& value:action.value())
+                    {
+                        const auto name=value.get<std::string>();
+                        const auto button=std::find(padControlNames.begin(),padControlNames.end(),name);
+                        if (button==padControlNames.end()) fail("Unsupported controller binding");
+                        const auto bit=padBit(static_cast<PadControl>(button-padControlNames.begin()));
+                        if (mask & bit) fail("Duplicate controller binding");
+                        mask=static_cast<PadMask>(mask|bit);
+                    }
+                    s.padBindings[slot][static_cast<std::size_t>(found-(actionNames.begin()+4))]=mask;
+                }
+            }
+        }
         if (root.contains("opponent"))
         {
             const auto opponent=root.at("opponent").get<std::string>();
@@ -237,6 +297,13 @@ Settings parseSettings(std::string_view source)
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
         if (root.contains("animations")) s.animations=root.at("animations").get<bool>();
+        if (root.contains("keyboard_auto_fire")) s.keyboardAutoFire=root.at("keyboard_auto_fire").get<bool>();
+        if (root.contains("slide_balance"))
+        {
+            const auto value=root.at("slide_balance").get<std::string>();
+            if (value!="classic" && value!="tactical") fail("slide_balance must be classic or tactical");
+            s.slideBalance=value=="tactical" ? SlideBalance::Tactical : SlideBalance::Classic;
+        }
         if (root.contains("pixel_scale")) s.pixelScale=integer(root.at("pixel_scale"));
         if (root.contains("map")) s.map=root.at("map").get<std::string>();
         if (root.contains("level")) s.level=root.at("level").get<std::string>();
@@ -246,12 +313,42 @@ Settings parseSettings(std::string_view source)
     catch (const std::exception& e) { throw std::invalid_argument(std::string("Cannot parse settings: ")+e.what()); }
 }
 Settings loadSettings(const std::filesystem::path& path) { return parseSettings(read(path)); }
+Settings accessibilitySettings(Settings active, const Settings& edited)
+{
+    active.uiScale=edited.uiScale;
+    active.musicVolume=edited.musicVolume;
+    active.effectsVolume=edited.effectsVolume;
+    active.keyboardAutoFire=edited.keyboardAutoFire;
+    active.keyboardBindings=edited.keyboardBindings;
+    active.padBindings=edited.padBindings;
+    validateSettings(active);
+    return active;
+}
 void saveSettings(const std::filesystem::path& path, const Settings& s)
 {
     validateSettings(s);
+    J keyboard=J::object(), pads=J::object();
+    for (std::size_t slot=0;slot<2;++slot)
+    {
+        const auto player=slot==0 ? "p1" : "p2";
+        for (std::size_t action=0;action<actionNames.size();++action)
+            keyboard[player][std::string(actionNames[action])]=keyName(s.keyboardBindings[slot][action]);
+        for (std::size_t action=0;action<3;++action)
+        {
+            auto values=J::array();
+            for (std::size_t button=0;button<padControlNames.size();++button)
+                if (s.padBindings[slot][action] & padBit(static_cast<PadControl>(button))) values.push_back(padControlNames[button]);
+            pads[player][std::string(actionNames[action+4])]=std::move(values);
+        }
+    }
     write(path,{{"version",1},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
         {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
-        {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"}});
+        {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},
+        {"keyboard_auto_fire",s.keyboardAutoFire},
+        {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},
+        {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
+        {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
+        {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)}});
 }
 }

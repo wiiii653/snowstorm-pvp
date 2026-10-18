@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/simulation/World.hpp"
+#include "snowstorm/ai/Difficulty.hpp"
 #include <vector>
 
 namespace snowstorm
@@ -20,10 +21,13 @@ class ComputerPlayer
 {
 public:
     static constexpr Tick reactionTicks = 6;
+    explicit ComputerPlayer(ComputerDifficulty difficulty = ComputerDifficulty::Normal);
+    [[nodiscard]] ComputerDifficulty difficulty() const noexcept { return difficulty_; }
     [[nodiscard]] ComputerCommand update(const World& world, std::size_t slot);
     void reset();
 
 private:
+    ComputerDifficulty difficulty_;
     Tick nextDecision_{0};
     Tick observedTick_{0};
     Vector2 previousTarget_{};
