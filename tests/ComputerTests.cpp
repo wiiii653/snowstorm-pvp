@@ -189,6 +189,24 @@ TEST_CASE("Computer can complete a match on every bundled arena", "[computer][ma
     }
 }
 
+TEST_CASE("Computer opponents remain playable in each weather condition", "[computer][weather]")
+{
+    for (const auto mode:{WeatherMode::Dynamic,WeatherMode::Rain,WeatherMode::Snow,WeatherMode::Blizzard})
+        for (const auto difficulty:{ComputerDifficulty::Easy,ComputerDifficulty::Normal,ComputerDifficulty::Hard})
+        {
+            INFO(weatherModeName(mode));
+            INFO(difficultyName(difficulty));
+            MatchRules rules{1,3600};
+            rules.weather=mode;
+            rules.weatherSeed=7;
+            World world(rules,emptyArena());
+            ComputerPlayer computer(difficulty);
+            for (int tick=0;tick<3000 && world.result()==MatchResult::Playing;++tick)
+                stepComputer(world,computer.update(world,1));
+            REQUIRE(world.result()==MatchResult::Player2);
+        }
+}
+
 TEST_CASE("AI difficulty changes reaction and aim while retaining normal combat rules", "[computer][difficulty]")
 {
     REQUIRE(computerTuning(ComputerDifficulty::Easy).reactionTicks==12);

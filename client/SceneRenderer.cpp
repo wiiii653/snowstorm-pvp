@@ -184,7 +184,7 @@ void lamp(sf::RenderTarget& target, V p)
 float wallRemaining(const snowstorm::SnowWall& wall, snowstorm::Tick tick)
 {
     return tick>=wall.expiresAt ? 0.0F : std::min(1.0F,
-        static_cast<float>(wall.expiresAt-tick)/snowstorm::World::wallLifetime);
+        static_cast<float>(wall.meltRemaining)/snowstorm::wallMeltCapacity);
 }
 void meltwater(sf::RenderTarget& target, snowstorm::Vector2 center, float amount,
                snowstorm::Tick tick, bool effects)
@@ -604,6 +604,137 @@ void optionsList(sf::RenderTarget& target, std::string_view title, const std::ve
     centered(target,footer,286,blue,scale);
     centered(target,status.substr(0,static_cast<std::size_t>(88/scale)),318,orange,scale);
 }
+void weatherGround(sf::RenderTarget& target, const World& world, bool effects)
+{
+    const auto kind=world.weather().kind;
+    if (kind==WeatherKind::Rain)
+    {
+        // Wet blue ice, small reflective pools and ripples stay below entities.
+        rect(target,{26,58},{588,236},C(91,148,183,22));
+        for (unsigned i=0;i<22;++i)
+        {
+            const V p{36.0F+static_cast<float>((i*137)%566),65.0F+static_cast<float>((i*73)%220)};
+            rect(target,p,{12,2},C(125,183,205,145));
+            rect(target,p+V{3,-1},{6,1},C(220,242,245,180));
+            if (effects)
+            {
+                const float ripple=static_cast<float>((world.tick()+i*11)%24)/6;
+                rect(target,p+V{-ripple,2},{12+2*ripple,1},C(191,226,238,110));
+            }
+        }
+    }
+    if (kind==WeatherKind::Snow || kind==WeatherKind::Blizzard)
+    {
+        rect(target,{26,58},{588,236},kind==WeatherKind::Snow ? C(245,253,244,24) : C(116,155,191,35));
+        for (unsigned i=0;i<25;++i)
+        {
+            const float x=28+static_cast<float>(i*23);
+            rect(target,{x,58},{17,2},white);
+            rect(target,{x+4,60},{9,1},white);
+        }
+    }
+}
+void precipitation(sf::RenderTarget& target, const World& world, bool effects)
+{
+    if (!effects) return;
+    const auto weather=world.weather();
+    if (weather.kind==WeatherKind::Clear) return;
+    const float tick=static_cast<float>(world.tick()%36000);
+    const unsigned count=weather.kind==WeatherKind::Rain ? 88 : weather.kind==WeatherKind::Snow ? 62 : 145;
+    const auto wrap=[](float value, float span) { return value-std::floor(value/span)*span; };
+    sf::VertexArray streaks(sf::PrimitiveType::Lines);
+    const auto line=[&](V start,V end,C color) { streaks.append({start,color}); streaks.append({end,color}); };
+    for (unsigned i=0;i<count;++i)
+    {
+        const float seedX=static_cast<float>((i*137+31)%588);
+        const float seedY=static_cast<float>((i*73+7)%238);
+        if (weather.kind==WeatherKind::Rain)
+        {
+            const float age=wrap(seedY+tick*(5+i%3),238);
+            const V p{26+wrap(seedX-tick*.65F,588),57+age};
+            line(p,p+V{-2,6+static_cast<float>(i%3)},C(119,182,218,160));
+            if ((world.tick()+i*7)%20<3 && p.y<286)
+            {
+                line(p+V{-3,3},p+V{-1,1},C(218,242,249,190));
+                line(p+V{1,1},p+V{3,3},C(218,242,249,190));
+            }
+        }
+        else if (weather.kind==WeatherKind::Snow)
+        {
+            const V p{26+wrap(seedX+tick*.25F+std::sin(tick*.035F+i)*5,588),57+wrap(seedY+tick*(.45F+i%3*.2F),238)};
+            rect(target,p,{i%3==0 ? 2.0F : 1.0F,2},C(245,253,244,195));
+            if (i%7==0) rect(target,p+V{-1,1},{4,1},white);
+        }
+        else
+        {
+            // Project the authoritative wind with the same flattened camera as shots.
+            const V drift{weather.wind.x*1.7F,weather.wind.y*.7F+1};
+            const V p{26+wrap(seedX+tick*drift.x,588),57+wrap(seedY+tick*drift.y,238)};
+            const V tail=p-V{drift.x*1.2F,drift.y*1.2F};
+            line(p,tail,C(231,247,253,i%3==0 ? 210 : 150));
+            rect(target,p,{2,1},C(245,253,244,190));
+        }
+    }
+    if (weather.kind==WeatherKind::Blizzard)
+    {
+        // Long, broken ribbons distinguish gusting wind from gently falling snow.
+        const V direction{weather.wind.x/blizzardAcceleration,weather.wind.y/blizzardAcceleration};
+        for (unsigned i=0;i<6;++i)
+        {
+            const V p{70+wrap(i*97+tick*direction.x*3,490),78+wrap(i*41+tick*direction.y*1.5F,188)};
+            for (int part=0;part<4;++part)
+            {
+                const float distance=static_cast<float>(part*8);
+                const V start=p-direction*distance+V{0,std::sin(tick*.04F+i+part*.4F)*2};
+                line(start,start-direction*6.0F,C(236,248,253,85));
+            }
+        }
+    }
+    target.draw(streaks);
+}
+std::string windDirection(Vector2 wind)
+{
+    const std::string vertical=wind.y<-.1F ? "N" : wind.y>.1F ? "S" : "";
+    return vertical+(wind.x<-.1F ? "W" : wind.x>.1F ? "E" : "");
+}
+void weatherHud(sf::RenderTarget& target, const World& world, int scale)
+{
+    const auto weather=world.weather();
+    const auto color=weather.kind==WeatherKind::Rain ? blue : weather.kind==WeatherKind::Blizzard ? C(177,206,255) : white;
+    std::string label=std::string(weatherName(weather.kind));
+    if (weather.kind==WeatherKind::Blizzard)
+        label+=" / WIND "+windDirection(weather.wind)+" / GUST "+
+            std::to_string((weather.windChangesAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S";
+    else if (scale==2)
+        label+=weather.kind==WeatherKind::Rain ? " / MELT X2 / SLIDE 1.8S" :
+               weather.kind==WeatherKind::Snow ? " / MELT HALF / SLIDE 0.9S" : " / SLIDE 1.2S";
+    if (weather.changesAt>world.tick())
+    {
+        const auto remaining=weather.changesAt-world.tick();
+        label+=remaining<=weatherWarningDuration ? " / NEXT "+std::string(weatherName(weather.next))+" ":" / ";
+        label+=std::to_string((remaining+ticksPerSecond-1)/ticksPerSecond)+"S";
+    }
+    panel(target,{8,302},{624,21});
+    centered(target,label,scale==2 ? 306.0F : 305.0F,color,scale);
+    if (scale==1)
+    {
+        const auto effect=weather.kind==WeatherKind::Rain ? "RAIN / WALLS MELT 2X FASTER / SLIDE 1.8 SEC" :
+            weather.kind==WeatherKind::Snow ? "SNOW / WALLS MELT HALF AS FAST / SLIDE 0.9 SEC" :
+            weather.kind==WeatherKind::Blizzard ? "WIND BENDS ALL SHOTS / DIRECTION CHANGES EVERY 5 SEC" :
+            "CLEAR / WALLS 20 SEC / SLIDE 1.2 SEC";
+        centered(target,effect,315,C(148,190,199));
+    }
+    if (weather.kind==WeatherKind::Blizzard)
+    {
+        const V center{26,312};
+        const V direction{weather.wind.x/blizzardAcceleration,weather.wind.y/blizzardAcceleration};
+        const V tip=center+direction*7.0F;
+        sf::VertexArray arrow(sf::PrimitiveType::Lines);
+        for (const auto point:std::array<V,6>{center-direction*6.0F,tip,tip,tip-direction*4.0F+V{-direction.y,direction.x}*3.0F,
+                                           tip,tip-direction*4.0F-V{-direction.y,direction.x}*3.0F}) arrow.append({point,color});
+        target.draw(arrow);
+    }
+}
 std::vector<std::string> helpLines(const Settings& settings)
 {
     std::vector<std::string> paragraphs;
@@ -626,7 +757,11 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("F4 ACCESSIBILITY REBINDS CONTROLS AND SETS VOLUME AND UI SIZE");
     paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
     paragraphs.push_back("THREE HITS ELIMINATE / EACH OPPONENT ELIMINATION SCORES");
-    paragraphs.push_back("WALLS BLOCK BOTH PLAYERS AND SHOTS / THREE HITS DESTROY THEM / TWENTY SECONDS TO MELT");
+    paragraphs.push_back("WALLS BLOCK BOTH PLAYERS AND SHOTS / THREE HITS DESTROY THEM / CLEAR WEATHER MELTS WALLS IN TWENTY SECONDS");
+    paragraphs.push_back("DYNAMIC WEATHER CHANGES EVERY TWENTY SECONDS / F2 ALSO SELECTS FIXED WEATHER");
+    paragraphs.push_back("RAIN MELTS WALLS TWICE AS FAST AND LENGTHENS NEW SLIDES TO 1.8 SECONDS");
+    paragraphs.push_back("SNOW HALVES WALL MELTING AND SHORTENS NEW SLIDES TO 0.9 SECONDS");
+    paragraphs.push_back("BLIZZARD WIND BENDS ALL SNOWBALLS / WATCH THE WIND ARROW / WIND CHANGES EVERY FIVE SECONDS");
     paragraphs.push_back("SLIDE LOCKS TRAVEL / AIM AND SHOOT WHILE SLIDING");
     paragraphs.push_back("SLIDE ABSORBS OPPONENT SHOTS / SNOWMEN STILL HURT");
     paragraphs.push_back(settings.slideBalance==SlideBalance::Classic ? "CLASSIC THREE RAPID SHOTS / THREE SECOND COOLDOWN" : "TACTICAL ONE RAPID SHOT / FIVE SECOND COOLDOWN");
@@ -725,7 +860,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                          const std::vector<SnowBurst>& bursts, bool effects, bool muted,
                          const std::vector<WallPuddle>& puddles, const PlayOverlay& overlay) const
 {
-    target.clear(C(18, 27, 49));
+    const auto condition=world.weather().kind;
+    target.clear(condition==WeatherKind::Rain ? C(18,30,45) : condition==WeatherKind::Snow ? C(30,46,62) :
+                 condition==WeatherKind::Blizzard ? C(19,35,61) : C(18,27,49));
     const float phase=effects ? static_cast<float>(world.tick()%720)*6.2831853F/720 : 0;
     // Quantized copper-style aurora bands stay outside the playing surface.
     for (int x=0;x<640;x+=4)
@@ -757,6 +894,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     rect(target, a, {2, b.y-a.y}, white);
     rect(target, {b.x-2, a.y}, {2, b.y-a.y}, white);
     rect(target, {a.x, b.y-2}, {b.x-a.x, 2}, white);
+    weatherGround(target,world,effects);
     // Water is a ground decal: draw it before every wall, prop, and player.
     for (const auto& puddle:puddles)
     {
@@ -885,15 +1023,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         for (const auto offset : std::array<V, 4>{{{-spread,0}, {spread,0}, {0,-spread}, {0,spread}}})
             rect(target, p+offset, {2,2}, white);
     }
-    // A few small flakes; no opaque overlay or camera shake obscures combat.
-    if (effects)
-        for (unsigned i=0;i<28;++i)
-        {
-            const auto tick=world.tick();
-            const float x=static_cast<float>(28+(i*97+tick/(2+i%3))%582);
-            const float y=static_cast<float>(59+(i*53+tick/(2+i%2))%238);
-            rect(target,{x,y},{i%5==0 ? 2.0F : 1.0F,1},C(245,253,244,170));
-        }
+    precipitation(target,world,effects);
     lamp(target, project(-0.55F, 13));
     lamp(target, project(15, -0.6F));
     crate(target, project(24.55F, 12));
@@ -973,7 +1103,6 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     text(target, "FIRST TO "+std::to_string(world.rules().scoreLimit), {266, 330}, white);
     text(target, "F2 SETUP / R REMATCH", {260, 341}, C(148, 190, 199));
     text(target,muted ? "M SOUND OFF" : "M SOUND ON",{278,350},C(148,190,199));
-    text(target,world.rules().slideBalance==SlideBalance::Tactical ? "TACTICAL / F1 HELP" : "CLASSIC / F1 HELP",{266,316},blue);
     }
     else
     {
@@ -1009,6 +1138,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             text(target,hint.substr(0,15),{x,342},white,2);
         }
     }
+    weatherHud(target,world,overlay.uiScale);
     for (std::size_t i=0;i<2;++i)
     {
         const auto& notice=overlay.notices[i];
@@ -1017,7 +1147,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         if (caption.empty()) continue;
         const float width=static_cast<float>(caption.size()*6*overlay.uiScale);
         const float x=i==0 ? 16.0F : 632-width;
-        const float y=overlay.uiScale==2 ? 307.0F : 316.0F;
+        const float y=57.0F;
         rect(target,{x-2,y-2},{width+4,overlay.uiScale==2 ? 18.0F : 10.0F},ink);
         text(target,caption,{x,y},i==0 ? blue : orange,overlay.uiScale);
     }
@@ -1153,7 +1283,8 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         std::string("P2 OPPONENT  ")+(settings.opponent==Opponent::Computer ? "COMPUTER" : "HUMAN"),
         std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
         std::string("SLIDE BALANCE  ")+(settings.slideBalance==SlideBalance::Tactical ? "TACTICAL / 1 SHOT / 5 SEC" : "CLASSIC / 3 SHOTS / 3 SEC"),
-        "AI DIFFICULTY  "+std::string(difficultyName(settings.difficulty))};
+        "AI DIFFICULTY  "+std::string(difficultyName(settings.difficulty)),
+        "WEATHER  "+std::string(weatherModeName(settings.weather))};
     if (selected==1 && status=="CHANGES START A NEW MATCH")
     {
         const auto map=std::filesystem::path(settings.map).filename();

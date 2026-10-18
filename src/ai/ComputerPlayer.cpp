@@ -208,6 +208,12 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
         const float flight=difficulty_==ComputerDifficulty::Hard ? interceptTime(toward,targetVelocity) : distance/World::snowballSpeed;
         const float lead=std::min(tuning.leadLimit,flight)*tuning.leadFraction;
         auto aimPoint=offset(target.position,targetVelocity,lead);
+        // Estimate drift from the visible current wind, without changing World rules.
+        // Easy deliberately under-corrects; the estimate may miss during a wind shift.
+        const auto wind=world.weather().wind;
+        const float driftTime=std::min(1.5F,flight);
+        const float drift=.5F*driftTime*(driftTime+static_cast<float>(tickSeconds))*tuning.leadFraction;
+        aimPoint=offset(aimPoint,wind,-drift);
         if (tuning.aimError>0)
         {
             const float error=(static_cast<float>(decisionNoise(world.tick()/tuning.reactionTicks,slot)%2001)/1000-1)*tuning.aimError;
@@ -245,7 +251,8 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
             if (speedSquared<=0) continue;
             const float arrival=(toSelf.x*ball.velocity.x+toSelf.y*ball.velocity.y)/speedSquared;
             if (arrival<0 || arrival>tuning.dodgeLookahead) continue;
-            const auto nearest=offset(ball.position,ball.velocity,arrival);
+            auto nearest=offset(ball.position,ball.velocity,arrival);
+            nearest=offset(nearest,wind,.5F*arrival*(arrival+static_cast<float>(tickSeconds)));
             if (length(difference(nearest,self.position))>.9F) continue;
             auto dodge=safeDirection(world,self.position,{-ball.velocity.y,ball.velocity.x});
             if (length(dodge)>0)

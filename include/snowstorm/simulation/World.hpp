@@ -2,6 +2,7 @@
 
 #include "snowstorm/core/Movement.hpp"
 #include "snowstorm/simulation/Arena.hpp"
+#include "snowstorm/simulation/Weather.hpp"
 #include "snowstorm/core/Tick.hpp"
 #include <array>
 #include <cstddef>
@@ -62,6 +63,7 @@ struct SnowWall
     std::size_t owner;
     Tick expiresAt;
     int health{3};
+    unsigned meltRemaining{wallMeltCapacity};
 };
 struct Impact
 {
@@ -74,6 +76,8 @@ struct MatchRules
     int scoreLimit{10};
     Tick duration{5 * 60 * ticksPerSecond};
     SlideBalance slideBalance{SlideBalance::Classic};
+    WeatherMode weather{WeatherMode::Clear};
+    std::uint32_t weatherSeed{0};
     [[nodiscard]] constexpr Tick slideCooldownTicks() const noexcept
     {
         return slideBalance==SlideBalance::Tactical ? 150 : 90;
@@ -105,15 +109,15 @@ public:
     static constexpr Tick protectionDuration = 30;
     static constexpr Tick snowballLifetime = 60;
     static constexpr Tick buildCooldown = 150;
-    static constexpr Tick wallLifetime = 600;
+    static constexpr Tick wallLifetime = clearWallLifetime;
     static constexpr std::size_t maxWallsPerPlayer = 3;
     static constexpr float propRadius = holidayPropRadius;
     static constexpr Tick bulbStunDuration = 24;
     static constexpr Tick bulbRechargeDuration = 10 * ticksPerSecond;
     static constexpr Tick snowmanWindup = 15;
     static constexpr Tick snowmanCooldown = 90;
-    // Personal slow-motion dodge: 3.2 units over 1.2 seconds.
-    static constexpr Tick slideDuration = 36;
+    // Clear-weather baseline: 3.2 units over 1.2 seconds.
+    static constexpr Tick slideDuration = weatherSlideDuration(WeatherKind::Clear);
     static constexpr Tick slideCooldown = MatchRules{}.slideCooldownTicks();
     static constexpr unsigned slideShotAllowance = MatchRules{}.slideRapidShots();
     static constexpr float slideSpeed = playerSpeed * (2.0F / 3.0F);
@@ -131,6 +135,9 @@ public:
     [[nodiscard]] const std::array<Player, 2>& players() const noexcept;
     [[nodiscard]] const std::vector<Snowball>& snowballs() const noexcept;
     [[nodiscard]] const std::vector<SnowWall>& walls() const noexcept;
+    // Natural melts accepted on the latest tick; destroyed walls never enter this list.
+    [[nodiscard]] const std::vector<Vector2>& meltedWalls() const noexcept { return meltedWalls_; }
+    [[nodiscard]] WeatherState weather() const noexcept { return weatherAt(rules_.weather,rules_.weatherSeed,tick_); }
     [[nodiscard]] const std::vector<ArenaObstacle>& obstacles() const noexcept;
     [[nodiscard]] BuildPlacement buildPlacement(std::size_t player) const;
     [[nodiscard]] const std::vector<Impact>& impacts() const noexcept;
@@ -152,6 +159,7 @@ private:
     std::array<Player, 2> players_;
     std::vector<Snowball> snowballs_;
     std::vector<SnowWall> walls_;
+    std::vector<Vector2> meltedWalls_;
     std::vector<Impact> impacts_;
     std::vector<PlayerHit> playerHits_;
     std::vector<ArenaObstacle> obstacles_;

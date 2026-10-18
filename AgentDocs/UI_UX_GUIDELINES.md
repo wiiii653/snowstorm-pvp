@@ -145,3 +145,15 @@ Unlit trees show a small recharge bar and relight after 10 simulation seconds.
 F11 toggles fullscreen from gameplay, setup, or controller diagnostics. Switching
 pauses the match and clears pending input. Window size/position are restored on
 return; applying pixel scale in fullscreen sets the size used on return.
+
+## Weather presentation
+
+The strip below the arena shows current weather, modifiers and the final
+three-second forecast. Blizzards add a compass heading and arrow showing the
+world wind's push direction. Both UI sizes retain the full arena. Essential hit
+and aim-lock notices appear below the top HUD, clear of the weather strip.
+Rain uses streaks, splashes and wet reflections; snow uses drifting flakes and
+snow banks; blizzards use denser wind-driven trails projected like snowballs.
+Animations Off suppresses precipitation and ripples while retaining static ground
+cues and the weather HUD. All animation follows simulation ticks, freezes during
+pause/results, and adds no camera shake or flashes. See [weather](WEATHER.md).

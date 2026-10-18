@@ -27,6 +27,11 @@ Direction/aim variation derives from ticks and slot IDs, without wall clocks or
 shared random state. Same-build replay is tested; cross-platform bitwise identity
 is not claimed.
 
+All levels share weather rules. Aim and incoming-projectile estimates account for
+current blizzard wind; Easy applies its usual reduced prediction fraction.
+The estimate cannot anticipate a later gust perfectly, so shots can still miss.
+Weather does not grant extra movement, damage or firing privileges.
+
 Automated checks cover all three levels on all bundled JSON/LDtk maps, fixed
 combat limits, invalid settings and reset/replay behavior. Human comparisons are
 still needed to establish how difficult or enjoyable each level feels.

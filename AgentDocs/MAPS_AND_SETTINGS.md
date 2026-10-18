@@ -24,11 +24,12 @@ with Left/Right or P1 pad left stick/D-pad; those changes are session choices
 until saved through F2. Human P2 movement/combat input is ignored in Computer mode.
 
 The first row offers Quick (5 points/180 seconds) and Standard (10/300) match
-presets, changing score/time only. Custom limits display Custom. The last two
-rows select keyboard firing (Hold or Press by default, or Press Only) and slide
-balance (Classic by default, or Tactical). Classic uses three rapid shots and
+presets, changing score/time only. Custom limits display Custom. Other rows
+select keyboard firing (Hold or Press by default, or Press Only), slide
+balance (Classic by default, or Tactical), AI difficulty and weather. Classic uses three rapid shots and
 a 90-tick cooldown; Tactical uses one rapid shot and a 150-tick cooldown. Both
-use the same 36-tick slide duration, speed, immunity, and collision rules.
+use the same weather-dependent duration, speed, immunity, and collision rules;
+the clear-weather baseline is 36 ticks.
 
 Settings load from `$XDG_CONFIG_HOME/snowstorm-pvp/settings.json`, or
 `$HOME/.config/snowstorm-pvp/settings.json`. Without either environment variable,
@@ -59,6 +60,12 @@ default 35), and `ui_scale` (1 or 2; default 1). UI scale is independent of wind
 pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus;
 it saves presentation/input preferences without starting a fresh match.
 Difficulty remains an F2 match choice and is also shown on the Computer title entry.
+
+`weather` accepts `dynamic` (default), `clear`, `rain`, `snow`, or `blizzard`.
+`weather_seed` is an integer 0..2147483647, default 0. F2 selects the mode; JSON
+can set the reproducible phase/wind seed. Missing fields enable Dynamic in local
+matches. Accessibility preserves these match choices. See [weather](WEATHER.md)
+for phase timing, melting, slide durations and wind rules.
 
 `keyboard_bindings` is an optional object with `p1`/`p2` objects containing any of
 `up`, `down`, `left`, `right`, `throw`, `build`, `slide`, `aim_lock`. Values are

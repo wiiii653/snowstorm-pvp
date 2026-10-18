@@ -13,14 +13,14 @@ implemented. Buildable snow walls and six solid holiday obstacles are implemente
 tree breaks its bulbs and briefly stuns your player; shooting lit bulbs causes a
 0.8-second face-in-hands crouch during which opponent shots pass overhead; bumping or shooting a snowman
 provokes a telegraphed return snowball. Plain trees provide cover. Bulbs relight after 10 seconds and reset on
-rematch, and snowman eliminations award no points. Players can perform a slow-motion slide for 1.2
-seconds at two-thirds walking speed with a three-second cooldown: Left Shift (P1), Right Shift (P2), or Circle/B
+rematch, and snowman eliminations award no points. In clear weather, players can perform a slow-motion slide for 1.2
+seconds at two-thirds walking speed with a three-second cooldown: Left Shift (P1), Right Shift (P2), or L2/LT
 on a pad. Classic slides absorb opponent hits and grant three rapid shots, one per press, bypassing
 the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
-Bundled arenas have no permanent rectangular ice blocks; players can still build
-temporary snow walls. A title screen starts local play with Enter or pad Start/A; Escape quits. Player customization remains planned. Networking is deferred;
+The original open arenas and three cover layouts are available; players can build
+temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Player customization remains planned. Networking is deferred;
 its optional server is only a scaffold.
 
 ## In-game screenshot
@@ -153,7 +153,7 @@ and whether P2 is human or computer-controlled, and Easy/Normal/Hard AI difficul
 3 minutes; Standard selects 10 points / 5 minutes. Both preserve other settings.
 Classic slides (default) grant three rapid shots with a three-second cooldown.
 Tactical grants one rapid shot with a five-second cooldown; slide movement and
-immunity duration stay at 1.2 seconds. This is an alternative for balance playtests.
+immunity duration stay at 1.2 seconds in clear weather. This is an alternative for balance playtests.
 
 Title, pause, and results have selectable menus operated with arrows/Enter/Escape
 or D-pad/left stick/Cross/A/Circle/B. Pause includes restart, setup, controls,
@@ -181,6 +181,21 @@ Maps live in `data/maps/`, copied beside the executable during builds. Use
 See [maps and settings](AgentDocs/MAPS_AND_SETTINGS.md) for formats, saved settings,
 LDtk editing, examples, and current limits; see [third-party sources](third_party/README.md)
 for dependency versions and licenses.
+
+## Dynamic weather
+
+Matches start clear and cycle weather every **20 seconds** by default. F2's
+Weather row also offers fixed conditions for practice.
+
+- **Rain:** snow walls melt twice as fast; slides last **1.8 seconds**.
+- **Snow:** snow walls melt half as fast; slides last **0.9 seconds**.
+- **Blizzard:** changing wind bends all snowballs; watch the wind arrow.
+
+Existing walls react immediately. Slides keep the duration set when they start.
+Rain streaks and splashes, drifting snow, and wind-driven blizzard trails have
+separate graphics. Animations Off keeps the weather rules and HUD while hiding
+precipitation. Permanent cover and holiday props remain solid. See
+[weather rules and settings](AgentDocs/WEATHER.md).
 
 ## PS4 / PS5 / Xbox controllers
 

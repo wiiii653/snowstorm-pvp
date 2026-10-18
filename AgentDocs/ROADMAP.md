@@ -53,6 +53,16 @@ The protocol and transport are CMake interface boundaries. The optional server
 target is a scaffold that reports its configured tick rate and exits. There is
 no connection, packet protocol, server simulation loop, or networked play.
 
+## Dynamic weather — implemented, balance testing pending
+
+The user-requested weather milestone adds 20-second dynamic phases and fixed
+practice weather through F2. Rain and snow change temporary-wall melting and new
+slide duration; blizzard wind curves every snowball and turns every five seconds.
+Each condition has distinct tick-driven graphics, ground cues and readable HUD
+status. The headless sampler uses a saved seed; no dependencies or networking
+are added. Permanent map cover and holiday props remain solid. See
+[weather mechanics, settings and validation](WEATHER.md). Human balance is pending.
+
 ## Remaining validation and later work
 
 ### Cover maps, AI difficulty and accessibility — implemented
@@ -75,7 +85,7 @@ prompts, visible player markers/health/reticles and tick-based hit-cause notices
 Ordinary animation follows movement. F2 offers Quick (5 points/180 seconds) and
 Standard (10/300) presets. Classic slides remain the default (three rapid shots,
 90-tick cooldown); Tactical uses one rapid shot and a 150-tick cooldown. Both
-retain the existing duration, speed, collision and immunity. These alternatives
+retain the same weather-dependent duration, speed, collision and immunity. These alternatives
 support human balance comparisons; improved balance is not yet established.
 That milestone added no dependencies or additional content. The next implemented
 milestone adds maps, AI levels and accessibility as described below.

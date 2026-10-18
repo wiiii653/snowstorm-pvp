@@ -98,10 +98,12 @@ World::World(MatchRules rules, Arena arena)
         throw std::invalid_argument("Match score limit and duration must be positive");
     if (rules.slideBalance!=SlideBalance::Classic && rules.slideBalance!=SlideBalance::Tactical)
         throw std::invalid_argument("Unknown slide balance");
+    if (!validWeatherMode(rules.weather)) throw std::invalid_argument("Unknown weather mode");
     snowballs_.reserve(16);
     impacts_.reserve(16);
     playerHits_.reserve(16);
     walls_.reserve(4);
+    meltedWalls_.reserve(2*maxWallsPerPlayer);
 }
 bool World::canOccupy(Vector2 position) const noexcept
 {
@@ -227,10 +229,13 @@ void World::advanceObstacles()
 }
 void World::advanceSnowballs()
 {
+    const auto wind=weather().wind;
     // Insertion order is monotonically increasing projectile ID order.
     for (auto& ball : snowballs_)
     {
         if (tick_ >= ball.expiresAt) continue;
+        ball.velocity.x+=wind.x/ticksPerSecond;
+        ball.velocity.y+=wind.y/ticksPerSecond;
         const Vector2 delta{ball.velocity.x / ticksPerSecond, ball.velocity.y / ticksPerSecond};
         float hit=boundaryHit(ball.position,delta);
         for (const auto& o:arena_.obstacles) hit=std::min(hit,coverHit(ball.position,delta,o.minimum,o.maximum));
@@ -298,7 +303,17 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
 {
     if (result_ != MatchResult::Playing) return;
     playerHits_.clear();
+    meltedWalls_.clear();
     ++tick_;
+    const auto condition=weather().kind;
+    const auto meltRate=wallMeltRate(condition);
+    for (auto& wall:walls_)
+    {
+        if (wall.health==0) continue;
+        wall.meltRemaining=wall.meltRemaining>meltRate ? wall.meltRemaining-meltRate : 0;
+        wall.expiresAt=tick_+(wall.meltRemaining+meltRate-1)/meltRate;
+        if (wall.meltRemaining==0) meltedWalls_.push_back(wall.center);
+    }
     // Relight before movement and projectile contact on the exact recharge tick.
     for (auto& obstacle:obstacles_)
         if (obstacle.kind==ObstacleKind::BulbedTree && !obstacle.bulbsIntact &&
@@ -330,7 +345,7 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
         {
             const float length = std::hypot(intent.x, intent.y);
             p.slideDirection = length > 0 ? Vector2{intent.x/length, intent.y/length} : p.facing;
-            p.slideUntil = tick_+slideDuration;
+            p.slideUntil = tick_+weatherSlideDuration(condition);
             p.slideReady = tick_+rules_.slideCooldownTicks();
             p.slideShotsRemaining = rules_.slideRapidShots();
         }
@@ -363,7 +378,8 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
             p.buildFeedbackUntil = tick_+30;
             if (placement.status == BuildStatus::Ready)
             {
-                walls_.push_back({nextEntityId_++, placement.center, i, tick_+wallLifetime});
+                walls_.push_back({nextEntityId_++, placement.center, i,
+                    tick_+(wallMeltCapacity+meltRate-1)/meltRate});
                 p.buildReady = tick_+buildCooldown;
                 p.protectedUntil = tick_;
             }

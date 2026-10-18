@@ -207,11 +207,13 @@ void saveArena(const std::filesystem::path& path, Arena a)
 MatchRules Settings::matchRules() const
 {
     validateSettings(*this);
-    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance};
+    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed};
 }
 void validateSettings(const Settings& s)
 {
     (void)computerTuning(s.difficulty);
+    if (!validWeatherMode(s.weather) || s.weatherSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
+        fail("Weather mode must be dynamic, clear, rain, snow or blizzard; seed must be 0..2147483647");
     validateBindings(s.keyboardBindings);
     validateBindings(s.padBindings);
     if ((s.uiScale!=1 && s.uiScale!=2) || s.musicVolume<0 || s.musicVolume>100 || s.effectsVolume<0 || s.effectsVolume>100)
@@ -233,6 +235,15 @@ Settings parseSettings(std::string_view source)
         const auto root=J::parse(source);
         if (integer(root.at("version"))!=1) fail("unsupported settings version");
         Settings s;
+        if (root.contains("weather"))
+        {
+            const auto value=root.at("weather").get<std::string>();
+            constexpr std::array<std::string_view,5> modes{"dynamic","clear","rain","snow","blizzard"};
+            const auto found=std::find(modes.begin(),modes.end(),value);
+            if (found==modes.end()) fail("weather must be dynamic, clear, rain, snow or blizzard");
+            s.weather=static_cast<WeatherMode>(found-modes.begin());
+        }
+        if (root.contains("weather_seed")) s.weatherSeed=static_cast<std::uint32_t>(integer(root.at("weather_seed")));
         if (root.contains("ai_difficulty"))
         {
             const auto value=root.at("ai_difficulty").get<std::string>();
@@ -327,6 +338,8 @@ Settings accessibilitySettings(Settings active, const Settings& edited)
 void saveSettings(const std::filesystem::path& path, const Settings& s)
 {
     validateSettings(s);
+    auto weather=std::string(weatherModeName(s.weather));
+    std::transform(weather.begin(),weather.end(),weather.begin(),[](char c) { return static_cast<char>(c-'A'+'a'); });
     J keyboard=J::object(), pads=J::object();
     for (std::size_t slot=0;slot<2;++slot)
     {
@@ -346,6 +359,7 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},
         {"keyboard_auto_fire",s.keyboardAutoFire},
+        {"weather",weather},{"weather_seed",s.weatherSeed},
         {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},
         {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},

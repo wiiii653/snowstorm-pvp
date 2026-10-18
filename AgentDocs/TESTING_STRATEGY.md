@@ -39,6 +39,15 @@ consistency checks, not fabricated build/test claims.
 
 ## Implemented combat checks
 
+Weather checks cover fixed/seeded phase boundaries, future-condition forecasts,
+both slots' exact slide range/deadlines, transitions during a slide, integer wall
+mass and existing-wall changes, exact melt-event/puddle timing, wind curvature,
+gust changes during flight, swept collisions, environmental shots, replay,
+results freeze and reset. Settings checks include strict modes/seeds, round trips
+and accessibility preserving weather. All AI levels complete an idle-target match
+in each weather mode. Distinct precipitation and both UI sizes require rendered
+inspection; weather balance remains a human playtest task.
+
 Map/difficulty/accessibility checks cover keyboard conflict swaps and injected
 sampling, controller conflicts, strict defaulted JSON fields/round trips,
 invalid-save preservation and preference merges preserving match setup. Virtual
@@ -138,7 +147,7 @@ expired, fully melted, shrinking-puddle, and dry states.
 deadlines, incoming hits before/on immunity expiry, simultaneous shooting while
 sliding, independent aim, both local slots, cover/prop collisions, bulb stun
 cancellation, environmental damage, dead/results gating, and rematch reset.
-Virtual controller tests cover Circle/B on PS4/PS5/Xbox, neutral gating, edge
+Virtual controller tests cover L2/LT on PS4/PS5/Xbox, neutral gating, edge
 consumption, diagnostic counters, count reset while held, and disconnect cleanup.
 Real-pad and two-person slide balance checks remain outstanding.
 

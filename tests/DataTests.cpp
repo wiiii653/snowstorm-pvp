@@ -128,11 +128,17 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     settings.opponent=Opponent::Computer;
     settings.slideBalance=SlideBalance::Tactical;
     settings.keyboardAutoFire=false;
+    settings.weather=WeatherMode::Blizzard;
+    settings.weatherSeed=1234;
     saveSettings(path,settings);
     REQUIRE(loadSettings(path).scoreLimit==7);
     REQUIRE(loadSettings(path).opponent==Opponent::Computer);
     REQUIRE(loadSettings(path).slideBalance==SlideBalance::Tactical);
     REQUIRE_FALSE(loadSettings(path).keyboardAutoFire);
+    REQUIRE(loadSettings(path).weather==WeatherMode::Blizzard);
+    REQUIRE(loadSettings(path).weatherSeed==1234);
+    REQUIRE(loadSettings(path).matchRules().weather==WeatherMode::Blizzard);
+    REQUIRE(loadSettings(path).matchRules().weatherSeed==1234);
     REQUIRE(loadSettings(path).level=="Other");
     REQUIRE(loadSettings(path).movementDeadzone==Catch::Approx(.35F));
     REQUIRE_FALSE(loadSettings(path).animations);
@@ -140,6 +146,28 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     REQUIRE_THROWS(saveSettings(path,settings));
     REQUIRE(loadSettings(path).pixelScale==2);
     REQUIRE(std::distance(std::filesystem::directory_iterator(path.parent_path()),std::filesystem::directory_iterator{})==1);
+}
+
+TEST_CASE("Weather settings default to dynamic and strictly validate modes and seeds", "[settings][weather]")
+{
+    REQUIRE(parseSettings(R"({"version":1})").weather==WeatherMode::Dynamic);
+    REQUIRE(Settings{}.matchRules().weather==WeatherMode::Dynamic);
+    for (const auto* mode:{"dynamic","clear","rain","snow","blizzard"})
+    {
+        const auto settings=parseSettings(J{{"version",1},{"weather",mode},{"weather_seed",2147483647}}.dump());
+        REQUIRE(validWeatherMode(settings.weather));
+        REQUIRE(settings.weatherSeed==2147483647);
+    }
+    for (const auto* invalid:{R"({"version":1,"weather":"storm"})",R"({"version":1,"weather":1})",
+                            R"({"version":1,"weather_seed":-1})",R"({"version":1,"weather_seed":1.5})",
+                            R"({"version":1,"weather_seed":true})",R"({"version":1,"weather_seed":2147483648})"})
+        REQUIRE_THROWS(parseSettings(invalid));
+    auto invalid=Settings{};
+    invalid.weather=static_cast<WeatherMode>(99);
+    REQUIRE_THROWS(validateSettings(invalid));
+    invalid=Settings{};
+    invalid.weatherSeed=std::numeric_limits<std::uint32_t>::max();
+    REQUIRE_THROWS(validateSettings(invalid));
 }
 
 TEST_CASE("Difficulty accessibility and bindings have strict backwards compatible settings", "[settings][accessibility]")
@@ -196,6 +224,8 @@ TEST_CASE("Accessibility saves preserve match setup choices", "[settings][access
     active.opponent=Opponent::Computer;
     active.difficulty=ComputerDifficulty::Hard;
     active.slideBalance=SlideBalance::Tactical;
+    active.weather=WeatherMode::Rain;
+    active.weatherSeed=19;
     Settings edited;
     edited.uiScale=2;
     edited.musicVolume=0;
@@ -209,6 +239,8 @@ TEST_CASE("Accessibility saves preserve match setup choices", "[settings][access
     REQUIRE(merged.difficulty==ComputerDifficulty::Hard);
     REQUIRE(merged.opponent==Opponent::Computer);
     REQUIRE(merged.slideBalance==SlideBalance::Tactical);
+    REQUIRE(merged.weather==WeatherMode::Rain);
+    REQUIRE(merged.weatherSeed==19);
     REQUIRE(merged.uiScale==2);
     REQUIRE(merged.musicVolume==0);
     REQUIRE(merged.effectsVolume==80);

@@ -63,7 +63,6 @@ private:
     std::vector<ArenaObstacle> props_;
     std::vector<ArcadeEvent> events_;
     std::vector<SnowBurst> bursts_;
-    std::vector<SnowWall> walls_;
     std::vector<WallPuddle> puddles_;
     std::array<CombatNotice,2> notices_{};
     std::array<bool,2> moving_{};

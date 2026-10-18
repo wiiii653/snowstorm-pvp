@@ -95,9 +95,9 @@ drips and water ripples while retaining lifetime-dependent wall/puddle shapes.
 
 ## Slide dodge
 
-P1 Left Shift, P2 Right Shift, or controller Circle/B starts a slide. Slide movement
+P1 Left Shift, P2 Right Shift, or controller L2/LT starts a slide. Slide movement
 locks to the current movement direction, normalized even for partial stick input;
-without movement it uses the current facing. The 36-tick (1.2-second) slow-motion dodge moves
+without movement it uses the current facing. In clear weather, the 36-tick (1.2-second) slow-motion dodge moves
 at two-thirds walking speed (2⅔ units/second) and consumes a 90-tick (3-second) cooldown from activation.
 It covers 3.2 units when unobstructed. Only the sliding player slows down;
 opponent movement, snowballs, firing cooldowns, and the match clock run normally.
@@ -127,6 +127,19 @@ F2 also offers Tactical slide balance: one rapid shot per activation and a
 collision remain identical. Classic (90 ticks, three rapid shots) is the default.
 These are selectable playtest alternatives; neither is claimed to be better
 balanced without human comparison. Match rules own the chosen configuration.
+
+## Dynamic weather
+
+Dynamic weather is the local-match default, with fixed conditions selectable in
+F2. Clear, rain, snow and blizzard phases last 20 seconds. Rain doubles the melt
+rate of existing temporary walls and lengthens new slides to 54 ticks; snow halves
+melting and shortens slides to 27 ticks. Clear/blizzard retain 36 ticks. Ongoing
+slides keep their original deadline. Blizzard wind accelerates all snowballs by
+3 units/second squared and changes heading every five seconds. Both players and
+snowman shots share the rules. Static map cover and props remain solid. Distinct
+rain, snow and wind graphics follow simulation ticks and can be hidden with
+Animations Off; static cues and the weather HUD remain. See [weather](WEATHER.md)
+for exact rules, seed behavior and validation.
 
 ## Holiday obstacles
 
@@ -194,7 +207,7 @@ listed as a known limitation until tested on representative hardware.
 
 ## Deferred scope
 
-Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, Scout/Tank/Builder/Frost Mage classes, weather, cosmetics, profile statistics,
+Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, Scout/Tank/Builder/Frost Mage classes, cosmetics, profile statistics,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.
 

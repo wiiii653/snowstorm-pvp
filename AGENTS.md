@@ -41,7 +41,7 @@ F1 controls/rules help, visible release gating, player markers/health/reticles,
 and tick-based hit-cause notices. F2 offers Quick (5 points/180 seconds) and
 Standard (10/300) presets. Classic slides remain default (3 rapid shots/90-tick
 cooldown); Tactical is selectable (1 rapid shot/150-tick cooldown). Both retain
-36-tick duration and normal movement/collision rules. Held firing always follows
+clear-weather 36-tick duration and normal movement/collision rules. Held firing always follows
 normal cooldown; fresh presses may use rapid shots. Human balance testing remains pending.
 Three additional native maps provide permanent cover and flanking routes:
 Snowfort Courtyard, Split Ridge and Polar Loop. Original default maps remain open.
@@ -52,3 +52,10 @@ Menu controls and stick axes remain fixed; gameplay bindings are validated and
 require neutral input after changes. See [accessibility](AgentDocs/ACCESSIBILITY.md)
 and [AI difficulty](AgentDocs/AI_DIFFICULTY.md).
 Do not describe planned commands or features as already available.
+
+Dynamic weather is implemented through a headless tick/seed sampler. F2 selects
+Dynamic (default) or fixed Clear/Rain/Snow/Blizzard. Rain doubles snow-wall melting
+and grants 54-tick slides; snow halves melting and grants 27-tick slides. Clear
+and blizzard retain 36-tick slides. Blizzard wind accelerates all snowballs and
+turns every 150 ticks. Permanent map cover and holiday props remain solid. HUD,
+rain/snow/wind effects and settings are described in [weather](AgentDocs/WEATHER.md).

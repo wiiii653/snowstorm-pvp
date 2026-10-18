@@ -113,10 +113,10 @@ SceneRenderer derives particle motion from burst age; no rendering randomness or
 wall clock enters gameplay. Ambient copper bands and snow freeze with the world.
 The effects setting disables the new ambient/particle/trail animation.
 
-CombatFeedback remembers the previous tick's walls and retains up to 64 cosmetic
-WallPuddles after natural expiry, using the wall's expiry tick as their birth time.
+CombatFeedback consumes tick-local natural-melt events and retains up to 64
+cosmetic WallPuddles, using the actual melt tick as their birth time.
 They expire after 150 ticks and clear on reset. SceneRenderer derives wall height
-and spreading water from remaining lifetime and draws puddles beneath placement
+and spreading water from remaining snow mass and draws puddles beneath placement
 outlines and world objects. No puddle state or rendering logic enters simulation.
 
 Client-only ArcadeAudio owns eight optional PCM buffers and twelve bounded voices.
@@ -142,7 +142,7 @@ simulation freezes during this gate and the client shows a release-controls prom
 Keyboard Ctrl sets independent-facing input without changing simulation movement.
 Keyboard hold fire is configurable; fresh presses remain separate commands.
 
-MatchRules owns the Classic/Tactical slide choice. Duration/speed stay shared;
+MatchRules owns the Classic/Tactical slide choice. Weather duration and speed are shared;
 rule accessors select cooldown/rapid-shot allowance for World and the HUD.
 Existing Classic constants remain aliases for compatibility.
 
@@ -180,3 +180,14 @@ HUD rows in the original margins. Arena/world/input projection stays unchanged.
 ArcadeAudio scales its streams and effect voices independently; M keeps its
 session-mute role and --no-audio bypasses the audio object. Settings remain
 compatible with version-1 files through defaulted optional fields.
+
+## Weather
+
+`simulation/Weather` samples condition, forecast and wind from the rules' mode,
+seed and tick. World consumes an integer melt budget for existing walls, captures
+weather duration on accepted slides and accelerates all projectiles before their
+swept collision step. Actual natural melts are tick-local events consumed by
+CombatFeedback; predicted expiry is no longer used to infer puddles. Rendering
+reads this state for precipitation, static ground cues and the weather HUD.
+Pausing does not sample a separate clock. Settings/F2 choose dynamic or fixed
+conditions; accessibility saves preserve that choice. See [weather](WEATHER.md).

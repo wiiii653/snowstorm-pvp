@@ -75,7 +75,7 @@ int run(int argc, char* argv[])
                          "P2 arrows / K throw (hold to repeat) / L build / RShift slide / RCtrl aim lock.\n"
                          "Escape pause; R rematch; M mute sound; F11 fullscreen.\n"
                          "Pads: LS walk / RS aim and shoot / R2 or RT build / R1 or RB alternate throw / L2 or LT slide / Start pause / A rematch.\n"
-                         "F1 how to play. F2 setup includes Quick Match, keyboard fire, and Classic/Tactical slides.\n"
+                         "F1 how to play. F2 setup includes Quick Match, weather, keyboard fire, and Classic/Tactical slides.\n"
                          "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI.\n"
                          "F3 tests pads. Tab swaps pad slots. Default: first to 10 points or 5 minutes.\n";
             std::cout << "Title: Left/Right or pad left stick/D-pad chooses Human/Computer opponent;\n"
@@ -287,6 +287,7 @@ int run(int argc, char* argv[])
         case 9: draft.keyboardAutoFire=!draft.keyboardAutoFire; break;
         case 11: draft.difficulty=static_cast<snowstorm::ComputerDifficulty>((static_cast<int>(draft.difficulty)+direction+3)%3); break;
         case 10: draft.slideBalance=draft.slideBalance==snowstorm::SlideBalance::Classic ? snowstorm::SlideBalance::Tactical : snowstorm::SlideBalance::Classic; break;
+        case 12: draft.weather=static_cast<snowstorm::WeatherMode>((static_cast<int>(draft.weather)+direction+5)%5); break;
         }
         setupStatus="CHANGES START A NEW MATCH";
     };

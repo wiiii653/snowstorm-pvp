@@ -21,6 +21,8 @@ struct Settings
     bool animations{true};
     bool keyboardAutoFire{true};
     SlideBalance slideBalance{SlideBalance::Classic};
+    WeatherMode weather{WeatherMode::Dynamic};
+    std::uint32_t weatherSeed{0};
     int pixelScale{2};
     int uiScale{1};
     int musicVolume{25};
