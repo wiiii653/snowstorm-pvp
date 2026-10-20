@@ -22,7 +22,7 @@ constexpr C orange{255, 170, 82};
 
 V project(float x, float y, float height = 0)
 {
-    return {std::round(24 + x * snowstorm::camera::xPixelsPerUnit), std::round(56 + y * snowstorm::camera::yPixelsPerUnit - height)};
+    return {std::round(snowstorm::camera::boardLeft + x * snowstorm::camera::xPixelsPerUnit), std::round(snowstorm::camera::boardTop + y * snowstorm::camera::yPixelsPerUnit - height)};
 }
 void rect(sf::RenderTarget& target, V pos, V size, C color)
 {
@@ -30,54 +30,6 @@ void rect(sf::RenderTarget& target, V pos, V size, C color)
     shape.setPosition({std::round(pos.x), std::round(pos.y)});
     shape.setFillColor(color);
     target.draw(shape);
-}
-// Original pixel terrain. Tile variation depends only on board coordinates.
-void snowTile(sf::RenderTarget& target, int x, int y)
-{
-    const auto a=project(static_cast<float>(x),static_cast<float>(y));
-    const auto b=project(static_cast<float>(x+1),static_cast<float>(y+1));
-    const auto size=b-a;
-    auto seed=static_cast<std::uint32_t>(x+1)*73856093U ^
-              static_cast<std::uint32_t>(y+1)*19349663U;
-    seed^=seed>>13;
-    constexpr std::array<C,4> packed{{C(216,234,235),C(222,239,238),
-                                     C(212,231,234),C(218,236,236)}};
-    const auto fill=packed[seed%packed.size()];
-    rect(target,a,size,fill);
-    // Broken bevels hint at individual snow tiles without a heavy grid.
-    if (seed%3!=0)
-        rect(target,a+V{2,0},{size.x-5,1},C(226,239,239));
-    if (seed%4==0)
-        rect(target,a+V{0,2},{1,size.y-4},C(228,241,240));
-    rect(target,{a.x+3,b.y-1},{size.x-7,1},C(209,229,232));
-    const float drift=static_cast<float>(3+(seed>>4)%8);
-    if (seed%11<2)
-    {
-        // Exposed ice under a stepped snow lip, with pale reflected streaks.
-        rect(target,a+V{drift,3},{11,4},C(200,225,232));
-        rect(target,a+V{drift+2,2},{7,6},C(200,225,232));
-        rect(target,a+V{drift+1,3},{8,1},C(222,241,243));
-        rect(target,a+V{drift+5,5},{5,1},C(210,234,240));
-        rect(target,a+V{drift-1,2},{5,1},white);
-        rect(target,a+V{drift+2,1},{6,1},snow);
-        if (seed%3==0)
-        {
-            rect(target,a+V{drift+3,5},{3,1},C(185,213,225));
-            rect(target,a+V{drift+5,6},{2,1},C(185,213,225));
-        }
-    }
-    else if (seed%3==0)
-    {
-        // Short wind-carved ridges and their cool shadow pixels.
-        rect(target,a+V{drift,4},{7,1},C(237,248,244));
-        rect(target,a+V{drift+4,3},{5,1},C(237,248,244));
-        rect(target,a+V{drift+1,5},{4,1},C(201,224,229));
-        if (seed%4==0)
-        {
-            rect(target,a+V{18,7},{3,1},C(198,222,228));
-            rect(target,a+V{20,6},{1,1},C(232,245,242));
-        }
-    }
 }
 // Original 5x7 bitmap alphabet. Each row is a five-bit mask; no font smoothing.
 constexpr std::array<std::array<unsigned, 7>, 36> glyphs{{
@@ -108,6 +60,13 @@ void text(sf::RenderTarget& target, std::string_view value, V position, C color,
                     if (glyphs[static_cast<std::size_t>(index)][static_cast<std::size_t>(y)] & (16U >> x))
                         rect(target, position + V{static_cast<float>(x * scale), static_cast<float>(y * scale)},
                              {static_cast<float>(scale), static_cast<float>(scale)}, color);
+        }
+        else if (c == ':')
+        {
+            rect(target,position+V{2.0F*scale,2.0F*scale},
+                 {static_cast<float>(scale),static_cast<float>(scale)},color);
+            rect(target,position+V{2.0F*scale,5.0F*scale},
+                 {static_cast<float>(scale),static_cast<float>(scale)},color);
         }
         else if (c == '.')
         {
@@ -159,27 +118,9 @@ std::string_view noticeText(snowstorm::NoticeKind kind)
 }
 void shadow(sf::RenderTarget& target, V p, float width)
 {
-    rect(target, p + V{-width / 2, -2}, {width, 4}, C(153, 183, 185));
-    rect(target, p + V{-width / 2 + 2, 2}, {width - 4, 1}, C(153, 183, 185));
-}
-void crate(sf::RenderTarget& target, V p)
-{
-    rect(target, p - V{8, 13}, {16, 15}, ink);
-    rect(target, p - V{7, 10}, {14, 11}, C(143, 99, 70));
-    for (int i = 0; i < 3; ++i)
-        rect(target, p + V{-5 + static_cast<float>(i * 5), -10}, {2, 10}, C(198, 147, 91));
-    rect(target, p - V{7, 11}, {14, 3}, C(198, 147, 91));
-    rect(target, p - V{8, 14}, {16, 3}, white);
-    rect(target, p - V{5, 11}, {4, 2}, snow);
-}
-void lamp(sf::RenderTarget& target, V p)
-{
-    rect(target, p - V{2, 20}, {3, 21}, ink);
-    rect(target, p - V{4, 1}, {7, 2}, C(72, 100, 114));
-    rect(target, p - V{5, 28}, {9, 10}, ink);
-    rect(target, p - V{4, 27}, {7, 7}, C(246, 185, 82));
-    rect(target, p - V{2, 26}, {3, 5}, C(255, 235, 166));
-    rect(target, p - V{6, 29}, {11, 2}, white);
+    rect(target, p + V{-width/2-2,-1}, {width+4,4}, C(113,151,178,45));
+    rect(target, p + V{-width/2,0}, {width,3}, C(95,136,164,65));
+    rect(target, p + V{-width/2+3,1}, {std::max(1.0F,width-6),2}, C(80,118,148,55));
 }
 float wallRemaining(const snowstorm::SnowWall& wall, snowstorm::Tick tick)
 {
@@ -288,35 +229,131 @@ const char* buildMessage(snowstorm::BuildStatus status)
     }
     return "";
 }
+// Scanline silhouettes retain native pixels while avoiding box-shaped snow forms.
+void snowMass(sf::RenderTarget& target, V center, int radiusX, int radiusY)
+{
+    for (int row=-radiusY;row<=radiusY;++row)
+    {
+        const float normalized=static_cast<float>(row)/static_cast<float>(radiusY);
+        const int half=static_cast<int>(std::round(radiusX*std::sqrt(std::max(0.0F,1-normalized*normalized))));
+        const float left=center.x-static_cast<float>(half);
+        const float y=center.y+static_cast<float>(row);
+        rect(target,{left,y},{static_cast<float>(half*2+1),1},C(105,147,171));
+        if (half>1)
+        {
+            rect(target,{left+1,y},{static_cast<float>(half*2-1),1},C(180,211,224));
+            if (row<radiusY-2)
+                rect(target,{left+1,y},{static_cast<float>(std::max(1,half*2-4)),1},C(225,239,239));
+            if (row<0 && row>-radiusY+1 && half>3)
+                rect(target,{left+2,y},{static_cast<float>(half),1},C(248,251,241));
+        }
+    }
+    rect(target,center+V{-3,2},{2,1},C(198,221,229));
+    rect(target,center+V{2,4},{1,1},C(155,192,209));
+}
+
+void evergreen(sf::RenderTarget& target, V p, bool snowy, unsigned variant, float scale=1)
+{
+    const auto pixel=[&](float x,float y,float width,float height,C color) {
+        rect(target,p+V{x*scale,y*scale},
+             {std::max(1.0F,std::round(width*scale)),std::max(1.0F,std::round(height*scale))},color);
+    };
+    pixel(-3,-13,6,15,C(62,57,54));
+    pixel(-2,-12,2,13,C(129,103,75));
+    pixel(1,-8,1,9,C(88,75,63));
+    // Overlapping, asymmetric whorls with drooping needle tips and open branch gaps.
+    for (int tier=4;tier>=0;--tier)
+    {
+        const float y=-40+static_cast<float>(tier)*6;
+        const int span=3+tier*3;
+        for (int row=0;row<10;++row)
+        {
+            const int width=std::min(span,1+row*(tier+2)/3);
+            const float offset=static_cast<float>((variant+static_cast<unsigned>(tier))%3)-1;
+            pixel(-static_cast<float>(width)+offset,y+row,static_cast<float>(width*2+1),1,C(25,52,57));
+            if (row<8 && width>1)
+            {
+                pixel(-static_cast<float>(width)+1+offset,y+row,static_cast<float>(width*2-1),1,C(38,79,75));
+                pixel(-static_cast<float>(width)+1+offset,y+row,static_cast<float>(width),1,C(58,103,88));
+            }
+        }
+        for (int side=-1;side<=1;side+=2)
+        {
+            const float reach=static_cast<float>(span-1);
+            pixel(side*reach-1,y+8,3,3,C(25,52,57));
+            pixel(side*(reach-3)-1,y+6,3,2,C(73,119,96));
+            pixel(side*(reach-5),y+9,2,2,C(31,65,65));
+            if (snowy)
+            {
+                // Broken snow pillows follow the branches instead of horizontal stripes.
+                const float x=side*(reach*.55F)-3;
+                pixel(x,y+4,6,1,C(180,207,219));
+                pixel(x-1,y+5,8,2,C(219,235,235));
+                pixel(x,y+4,4,1,C(247,250,241));
+                pixel(x+3,y+7,2,2,C(169,201,216));
+            }
+        }
+        pixel(-1,y+2,2,4,C(85,128,103));
+    }
+    pixel(0,-43,1,5,C(40,78,72));
+    if (snowy) pixel(-1,-41,2,3,C(233,244,238));
+}
+
 void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacle,
                snowstorm::Tick tick, bool effects)
 {
     const auto p = project(obstacle.center.x, obstacle.center.y);
     // Snow footprint matches the circular collision radius in the flattened camera.
     shadow(target, p, 32);
-    rect(target, p+V{-13,-4}, {26,8}, C(190,217,219));
     if (obstacle.kind == snowstorm::ObstacleKind::Snowman)
     {
-        rect(target, p+V{-12,-15}, {24,15}, ink);
-        rect(target, p+V{-10,-17}, {20,17}, white);
-        rect(target, p+V{-7,-26}, {14,12}, ink);
-        rect(target, p+V{-6,-26}, {12,10}, white);
-        rect(target, p+V{-9,-29}, {18,3}, ink);
-        rect(target, p+V{-6,-35}, {12,7}, ink);
-        rect(target, p+V{-6,-30}, {12,2}, C(219,93,90));
-        rect(target, p+V{-4,-23}, {2,2}, ink);
-        rect(target, p+V{3,-23}, {2,2}, ink);
-        rect(target, p+V{0,-21}, {7,2}, orange);
-        rect(target, p+V{-8,-16}, {16,3}, C(219,93,90));
-        rect(target, p+V{4,-14}, {3,7}, C(219,93,90));
-        rect(target, p+V{-1,-10}, {2,2}, ink);
-        rect(target, p+V{-1,-5}, {2,2}, ink);
         const bool winding = obstacle.reactionAt > tick;
-        rect(target, p+V{-18,winding ? -23.0F : -14.0F}, {7,2}, C(119,83,64));
-        rect(target, p+V{11,-14}, {7,2}, C(119,83,64));
+        // Twig arms sit behind three irregular snowballs; the raised arm signals a throw.
+        const C bark{87,70,61}, twigLight{147,117,84};
+        for (int n=0;n<10;++n)
+        {
+            const float step=static_cast<float>(n);
+            const float leftY=winding ? -19-step : -18-step*.35F;
+            rect(target,p+V{-8-step,leftY},{2,2},bark);
+            rect(target,p+V{8+step,-18-step*.45F},{2,2},bark);
+        }
+        rect(target,p+V{-18,winding ? -30.0F : -24.0F},{1,5},twigLight);
+        rect(target,p+V{15,-25},{1,5},twigLight);
+        rect(target,p+V{18,-25},{3,1},bark);
+        snowMass(target,p+V{0,-7},12,9);
+        snowMass(target,p+V{-1,-18},9,8);
+        snowMass(target,p+V{-2,-29},7,6);
+        // A weathered charcoal felt hat, muted woven scarf and small coal features.
+        rect(target,p+V{-10,-35},{18,2},C(30,42,51));
+        rect(target,p+V{-7,-43},{11,8},C(39,49,57));
+        rect(target,p+V{-6,-42},{3,5},C(68,77,82));
+        rect(target,p+V{2,-42},{2,7},C(25,36,46));
+        rect(target,p+V{-7,-37},{11,2},C(106,64,59));
+        rect(target,p+V{-8,-44},{10,1},C(216,232,231));
+        rect(target,p+V{-9,-34},{8,1},C(171,201,215));
+        rect(target,p+V{-5,-30},{1,2},C(36,48,58));
+        rect(target,p+V{1,-30},{1,2},C(36,48,58));
+        rect(target,p+V{-1,-28},{5,2},C(178,108,56));
+        rect(target,p+V{3,-28},{3,1},C(220,157,82));
+        rect(target,p+V{-3,-25},{1,1},C(92,119,133));
+        rect(target,p+V{0,-25},{1,1},C(92,119,133));
+        rect(target,p+V{-8,-23},{14,3},C(112,57,56));
+        rect(target,p+V{-7,-23},{10,1},C(171,100,82));
+        rect(target,p+V{3,-21},{4,10},C(112,57,56));
+        rect(target,p+V{3,-20},{1,8},C(181,115,91));
+        rect(target,p+V{3,-17},{4,1},C(68,63,64));
+        rect(target,p+V{3,-13},{4,1},C(68,63,64));
+        rect(target,p+V{3,-11},{1,2},C(112,57,56));
+        rect(target,p+V{6,-11},{1,3},C(112,57,56));
+        for (int button=0;button<3;++button)
+        {
+            const V at=p+V{-2+static_cast<float>(button%2),-17+static_cast<float>(button)*6};
+            rect(target,at,{2,2},C(45,64,75));
+            rect(target,at,{1,1},C(107,133,143));
+        }
         if (winding)
         {
-            rect(target, p+V{-20,-27}, {5,5}, white);
+            snowMass(target,p+V{-18,-31},3,3);
             text(target, "LOOK OUT", p+V{20,-30}, orange);
             const auto aim = project(obstacle.reactionTarget.x, obstacle.reactionTarget.y);
             rect(target, aim-V{5,0}, {11,1}, orange);
@@ -331,30 +368,18 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
     // The fallen caps stay around the trunk for the rest of the match.
     if (shed && fall >= 1)
     {
-        rect(target, p+V{-17,-1}, {34,5}, white);
-        rect(target, p+V{-12,4}, {25,2}, C(215,236,234));
+        snowMass(target,p+V{-10,1},8,2);
+        snowMass(target,p+V{9,2},7,3);
+        snowMass(target,p+V{-2,4},6,2);
     }
-    rect(target, p+V{-3,-5}, {6,7}, C(119,83,64));
-    for (int tier=0; tier<3; ++tier)
-    {
-        const float y = -34+static_cast<float>(tier*9);
-        for (int row=0; row<10; ++row)
-        {
-            const float half = static_cast<float>(1+tier*3+row);
-            rect(target, p+V{-half,y+static_cast<float>(row)}, {half*2+1,1}, ink);
-            if (row < 9)
-                rect(target, p+V{-half+1,y+static_cast<float>(row)}, {half*2-1,1},
-                     row < 3 && !shed ? white : C(39,102,91));
-        }
-        rect(target, p+V{-4,y+6}, {5,1}, C(72,142,115));
-    }
+    evergreen(target,p,!shed,obstacle.id);
     if (shed && fall < 1)
-        for (int tier=0; tier<3; ++tier)
+        for (int tier=0; tier<5; ++tier)
             for (int flake=0; flake<7; ++flake)
             {
                 const float side = static_cast<float>(flake-3);
                 const float startX = side*static_cast<float>(tier+1);
-                const float startY = -33+static_cast<float>(tier*9+flake%3);
+                const float startY = -36+static_cast<float>(tier*6+flake%3);
                 const float endX = side*5;
                 const float endY = 1+static_cast<float>((flake+tier)%4);
                 rect(target, p+V{startX+(endX-startX)*fall,
@@ -362,7 +387,8 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
             }
     if (obstacle.kind == snowstorm::ObstacleKind::BulbedTree)
     {
-        rect(target, p+V{-2,-38}, {5,5}, C(255,218,105));
+        rect(target,p+V{0,-45},{1,5},C(233,197,123));
+        rect(target,p+V{-2,-43},{5,1},C(233,197,123));
         if (!obstacle.bulbsIntact)
         {
             const auto remaining=obstacle.bulbsReady>tick ? obstacle.bulbsReady-tick : 0;
@@ -377,7 +403,10 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
             if (obstacle.bulbsIntact)
             {
                 rect(target, p+bulbs[i]-V{1,1}, {4,4}, ink);
+                rect(target,p+bulbs[i]-V{2,2},{6,6},C(color.r,color.g,color.b,35));
                 rect(target, p+bulbs[i], {2,2}, color);
+                if (!effects || (tick/15+i)%3!=0)
+                    rect(target,p+bulbs[i],{1,1},white);
             }
             else
             {
@@ -405,6 +434,11 @@ void fort(sf::RenderTarget& target, const snowstorm::Obstacle& obstacle)
             rect(target,p,end-p,C(185,221,228));
             rect(target,p,{end.x-p.x,1},white);
             rect(target,p,{1,end.y-p.y},C(228,246,241));
+            if (end.x-p.x>8 && end.y-p.y>5)
+            {
+                rect(target,p+V{3,2},{end.x-p.x-6,2},C(218,240,241));
+                rect(target,p+V{5,5},{3,1},C(157,204,219));
+            }
         }
     const auto bottom=project(obstacle.minimum.x,obstacle.maximum.y);
     rect(target,bottom-V{0,12},{bottomRight.x-topLeft.x,12},C(107,163,185));
@@ -414,6 +448,12 @@ void fort(sf::RenderTarget& target, const snowstorm::Obstacle& obstacle)
         const auto end=project(std::min(x+1,obstacle.maximum.x),obstacle.maximum.y,11);
         rect(target,p,{1,11},C(162,207,215));
         rect(target,p+V{2,1},{std::max(0.0F,end.x-p.x-4),2},C(144,195,209));
+        rect(target,p+V{2,6},{std::max(0.0F,end.x-p.x-4),1},C(87,140,169));
+        if (end.x-p.x>10)
+        {
+            rect(target,p+V{6,3},{2,3},C(201,235,239));
+            rect(target,p+V{8,2},{1,2},white);
+        }
     }
 }
 
@@ -423,11 +463,11 @@ namespace snowstorm
 {
 ResourceManager::ResourceManager(const std::filesystem::path& root)
     : players(root / "sprites/players.png"), slides(root / "sprites/players_slide.png"),
-      pine(root / "sprites/pine.png")
+      snowfield(root / "terrain/snowfield.png")
 {
     players.setSmooth(false);
     slides.setSmooth(false);
-    pine.setSmooth(false);
+    snowfield.setSmooth(false);
 }
 SceneRenderer::SceneRenderer(const ResourceManager& resources) : resources_(resources)
 {
@@ -458,10 +498,22 @@ void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_
     const float screenY = p.facing.y*camera::yPixelsPerUnit;
     const int direction = std::abs(screenX) > std::abs(screenY) ?
                           (screenX > 0 ? 2 : 3) : (screenY > 0 ? 0 : 1);
-    const int frame = feedback.moving ? static_cast<int>((tick / 6) % 2) : 0;
+    const int frame = feedback.moving ? static_cast<int>((tick / 3) % 4) : 0;
     sf::Sprite sprite(resources_.players, sf::IntRect({direction * 16,
-        (static_cast<int>(index) * 2 + frame) * 24}, {16, 24}));
-    sprite.setPosition(ground - V{8, 22});
+        (static_cast<int>(index) * 4 + frame) * 24}, {16, 24}));
+    const float bounce=feedback.moving ? static_cast<float>((tick/3)%2) : 0;
+    sprite.setPosition(ground - V{8,22+bounce});
+    if (feedback.moving && tick>=p.slideUntil && tick>=p.stunnedUntil)
+    {
+        // A tiny boot spray and trailing scarf follow the existing movement feedback.
+        const float step=static_cast<float>(tick%6);
+        rect(target,ground+V{-7-step,1},{3,1},white);
+        rect(target,ground+V{5+step,2},{2,1},white);
+        const auto scarf=index==0 ? C(248,206,99) : C(80,119,139);
+        const float side=screenX>=0 ? -1.0F : 1.0F;
+        rect(target,ground+V{side*7-2,-10-bounce},{5,2},ink);
+        rect(target,ground+V{side*9-2,-11-bounce},{5,2},scarf);
+    }
     if (tick < p.slideUntil)
     {
         const V trail{-p.slideDirection.x*camera::xPixelsPerUnit*0.15F,
@@ -554,28 +606,6 @@ std::string padNames(PadMask mask)
         }
     return value;
 }
-std::string padHint(PadMask mask, const std::string& family)
-{
-    const bool ps=family=="PS4" || family=="PS5";
-    for (const auto button:{PadControl::RT,PadControl::RB,PadControl::B,PadControl::A,PadControl::X,
-                           PadControl::Y,PadControl::LT,PadControl::LB,PadControl::LS,PadControl::RS})
-        if (mask & padBit(button))
-        {
-            if (ps)
-            {
-                if (button==PadControl::RT) return "R2";
-                if (button==PadControl::LT) return "L2";
-                if (button==PadControl::RB) return "R1";
-                if (button==PadControl::LB) return "L1";
-                if (button==PadControl::A) return "CROSS";
-                if (button==PadControl::B) return "CIRCLE";
-                if (button==PadControl::X) return "SQUARE";
-                if (button==PadControl::Y) return "TRIANGLE";
-            }
-            return std::string(padControlNames[static_cast<std::size_t>(button)]);
-        }
-    return "PAD";
-}
 void centered(sf::RenderTarget& target, std::string_view label, float y, C color, int scale=1)
 {
     text(target,label,{320-static_cast<float>(label.size())*3*scale,y},color,scale);
@@ -610,10 +640,10 @@ void weatherGround(sf::RenderTarget& target, const World& world, bool effects)
     if (kind==WeatherKind::Rain)
     {
         // Wet blue ice, small reflective pools and ripples stay below entities.
-        rect(target,{26,58},{588,236},C(91,148,183,22));
+        rect(target,{camera::boardLeft,camera::boardTop},{camera::boardWidth,camera::boardHeight},C(91,148,183,22));
         for (unsigned i=0;i<22;++i)
         {
-            const V p{36.0F+static_cast<float>((i*137)%566),65.0F+static_cast<float>((i*73)%220)};
+            const V p{camera::boardLeft+8+static_cast<float>((i*137)%610),camera::boardTop+8+static_cast<float>((i*73)%258)};
             rect(target,p,{12,2},C(125,183,205,145));
             rect(target,p+V{3,-1},{6,1},C(220,242,245,180));
             if (effects)
@@ -625,12 +655,12 @@ void weatherGround(sf::RenderTarget& target, const World& world, bool effects)
     }
     if (kind==WeatherKind::Snow || kind==WeatherKind::Blizzard)
     {
-        rect(target,{26,58},{588,236},kind==WeatherKind::Snow ? C(245,253,244,24) : C(116,155,191,35));
+        rect(target,{camera::boardLeft,camera::boardTop},{camera::boardWidth,camera::boardHeight},kind==WeatherKind::Snow ? C(245,253,244,24) : C(116,155,191,35));
         for (unsigned i=0;i<25;++i)
         {
-            const float x=28+static_cast<float>(i*23);
-            rect(target,{x,58},{17,2},white);
-            rect(target,{x+4,60},{9,1},white);
+            const float x=camera::boardLeft+2+static_cast<float>(i)*25;
+            rect(target,{x,camera::boardTop+2},{17,2},white);
+            rect(target,{x+4,camera::boardTop+4},{9,1},white);
         }
     }
 }
@@ -641,19 +671,21 @@ void precipitation(sf::RenderTarget& target, const World& world, bool effects)
     if (weather.kind==WeatherKind::Clear) return;
     const float tick=static_cast<float>(world.tick()%36000);
     const unsigned count=weather.kind==WeatherKind::Rain ? 88 : weather.kind==WeatherKind::Snow ? 62 : 145;
+    const float width=camera::boardWidth-8;
+    const float height=camera::boardHeight-10;
     const auto wrap=[](float value, float span) { return value-std::floor(value/span)*span; };
     sf::VertexArray streaks(sf::PrimitiveType::Lines);
     const auto line=[&](V start,V end,C color) { streaks.append({start,color}); streaks.append({end,color}); };
     for (unsigned i=0;i<count;++i)
     {
-        const float seedX=static_cast<float>((i*137+31)%588);
-        const float seedY=static_cast<float>((i*73+7)%238);
+        const float seedX=wrap(static_cast<float>(i*137+31),width);
+        const float seedY=wrap(static_cast<float>(i*73+7),height);
         if (weather.kind==WeatherKind::Rain)
         {
-            const float age=wrap(seedY+tick*(5+i%3),238);
-            const V p{26+wrap(seedX-tick*.65F,588),57+age};
+            const float age=wrap(seedY+tick*(5+i%3),height);
+            const V p{camera::boardLeft+4+wrap(seedX-tick*.65F,width),camera::boardTop+2+age};
             line(p,p+V{-2,6+static_cast<float>(i%3)},C(119,182,218,160));
-            if ((world.tick()+i*7)%20<3 && p.y<286)
+            if ((world.tick()+i*7)%20<3 && p.y<camera::boardTop+camera::boardHeight-12)
             {
                 line(p+V{-3,3},p+V{-1,1},C(218,242,249,190));
                 line(p+V{1,1},p+V{3,3},C(218,242,249,190));
@@ -661,15 +693,15 @@ void precipitation(sf::RenderTarget& target, const World& world, bool effects)
         }
         else if (weather.kind==WeatherKind::Snow)
         {
-            const V p{26+wrap(seedX+tick*.25F+std::sin(tick*.035F+i)*5,588),57+wrap(seedY+tick*(.45F+i%3*.2F),238)};
+            const V p{camera::boardLeft+4+wrap(seedX+tick*.25F+std::sin(tick*.035F+i)*5,width),camera::boardTop+2+wrap(seedY+tick*(.45F+i%3*.2F),height)};
             rect(target,p,{i%3==0 ? 2.0F : 1.0F,2},C(245,253,244,195));
             if (i%7==0) rect(target,p+V{-1,1},{4,1},white);
         }
         else
         {
             // Project the authoritative wind with the same flattened camera as shots.
-            const V drift{weather.wind.x*1.7F,weather.wind.y*.7F+1};
-            const V p{26+wrap(seedX+tick*drift.x,588),57+wrap(seedY+tick*drift.y,238)};
+            const V drift{weather.wind.x*camera::xPixelsPerUnit*.065F,weather.wind.y*camera::yPixelsPerUnit*.065F+1};
+            const V p{camera::boardLeft+4+wrap(seedX+tick*drift.x,width),camera::boardTop+2+wrap(seedY+tick*drift.y,height)};
             const V tail=p-V{drift.x*1.2F,drift.y*1.2F};
             line(p,tail,C(231,247,253,i%3==0 ? 210 : 150));
             rect(target,p,{2,1},C(245,253,244,190));
@@ -681,7 +713,7 @@ void precipitation(sf::RenderTarget& target, const World& world, bool effects)
         const V direction{weather.wind.x/blizzardAcceleration,weather.wind.y/blizzardAcceleration};
         for (unsigned i=0;i<6;++i)
         {
-            const V p{70+wrap(i*97+tick*direction.x*3,490),78+wrap(i*41+tick*direction.y*1.5F,188)};
+            const V p{camera::boardLeft+50+wrap(i*97+tick*direction.x*3,width-90),camera::boardTop+22+wrap(i*41+tick*direction.y*1.5F,height-40)};
             for (int part=0;part<4;++part)
             {
                 const float distance=static_cast<float>(part*8);
@@ -700,40 +732,21 @@ std::string windDirection(Vector2 wind)
 void weatherHud(sf::RenderTarget& target, const World& world, int scale)
 {
     const auto weather=world.weather();
-    const auto color=weather.kind==WeatherKind::Rain ? blue : weather.kind==WeatherKind::Blizzard ? C(177,206,255) : white;
+    const auto color=weather.kind==WeatherKind::Rain ? blue :
+        weather.kind==WeatherKind::Blizzard ? C(177,206,255) : white;
     std::string label=std::string(weatherName(weather.kind));
-    if (weather.kind==WeatherKind::Blizzard)
-        label+=" / WIND "+windDirection(weather.wind)+" / GUST "+
-            std::to_string((weather.windChangesAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S";
-    else if (scale==2)
-        label+=weather.kind==WeatherKind::Rain ? " / MELT X2 / SLIDE 1.8S" :
-               weather.kind==WeatherKind::Snow ? " / MELT HALF / SLIDE 0.9S" : " / SLIDE 1.2S";
-    if (weather.changesAt>world.tick())
-    {
-        const auto remaining=weather.changesAt-world.tick();
-        label+=remaining<=weatherWarningDuration ? " / NEXT "+std::string(weatherName(weather.next))+" ":" / ";
-        label+=std::to_string((remaining+ticksPerSecond-1)/ticksPerSecond)+"S";
-    }
-    panel(target,{8,302},{624,21});
-    centered(target,label,scale==2 ? 306.0F : 305.0F,color,scale);
-    if (scale==1)
-    {
-        const auto effect=weather.kind==WeatherKind::Rain ? "RAIN / WALLS MELT 2X FASTER / SLIDE 1.8 SEC" :
-            weather.kind==WeatherKind::Snow ? "SNOW / WALLS MELT HALF AS FAST / SLIDE 0.9 SEC" :
-            weather.kind==WeatherKind::Blizzard ? "WIND BENDS ALL SHOTS / DIRECTION CHANGES EVERY 5 SEC" :
-            "CLEAR / WALLS 20 SEC / SLIDE 1.2 SEC";
-        centered(target,effect,315,C(148,190,199));
-    }
-    if (weather.kind==WeatherKind::Blizzard)
-    {
-        const V center{26,312};
-        const V direction{weather.wind.x/blizzardAcceleration,weather.wind.y/blizzardAcceleration};
-        const V tip=center+direction*7.0F;
-        sf::VertexArray arrow(sf::PrimitiveType::Lines);
-        for (const auto point:std::array<V,6>{center-direction*6.0F,tip,tip,tip-direction*4.0F+V{-direction.y,direction.x}*3.0F,
-                                           tip,tip-direction*4.0F-V{-direction.y,direction.x}*3.0F}) arrow.append({point,color});
-        target.draw(arrow);
-    }
+    if (weather.kind==WeatherKind::Blizzard) label+=" / WIND "+windDirection(weather.wind);
+    else if (weather.kind==WeatherKind::Rain) label+=" / MELT X2 / SLIDE 1.8S";
+    else if (weather.kind==WeatherKind::Snow) label+=" / MELT HALF / SLIDE 0.9S";
+    if (weather.changesAt>world.tick() && weather.changesAt-world.tick()<=weatherWarningDuration)
+        label+=" / NEXT "+std::string(weatherName(weather.next))+" "+
+            std::to_string((weather.changesAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S";
+    // One quiet footer, outside the board. Large text fits even the longest forecast.
+    const float width=static_cast<float>(label.size()*6*scale);
+    const float x=scale==2 ? 320-width/2 : 632-width;
+    const float y=scale==2 ? 339.0F : 346.0F;
+    rect(target,{x-4,y-3},{width+8,static_cast<float>(scale*7+6)},C(23,40,58));
+    text(target,label,{x,y},color,scale);
 }
 std::vector<std::string> helpLines(const Settings& settings)
 {
@@ -863,37 +876,15 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     const auto condition=world.weather().kind;
     target.clear(condition==WeatherKind::Rain ? C(18,30,45) : condition==WeatherKind::Snow ? C(30,46,62) :
                  condition==WeatherKind::Blizzard ? C(19,35,61) : C(18,27,49));
-    const float phase=effects ? static_cast<float>(world.tick()%720)*6.2831853F/720 : 0;
-    // Quantized copper-style aurora bands stay outside the playing surface.
-    for (int x=0;x<640;x+=4)
-        for (int band=0;band<3;++band)
-        {
-            const float y=29+std::sin(static_cast<float>(x)*0.014F+phase+band*0.6F)*7+band*5;
-            rect(target,{static_cast<float>(x),y},{4,3},
-                 band==0 ? C(44,71,100) : band==1 ? C(44,99,119) : C(69,140,145));
-        }
-    for (int i = 0; i < 80; ++i)
-        rect(target, {static_cast<float>((i * 83 + 13) % 640), static_cast<float>((i * 43 + 7) % 360)},
-             {1, 1}, C(61, 86, 103));
     const auto a = project(0, 0);
     const auto b = project(24, 24);
-    rect(target,a-V{3,3},b-a+V{6,15},C(10,20,39));
-    rect(target, a + V{0, 6}, b - a + V{0, 6}, ink);
-    rect(target, a, b - a + V{0, 6}, C(87, 135, 157));
-    rect(target, a, b - a, snow);
-    // Ice strata give the board a cartridge-era floating-arena silhouette.
-    for (int x=0;x<592;x+=16)
-    {
-        rect(target,{a.x+static_cast<float>(x),b.y+2},{12,3},C(132,188,203));
-        rect(target,{a.x+static_cast<float>(x)+2,b.y+6},{7,2},C(58,96,131));
-    }
-    for (int y=0;y<24;++y)
-        for (int x=0;x<24;++x)
-            snowTile(target,x,y);
-    rect(target, a, {b.x-a.x, 2}, white);
-    rect(target, a, {2, b.y-a.y}, white);
-    rect(target, {b.x-2, a.y}, {2, b.y-a.y}, white);
-    rect(target, {a.x, b.y-2}, {b.x-a.x, 2}, white);
+    sf::Sprite terrain(resources_.snowfield);
+    const auto textureSize=resources_.snowfield.getSize();
+    terrain.setPosition(a);
+    terrain.setScale({(b.x-a.x)/static_cast<float>(textureSize.x),
+                      (b.y-a.y)/static_cast<float>(textureSize.y)});
+    target.draw(terrain);
+    rect(target,a,b-a,C(239,248,246,105));
     weatherGround(target,world,effects);
     // Water is a ground decal: draw it before every wall, prop, and player.
     for (const auto& puddle:puddles)
@@ -920,14 +911,6 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     std::vector<Item> items;
     for (std::size_t i=0;i<world.arena().obstacles.size();++i)
         items.push_back({project(0,world.arena().obstacles[i].maximum.y).y,0,i,{}});
-    constexpr std::array<V, 10> trees{{{-0.55F,3}, {-0.55F,9}, {-0.55F,19},
-        {4,-0.7F}, {10,-0.7F}, {19,-0.7F}, {24.55F,5}, {24.55F,19},
-        {5,24.7F}, {20,24.7F}}};
-    for (const auto tree : trees)
-    {
-        const auto p = project(tree.x, tree.y);
-        items.push_back({p.y, 1, 0, p});
-    }
     for (std::size_t i = 0; i < world.walls().size(); ++i)
         items.push_back({project(world.walls()[i].center.x, world.walls()[i].center.y+0.5F).y, 3, i, {}});
     for (std::size_t i = 0; i < world.obstacles().size(); ++i)
@@ -938,12 +921,6 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     for (const auto& item : items)
     {
         if (item.kind == 0) fort(target,world.arena().obstacles[item.index]);
-        else if (item.kind == 1)
-        {
-            sf::Sprite sprite(resources_.pine);
-            sprite.setPosition(item.position - V{10, 30});
-            target.draw(sprite);
-        }
         else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick(), effects);
         else if (item.kind == 4) arenaProp(target, world.obstacles()[item.index], world.tick(), effects);
         else player(target, world.players()[item.index], item.index, world.tick(),feedback[item.index]);
@@ -959,7 +936,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         if (p.health==0) continue;
         const auto feet=project(p.position.x,p.position.y);
         const float side=world.tick()<p.stunnedUntil ? (feet.x<580 ? 22.0F : -22.0F) : 0.0F;
-        const V base{std::clamp(feet.x+side,34.0F,606.0F),std::max(93.0F,feet.y)};
+        const V base{std::clamp(feet.x+side,10.0F,630.0F),std::max(93.0F,feet.y)};
         const auto color=i==0 ? blue : orange;
         rect(target,base-V{8,35},{17,8},ink);
         text(target,i==0 ? "P1" : "P2",base-V{5,34},color);
@@ -1024,133 +1001,64 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             rect(target, p+offset, {2,2}, white);
     }
     precipitation(target,world,effects);
-    lamp(target, project(-0.55F, 13));
-    lamp(target, project(15, -0.6F));
-    crate(target, project(24.55F, 12));
-    crate(target, project(12, 24.7F));
-    if (overlay.uiScale==1)
-    {
-    panel(target, {8, 5}, {624, 23});
-    text(target, "SNOWSTORM", {17, 11}, C(18,27,49), 2);
-    text(target, "SNOWSTORM", {16, 9}, C(159,222,233), 2);
-    rect(target,{16,24},{106,1},C(104,188,233));
-    auto mapName=world.arena().name;
-    for (auto& c:mapName) if (c>='a'&&c<='z') c=static_cast<char>(c-'a'+'A');
-    text(target, controllers[0].empty() && (controllers[1].empty() || controllers[1]=="CPU") ? mapName.substr(0,25) : "LS WALK RS SHOOT",
-         {250, 14}, C(148, 190, 199));
-    const auto seconds = (world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
-    const auto timer = std::to_string(seconds/60) + "-" + (seconds%60 < 10 ? "0" : "") + std::to_string(seconds%60);
-    text(target, "TIME " + timer, {420, 14}, seconds<=30 ? orange : white);
-    text(target, controllers[1]=="CPU" ? "LOCAL / CPU" : "LOCAL / 2P", {562, 14}, blue);
-    panel(target,{250,31},{140,21});
-    text(target,"P1",{258,38},blue);
-    const auto score=std::to_string(world.players()[0].score)+" - "+std::to_string(world.players()[1].score);
-    text(target,score,{320-static_cast<float>(score.size())*6,34},white,2);
-    text(target,"P2",{370,38},orange);
-    for (std::size_t i=0; i<2; ++i)
-    {
-        const auto& p = world.players()[i];
-        const auto cooldown = p.slideReady > world.tick() ?
-            (p.slideReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
-        const std::string key = controllers[i]=="CPU" ? "CPU" : controllers[i].empty() ? std::string(keyName(overlay.keyboardBindings[i][6])) :
-            padHint(overlay.padBindings[i][2],controllers[i]);
-        const std::string state = p.health == 0 ? "RESPAWNING" :
-            world.tick() < p.stunnedUntil ? "STUNNED" :
-            world.tick() < p.slideUntil ? "SLOWMO "+std::to_string(p.slideShotsRemaining) :
-            cooldown > 0 ? "SLIDE IN "+std::to_string(cooldown) : "SLIDE READY";
-        panel(target, {i == 0 ? 8.0F : 476.0F,32}, {156,19});
-        text(target, (key+" / "+state).substr(0,25), {i == 0 ? 16.0F : 484.0F,36}, i == 0 ? blue : orange);
-        const float remaining=p.slideReady>world.tick() ? static_cast<float>(p.slideReady-world.tick()) : 0;
-        const float ready=std::clamp(1-remaining/static_cast<float>(world.rules().slideCooldownTicks()),0.0F,1.0F);
-        const float left=i==0 ? 16.0F : 484.0F;
-        rect(target,{left,46},{140,2},ink);
-        rect(target,{left,46},{std::floor(140*ready),2},i==0 ? blue : orange);
-    }
-    panel(target, {8, 324}, {624, 32});
-    text(target, controllers[0].empty() ? "P1 BLUE" : "P1 " + controllers[0], {16, 330}, blue);
-    const auto controls = [&](const std::string& name, bool first) {
-        if (name=="CPU") return std::string("COMPUTER OPPONENT");
-        const std::size_t slot=first ? 0 : 1;
-        if (name.empty()) return std::string(overlay.keyboardAutoFire ? "HOLD " : "PRESS ")+std::string(keyName(overlay.keyboardBindings[slot][4]))+
-            " / "+std::string(keyName(overlay.keyboardBindings[slot][5]))+" BUILD";
-        return std::string("RS FIRE / ")+padHint(overlay.padBindings[slot][1],name)+" BUILD";
-    };
-    text(target, controls(controllers[0], true).substr(0,25), {16, 339}, white);
-    text(target, controllers[1].empty() ? "P2 ORANGE" : "P2 " + controllers[1], {526, 330}, orange);
-    text(target, controls(controllers[1], false).substr(0,22), {496, 339}, white);
-    for (std::size_t i = 0; i < 2; ++i)
-    {
-        const float x = i == 0 ? 68.0F : 590.0F;
-        for (int hp = 0; hp < 3; ++hp)
-            rect(target, {x + static_cast<float>(hp*7), 330}, {5, 6},
-                hp < world.players()[i].health ? (i == 0 ? blue : orange) : ink);
-        text(target, "PTS " + std::to_string(world.players()[i].score),
-             {i == 0 ? 105.0F : 472.0F, 330}, white);
-    }
+    // Three small scoreboard cards replace the full-width instructional panels.
+    const int scale=overlay.uiScale;
+    const float cardHeight=scale==2 ? 40.0F : 31.0F;
+    const auto seconds=(world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
+    const auto timer=std::to_string(seconds/60)+":"+(seconds%60<10 ? "0" : "")+std::to_string(seconds%60);
+    panel(target,{244,6},{152,cardHeight});
+    centered(target,timer,10,seconds<=30 ? orange : white,2);
+    centered(target,"FIRST "+std::to_string(world.rules().scoreLimit),29,C(148,190,199),scale);
     for (std::size_t i=0;i<2;++i)
     {
-        const auto& p = world.players()[i];
-        const auto count = std::count_if(world.walls().begin(),world.walls().end(),
-            [i](const auto& w) { return w.owner == i; });
-        const auto cooldown = p.buildReady > world.tick() ? (p.buildReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
-        const std::string state = p.health == 0 ? "RESPAWNING" :
-            world.tick() < p.stunnedUntil ? "STUNNED" :
-            p.buildFeedbackUntil > world.tick() ? buildMessage(p.lastBuildStatus) :
-            cooldown > 0 ? "BUILD IN " + std::to_string(cooldown) : "BUILD READY";
-        text(target, state+" / "+std::to_string(count)+"/3 WALLS", {i == 0 ? 16.0F : 496.0F,348},
-             i == 0 ? blue : orange);
-    }
-    text(target, "FIRST TO "+std::to_string(world.rules().scoreLimit), {266, 330}, white);
-    text(target, "F2 SETUP / R REMATCH", {260, 341}, C(148, 190, 199));
-    text(target,muted ? "M SOUND OFF" : "M SOUND ON",{278,350},C(148,190,199));
-    }
-    else
-    {
-        // Larger text uses compact status lines inside the existing margins.
-        // The arena camera, sprite scale and input projection stay unchanged.
-        panel(target,{8,5},{624,47});
-        panel(target,{8,324},{624,32});
-        const auto seconds=(world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
-        const auto timer=std::to_string(seconds/60)+"-"+(seconds%60<10 ? "0" : "")+std::to_string(seconds%60);
-        centered(target,timer,7,seconds<=30 ? orange : white,2);
-        centered(target,"FIRST "+std::to_string(world.rules().scoreLimit),30,white,2);
-        centered(target,"ESC MENU",326,white,2);
-        centered(target,"F1 HELP",342,blue,2);
-        for (std::size_t i=0;i<2;++i)
+        const auto& p=world.players()[i];
+        const float left=i==0 ? 8.0F : 414.0F;
+        const auto color=i==0 ? blue : orange;
+        panel(target,{left,6},{218,cardHeight});
+        rect(target,{left,6},{2,cardHeight},color);
+        const std::string name=controllers[i]=="CPU" ? "CPU" : i==0 ? "P1" : "P2";
+        text(target,name+"  "+std::to_string(p.score),{left+8,10},color,2);
+        // Health is grouped with its player instead of repeated in a bottom panel.
+        for (int hp=0;hp<3;++hp)
         {
-            const auto& p=world.players()[i];
-            const float x=i==0 ? 16.0F : 440.0F;
-            const auto color=i==0 ? blue : orange;
-            const std::string name=controllers[i]=="CPU" ? "CPU" : i==0 ? "P1" : "P2";
-            text(target,name+" HP"+std::to_string(p.health)+" S"+std::to_string(p.score),{x,7},color,2);
-            const auto slide=p.slideReady>world.tick() ? (p.slideReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
-            const std::string state=p.health==0 ? "BACK "+std::to_string(p.respawnAt>world.tick() ? (p.respawnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0) :
-                world.tick()<p.stunnedUntil ? "STUNNED" : world.tick()<p.slideUntil ? "DODGE "+std::to_string(p.slideShotsRemaining) :
-                slide>0 ? "SLIDE "+std::to_string(slide) : "SLIDE READY";
-            text(target,state,{x,30},color,2);
-            const auto count=std::count_if(world.walls().begin(),world.walls().end(),[i](const auto& wall) { return wall.owner==i; });
-            const auto build=p.buildReady>world.tick() ? (p.buildReady-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
-            const auto buildState=p.health==0 ? "OUT" : world.tick()<p.stunnedUntil ? "STUNNED" : build>0 ? "BUILD "+std::to_string(build) : "BUILD READY";
-            text(target,"W"+std::to_string(count)+"/3 "+buildState,{x,326},color,2);
-            const auto hint=controllers[i]=="CPU" ? std::string("COMPUTER") : controllers[i].empty() ?
-                "T "+std::string(keyName(overlay.keyboardBindings[i][4]))+" B "+std::string(keyName(overlay.keyboardBindings[i][5])) :
-                "RS / "+padHint(overlay.padBindings[i][1],controllers[i])+" BUILD";
-            text(target,hint.substr(0,15),{x,342},white,2);
+            const V position{left+164+static_cast<float>(hp)*15,12};
+            rect(target,position,{11,9},ink);
+            rect(target,position+V{1,1},{9,7},hp<p.health ? color : C(65,83,99));
+            if (hp<p.health) rect(target,position+V{2,2},{6,1},white);
+        }
+        const auto cooldown=[&](Tick until) {
+            return until>world.tick() ? (until-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
+        };
+        const auto slide=cooldown(p.slideReady);
+        const auto build=cooldown(p.buildReady);
+        const auto count=std::count_if(world.walls().begin(),world.walls().end(),
+            [i](const auto& wall) { return wall.owner==i; });
+        std::string status="SLIDE "+(slide>0 ? std::to_string(slide)+"S" : "OK")+
+            " W"+std::to_string(count)+"/3"+(build>0 ? " "+std::to_string(build)+"S" : "");
+        if (p.health==0) status="RESPAWN "+std::to_string(cooldown(p.respawnAt))+"S";
+        else if (world.tick()<p.stunnedUntil) status="STUNNED";
+        else if (world.tick()<p.slideUntil) status="SLIDING / "+std::to_string(p.slideShotsRemaining)+" SHOTS";
+        text(target,status,{left+8,29},color,scale);
+        const auto& notice=overlay.notices[i];
+        std::string caption;
+        if (notice.until>world.tick()) caption=noticeText(notice.kind);
+        else if (p.buildFeedbackUntil>world.tick()) caption=buildMessage(p.lastBuildStatus);
+        else if (overlay.aimLocked[i]) caption="AIM LOCKED";
+        if (!caption.empty())
+        {
+            const float width=static_cast<float>(caption.size()*6*scale);
+            const float x=i==0 ? left+8 : left+210-width;
+            rect(target,{x-2,cardHeight+10},{width+4,static_cast<float>(scale*7+4)},ink);
+            text(target,caption,{x,cardHeight+12},color,scale);
         }
     }
-    weatherHud(target,world,overlay.uiScale);
-    for (std::size_t i=0;i<2;++i)
-    {
-        const auto& notice=overlay.notices[i];
-        const auto caption=notice.until>world.tick() ? noticeText(notice.kind) :
-            overlay.aimLocked[i] ? std::string_view("AIM LOCKED") : std::string_view{};
-        if (caption.empty()) continue;
-        const float width=static_cast<float>(caption.size()*6*overlay.uiScale);
-        const float x=i==0 ? 16.0F : 632-width;
-        const float y=57.0F;
-        rect(target,{x-2,y-2},{width+4,overlay.uiScale==2 ? 18.0F : 10.0F},ink);
-        text(target,caption,{x,y},i==0 ? blue : orange,overlay.uiScale);
-    }
+    weatherHud(target,world,scale);
+    // Detailed controls and rules remain available on the paused help screen.
+    if (scale==1)
+        text(target,muted ? "F1 HELP / ESC MENU / MUTED" : "F1 HELP / ESC MENU",
+             {8,346},C(148,190,199));
+    else if (muted)
+        text(target,"MUTE",{144,15},C(148,190,199));
     if (world.result()!=MatchResult::Playing)
     {
         rect(target,{0,0},{640,360},C(13,29,44,180));

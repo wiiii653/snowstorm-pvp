@@ -35,12 +35,11 @@ simulation tick; presses during pause, results, or release gating are discarded.
 Pause/focus transitions clear pending throws and builds. Releasing movement, throw, build, slide, and Ctrl keys
 is required after resume/reset to prevent held-key replay.
 
-Slide hints above the board show Left/Right Shift or L2/LT, readiness, and
-cooldown. Dedicated feet-first side profiles for horizontal slides and overhead
+Compact player cards show slide readiness and cooldown. Dedicated feet-first side profiles for horizontal slides and overhead
 poses for vertical and diagonal slides cover all eight projected travel directions,
 independently of aim.
 Native-resolution sprites, a short snow trail, blue glints, a low stretched sound,
-and a SLOWMO HUD label with remaining rapid shots mark the 1.2-second personal slow-motion slide. Slide
+and a SLIDING HUD label with remaining rapid shots mark the 1.2-second personal slow-motion slide. Slide
 presses follow the same pause/focus/reset release gating as throws and builds.
 
 Keyboard aim follows the last nonzero movement direction unless that player's
@@ -50,9 +49,9 @@ never bypasses cooldown. Controller aim uses
 an independent right stick that aims and shoots while deflected (see
 [controller support](CONTROLLER_SUPPORT.md)). Left-stick speed is proportional.
 Right-stick fire repeats at the normal cooldown and stops on centering, retaining
-the last facing. Pad HUD hints read LS WALK / RS SHOOT. Throw-button throws
+the last facing. F1 help explains stick movement and shooting. Throw-button throws
 remain single presses, including rapid slide shots.
-The HUD shows each assigned pad family and matching trigger hints. Disconnect
+The title and controller diagnostics show assigned devices; F1 lists gameplay bindings. Disconnect
 pauses play; Tab swaps assignments and pauses. Keep input neutral after resume.
 For keyboard input, show a facing indicator for each
 player. Start each life facing the arena center. The players share the keyboard
@@ -63,7 +62,7 @@ are edge-triggered; held keyboard and right-stick fire use the normal cooldown.
 - Title opponent choice: Left/Right or P1 pad left stick/D-pad toggles Human and
   Computer for P2. Enter/Start/A starts with that choice. F2 also offers a saved
   P2 Opponent row. In Computer mode the HUD labels P2 as CPU, shows its slide
-  readiness, and replaces human control hints with COMPUTER OPPONENT.
+  readiness.
 - Local setup: show both control sets and player identities, then start the match.
 - Playing: separate labeled health/score/cooldown displays and a shared match timer.
 - Escape: pause both players; offer resume, restart, setup, help, pad swap, and title.
@@ -100,8 +99,7 @@ may downscale with nearest-neighbor filtering. No antialiasing or smooth fonts.
 
 ## Implemented arcade polish
 
-Amiga-inspired copper bands frame the arena, with crisp ice edging, sparse falling
-snow, a central score display, slide recharge bars, a final-30-seconds timer accent,
+The full-width arena uses sparse falling snow, compact score cards, slide countdowns, a final-30-seconds timer accent,
 and a striped results card. Snow bursts mark hits, knockouts, slide starts,
 building, bulb shattering and respawns; knockout labels distinguish eliminations.
 Longer projectile trails retain the dark-outlined snowball head. The existing F2
@@ -110,16 +108,14 @@ tweens. The camera stays fixed.
 
 Player labels, local health pips and feet markers render after cover to preserve
 identity when sprites are obscured. Reticles show aim at projectile height.
-Ordinary two-frame animation advances only while moving. Essential contact notices
+Ordinary four-frame animation advances only while moving. Essential contact notices
 distinguish damage, snowman hits, slide blocks, spawn protection and both tree
 reactions, persisting for 45 simulation ticks even with effects off. They freeze
-on pause and reset on rematch. Classic/Tactical balance is shown above the HUD;
-its slide readiness bar uses the selected cooldown.
+on pause and reset on rematch. The slide countdown uses the selected Classic/Tactical cooldown.
 
 Eight original synthesized cues distinguish throw, slide, hit, knockout, build,
 bulb break, respawn, and match completion. M mutes/unmutes for the current session;
-`--no-audio` runs without opening an audio device. Mute is shown below the central
-HUD controls. Winter Bell Loop streams and loops on the title screen; Arcade Bell streams and loops during matches/results. Music pauses during gameplay pause, setup, controller diagnostics, and focus loss, resuming from its current position. Changing between title and gameplay restarts the selected track. M mutes music and effects together; F4 saves their independent volume levels.
+`--no-audio` runs without opening an audio device. A quiet footer label appears while sound is muted. Winter Bell Loop streams and loops on the title screen; Arcade Bell streams and loops during matches/results. Music pauses during gameplay pause, setup, controller diagnostics, and focus loss, resuming from its current position. Changing between title and gameplay restarts the selected track. M mutes music and effects together; F4 saves their independent volume levels.
 
 Shooting lit bulbs causes a 0.8-second bowed, face-in-hands crouch with OOPS and
 a recovery bar. Opponent snowballs pass overhead. Bumping lit bulbs keeps the
@@ -136,10 +132,11 @@ last 1.5 seconds. Status pips/bars remain readable below the shrinking wall.
 Water is drawn beneath placement outlines and actors. Effects-off removes drips
 and ripples; pause and results freeze the presentation, and rematch clears it.
 
-Board tiles use fixed coordinate-based variations of packed snow, broken bevels,
-wind-carved ridges, and occasional exposed ice with reflective streaks. Texture
-contrast stays below characters and projectiles. Ice details are cosmetic and
-do not change movement or collision.
+The board uses a low-contrast generated snowfield with wind-carved drifts and
+ice flecks. Ice cover has layered
+faces and reflections; trees and snowmen have additional material
+shading and contact shadows. Walking adds tick-based bobbing, scarf movement and
+boot spray, suppressed with Animations Off. These details are cosmetic.
 
 Unlit trees show a small recharge bar and relight after 10 simulation seconds.
 F11 toggles fullscreen from gameplay, setup, or controller diagnostics. Switching
@@ -148,8 +145,8 @@ return; applying pixel scale in fullscreen sets the size used on return.
 
 ## Weather presentation
 
-The strip below the arena shows current weather, modifiers and the final
-three-second forecast. Blizzards add a compass heading and arrow showing the
+A single footer line below the arena shows current weather, rain/snow modifiers
+and the final three-second forecast. Blizzards show the compass heading of the
 world wind's push direction. Both UI sizes retain the full arena. Essential hit
 and aim-lock notices appear below the top HUD, clear of the weather strip.
 Rain uses streaks, splashes and wet reflections; snow uses drifting flakes and
@@ -157,3 +154,35 @@ snow banks; blizzards use denser wind-driven trails projected like snowballs.
 Animations Off suppresses precipitation and ripples while retaining static ground
 cues and the weather HUD. All animation follows simulation ticks, freezes during
 pause/results, and adds no camera shake or flashes. See [weather](WEATHER.md).
+
+## Compact gameplay HUD
+
+Three top cards group P1/P2 (or CPU), score, health pips and ability status around
+a shared timer and score target. Standard cards are 31 pixels tall; Large cards
+are 40 pixels tall and retain doubled status lettering. `SLIDE OK` means ready;
+`W0/3` is the active wall count, with a seconds suffix while building recharges.
+Respawn, stun and active slides temporarily replace the ability line. Build
+feedback, hit notices and aim lock appear below the appropriate player card.
+The full-width title, map, repeated score and control panels are removed from
+active play. F1/help and Escape/pause provide detailed instructions and settings.
+One weather footer replaces the two-line weather panel, leaving the board's
+front edge unobscured.
+
+Trees use five asymmetric branch whorls, drooping needle tips, shaded bark and
+broken snow pillows. Tree hits
+shed snow from all five layers and leave rounded clumps around the trunk. Snowmen
+use three shaded snowballs, twig arms, charcoal felt hats, muted woven scarves
+and small coal features. The raised-arm windup, target cross, bulb lights and
+recharge feedback remain visible. All geometry is native pixel art; collision
+footprints, depth ordering and simulation behavior are unchanged.
+
+## Expanded board framing
+
+The 24x24 world fills a 640x280 pixel rectangle at (0,56), replacing the former
+592x248 inset board. This increases visible board area by approximately 22%.
+The decorative outer trees, lamps, crates, floating ice rim and aurora border
+are removed from gameplay. The top scoreboard and bottom weather/help footer
+remain outside the ground surface. Camera scales and controller screen-to-world
+projection share constants in `InputProjection.hpp`; world size, collision and
+simulation speeds are unchanged. Weather covers the expanded surface, and player
+labels clamp to the new screen edges.

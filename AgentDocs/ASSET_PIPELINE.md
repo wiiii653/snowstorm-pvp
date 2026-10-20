@@ -12,7 +12,9 @@ Use lowercase descriptive filenames and stable logical IDs. Avoid absolute paths
 and dependence on the current working directory. The client resolves a configured
 asset root. Currently the default is the `assets/` folder beside the executable;
 `--assets DIR` overrides it. CMake stages this folder on each client build. The
-client ResourceManager owns the standing/slide player atlases and pine texture in `assets/sprites/`.
+client ResourceManager owns the standing/slide player atlases in `assets/sprites/`.
+Trees and snowmen use editable native-pixel geometry in SceneRenderer; the old
+pine PNG is retained as a legacy asset and is no longer loaded.
 The original pixel patterns and palettes are editable in
 `tools/generate_pixel_assets.py`; running that script regenerates PNGs using only
 the Python standard library. Bitmap lettering and remaining pixel geometry are
@@ -62,6 +64,8 @@ ArcadeAudio streams the user-supplied `audio/winter-bell.mp3` for the title and
 missing or invalid tracks log a diagnostic and leave that screen silent. No
 additional audio dependency is used. See the asset manifest for provenance.
 
-The original snow/ice board tile patterns are drawn by `snowTile` in
-`client/SceneRenderer.cpp`, using integer-pixel geometry and a fixed coordinate
-hash for variation. No external textures or runtime randomness are required.
+The board uses `assets/terrain/snowfield.png`, generated with the built-in image
+generation tool. Its prompt and provenance are recorded alongside the asset.
+ResourceManager loads it once; the renderer maps it across the board with nearest
+filtering and a pale overlay to preserve player/projectile contrast. Character
+sprites retain editable code-native patterns, with four walking poses per facing.

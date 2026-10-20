@@ -41,11 +41,11 @@ FRONT = '''................
 ....SSSSSSSS....
 ...OYYYYYYYYO...
 ..OHHHYYYHHHHO..
-.OHHHHHYYHHHHHO.
+.OHLLHHYHHHHHHO.
 .OKKHHHYYHHWWKO.
 .OKKHHHYYHHWWKO.
-..OOHHHYHHHHOO..
-...OHHHYHHHHO...
+..OOHLLYHHHHOO..
+...OHHHYHLLHO...
 ...OOOOOOOOOO...
 ....KKK.KKK.....
 ...KKKK.KKKK....
@@ -57,19 +57,23 @@ SIDE = FRONT.copy()
 SIDE[9:12] = ['...OHHHSSSSSO...', '...OHHHSSKSSO...', '....HHHSSSSSS...']
 base = {'O': (28, 43, 65), 'K': (41, 58, 79), 'S': (239, 190, 145),
         'W': (245, 253, 244), 'Y': (248, 206, 99)}
-pixels = [(0, 0, 0, 0)] * (64 * 96)
+pixels = [(0, 0, 0, 0)] * (64 * 192)
 for player in range(2):
     palette = dict(base, H=(57, 132, 207) if player == 0 else (226, 111, 55),
                    L=(104, 188, 233) if player == 0 else (255, 170, 82))
     if player:
         palette['Y'] = (80, 119, 139)
-    for frame in range(2):
+    for frame in range(4):
         for direction, source in enumerate((FRONT, BACK, SIDE, [line[::-1] for line in SIDE])):
             pattern = source.copy()
-            if frame:
+            if frame == 1:
                 pattern[20:23] = ['...KKK...KKK....', '...KKKK..KKK....', '...OOOO..OOO....']
-            draw(pixels, 64, direction * 16, (player * 2 + frame) * 24, pattern, palette)
-png('players.png', 64, 96, pixels)
+            elif frame == 3:
+                pattern[20:23] = ['....KKK...KKK...', '....KKK..KKKK...', '....OOO..OOOO...']
+            elif frame == 2:
+                pattern[20:23] = ['....KKK.KKK.....', '....KKK.KKK.....', '....OOO.OOO.....']
+            draw(pixels, 64, direction * 16, (player * 4 + frame) * 24, pattern, palette)
+png('players.png', 64, 192, pixels)
 # Dedicated feet-first sliding silhouettes. These are drawn at native resolution,
 # not scaled standing frames. Right/left use a profile; down/up use an overhead view.
 SLIDE_SIDE = [row.ljust(32, '.') for row in """
@@ -204,4 +208,4 @@ palette = {'O': (28, 49, 62), 's': (63, 119, 116), 't': (42, 82, 86),
 pixels = [(0, 0, 0, 0)] * (20 * 32)
 draw(pixels, 20, 0, 0, TREE, palette)
 png('pine.png', 20, 32, pixels)
-print('Generated players.png (4 directions, 2 frames, 2 players), players_slide.png (8 directions, 2 players), and pine.png.')
+print('Generated players.png (4 directions, 4 frames, 2 players), players_slide.png (8 directions, 2 players), and pine.png.')

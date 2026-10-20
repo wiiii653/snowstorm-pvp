@@ -30,7 +30,7 @@ public:
     explicit ResourceManager(const std::filesystem::path& root);
     sf::Texture players;
     sf::Texture slides;
-    sf::Texture pine;
+    sf::Texture snowfield;
 };
 
 class SceneRenderer

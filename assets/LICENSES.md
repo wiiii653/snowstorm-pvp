@@ -12,9 +12,9 @@
 ## Arena and characters
 
 Standing-player, sliding-player, and pine PNG sprites are original hand-authored pixel patterns in
-`tools/generate_pixel_assets.py`. The bitmap font, lanterns, crates, ice cover,
+`tools/generate_pixel_assets.py`. The bitmap font, trees, snowmen, ice cover,
 snow, and HUD are original project code in `client/SceneRenderer.cpp`.
-No third-party art or AI-generated images are used. See `sprites/README.md` for
+These sprites use no third-party art. See `sprites/README.md` for
 atlas dimensions and reproduction instructions.
 
 ## Arcade sound cues
@@ -32,3 +32,11 @@ included in the repository.
   Suno, created on 2026-10-15 and 2026-10-16 respectively.
 - No separate license or redistribution terms were supplied with these files.
   This provenance record does not assert a license grant.
+
+## Generated snow terrain
+
+- File: `terrain/snowfield.png`.
+- Created for this project with OpenAI built-in image generation on 2026-10-20.
+- No external reference images were supplied. AI-generated output; no third-party
+  source license or attribution requirement was supplied by the tool.
+- Full generation prompt and integration notes: `terrain/README.md`.

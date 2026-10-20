@@ -40,9 +40,9 @@ visible current wind; it can miss when a gust changes during flight.
 
 Rain uses blue falling streaks, splash marks and reflective wet ice. Snow uses
 slow drifting flakes, larger snow crystals and pale snow banks. Blizzards use
-denser trails aligned with the projected simulation wind. A compass arrow and
-text heading show where wind pushes shots. The weather strip shows condition,
-countdown and rule effects, using either UI size. No camera shake or flashing is
+denser trails aligned with the projected simulation wind. A compass heading shows where wind pushes shots. The compact weather footer
+shows condition, rain/snow rule effects, and the final three-second forecast,
+using either UI size. No camera shake or flashing is
 added. Precipitation and ripples stop with simulation ticks and are suppressed by
 Animations Off; static ground cues and the weather HUD remain visible. Turning
 effects off never changes weather mechanics. Pause and results freeze weather.
