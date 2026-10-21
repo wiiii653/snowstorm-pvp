@@ -1,4 +1,5 @@
 #include "SceneRenderer.hpp"
+#include "TitleEffects.hpp"
 #include "ArcadeAudio.hpp"
 #include "Controllers.hpp"
 #include "InputProjection.hpp"
@@ -154,6 +155,7 @@ int run(int argc, char* argv[])
     if (exportMap) { snowstorm::saveArena(*exportMap,selectedArena); return 0; }
     const snowstorm::ResourceManager resources(assetRoot);
     const snowstorm::SceneRenderer renderer(resources);
+    snowstorm::TitleEffects titleEffects;
     sf::RenderTexture pixelFrame({snowstorm::SceneRenderer::pixelWidth,
                                    snowstorm::SceneRenderer::pixelHeight});
     pixelFrame.setSmooth(false);
@@ -175,9 +177,12 @@ int run(int argc, char* argv[])
             overlay.keyboardAutoFire=settings.keyboardAutoFire;
             overlay.keyboardBindings=settings.keyboardBindings;
             overlay.padBindings=settings.padBindings;
-            renderer.draw(pixelFrame,snowstorm::World(settings.matchRules(),selectedArena),false,
+            const snowstorm::World initialWorld(settings.matchRules(),selectedArena);
+            snowstorm::WeatherFeedback initialWeather;
+            initialWeather.reset(initialWorld);
+            renderer.draw(pixelFrame,initialWorld,false,
                           {"",settings.opponent==snowstorm::Opponent::Computer ? "CPU" : ""},
-                          {},{},settings.animations,noAudio,{},overlay);
+                          {},{},settings.animations,noAudio,{},overlay,initialWeather);
         }
         pixelFrame.display();
         present(frame, pixelFrame.getTexture());
@@ -579,6 +584,8 @@ int run(int argc, char* argv[])
         }
         if (!window.isOpen()) break;
         const double elapsed=clock.restart().asSeconds();
+        if (menu.screen==Screen::Title && window.hasFocus() && settings.animations)
+            titleEffects.update(elapsed);
         std::array<snowstorm::Vector2,2> input{}, aim{};
         std::array<bool,2> twinStick{}, aimLocked{}, keyboardThrowHeld{};
         if (window.hasFocus())
@@ -655,7 +662,10 @@ int run(int argc, char* argv[])
         else if (menu.screen==Screen::Settings) renderer.drawSettings(pixelFrame,draft,menu.selected,setupStatus);
         else if (menu.screen==Screen::Controls) renderer.drawControls(pixelFrame,settings,menu.controlsPage);
         else if (menu.screen==Screen::ControllerTest) renderer.drawControllerTest(pixelFrame,pads,controllers.labels(),controllers.names());
-        else if (menu.screen==Screen::Title) renderer.drawTitle(pixelFrame,!audio || audio->muted(),settings.opponent,menu.selected,controllers.labels(),settings.uiScale,settings.difficulty);
+        else if (menu.screen==Screen::Title)
+            renderer.drawTitle(pixelFrame,titleEffects,!audio || audio->muted(),settings.opponent,
+                               menu.selected,controllers.labels(),settings.uiScale,
+                               settings.difficulty,settings.animations);
         else
         {
             auto labels=controllers.labels();
@@ -671,7 +681,7 @@ int run(int argc, char* argv[])
             overlay.padBindings=settings.padBindings;
             renderer.draw(pixelFrame,world,menu.screen==Screen::Paused,labels,
                           settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{},
-                          feedback.bursts(),settings.animations,!audio || audio->muted(),feedback.puddles(),overlay);
+                          feedback.bursts(),settings.animations,!audio || audio->muted(),feedback.puddles(),overlay,feedback.weather());
         }
         pixelFrame.display();
         present(window,pixelFrame.getTexture());

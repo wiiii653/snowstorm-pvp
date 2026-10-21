@@ -48,6 +48,14 @@ and accessibility preserving weather. All AI levels complete an idle-target matc
 in each weather mode. Distinct precipitation and both UI sizes require rendered
 inspection; weather balance remains a human playtest task.
 
+`WeatherFeedbackTests.cpp` covers gradual bounded snow, separate cover/prop IDs,
+snow-to-rain melting and drying, precipitation blends, tree shedding/recoating,
+wall removal/replacement, tick catch-up, repeated paused observations, frozen
+results and reset. A temporary SFML preview harness renders clear/snow/blizzard,
+the rain transition at 2/5/11 seconds, both UI sizes and Animations Off. Identical
+pixel checks verify that repeated paused observations leave the frame unchanged.
+These offscreen previews do not replace live controller or weather-balance tests.
+
 Map/difficulty/accessibility checks cover keyboard conflict swaps and injected
 sampling, controller conflicts, strict defaulted JSON fields/round trips,
 invalid-save preservation and preference merges preserving match setup. Virtual
@@ -183,6 +191,13 @@ Music smoke validation decodes both supplied MP3s with SFML, exercises title and
 gameplay switching, pause/resume, mute/unmute, and stop, and renders the title
 screen for visual inspection. Listening for mix balance and testing title entry
 with physical controllers remain manual checks.
+
+Title-effects validation uses a temporary SFML render harness: previews at 0, 10,
+30, 120 and 600 cosmetic seconds, both UI sizes and Animations Off. Pixel checks
+verify unchanged menu contents as snow collects, a static effects-off rendering,
+and identical title frames after 30 seconds at 30 and 120 render updates per second.
+These are offscreen graphics checks; focus and menu lifecycle gating were inspected
+in the client loop, without a new live-input smoke run.
 
 Slow-motion slide regression coverage checks the 36-tick duration, original
 3.2-unit range, slower-than-walking travel, normal opponent/projectile speed,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/simulation/World.hpp"
+#include "WeatherFeedback.hpp"
 #include <tweeny/tweeny.h>
 #include <array>
 #include <vector>
@@ -49,6 +50,7 @@ public:
     [[nodiscard]] const std::vector<SnowBurst>& bursts() const { return bursts_; }
     [[nodiscard]] const std::vector<WallPuddle>& puddles() const { return puddles_; }
     [[nodiscard]] const std::array<CombatNotice,2>& notices() const { return notices_; }
+    [[nodiscard]] const WeatherFeedback& weather() const { return weather_; }
 private:
     struct Track
     {
@@ -66,5 +68,6 @@ private:
     std::vector<WallPuddle> puddles_;
     std::array<CombatNotice,2> notices_{};
     std::array<bool,2> moving_{};
+    WeatherFeedback weather_;
 };
 }

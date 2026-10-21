@@ -106,6 +106,12 @@ active match. Failed map loading or file writing keeps the current match intact.
 
 ## Arcade presentation
 
+Client-owned `TitleEffects` advances a bounded seeded snowfall at 60 cosmetic steps
+per second while the title is focused and animations are enabled. Collision follows
+the upper silhouette of the shared bitmap glyphs; per-column snow caps are bounded.
+The renderer batches pixel geometry for copper ribbons, chrome lettering and snow.
+This title clock never advances World or CombatFeedback and freezes off-screen.
+
 CombatFeedback also exposes tick-local accepted-action cues and a bounded set of
 24-tick snow bursts. Re-observing a tick clears cues without advancing animation;
 reset clears both. Respawn timer resets must not be interpreted as throws.
@@ -191,3 +197,13 @@ CombatFeedback; predicted expiry is no longer used to infer puddles. Rendering
 reads this state for precipitation, static ground cues and the weather HUD.
 Pausing does not sample a separate clock. Settings/F2 choose dynamic or fixed
 conditions; accessibility saves preserve that choice. See [weather](WEATHER.md).
+
+CombatFeedback owns a headless `WeatherFeedback` observer with bounded per-object
+powder, fallen tree snow, ground snow, wetness and precipitation blend values.
+It advances only when World ticks advance and resets with the match. Coatings
+use separate cover/prop/wall identities; removed walls discard their coating.
+Tree hits shed current powder and later snowfall recoats the branches. Rain
+melts coatings and fallen snow without changing permanent objects or wall mass.
+`WeatherRenderer` batches clipped pixel geometry into ground, back and foreground
+passes, with roof/canopy landing estimates and integrated cosmetic wind travel.
+Neither feedback nor rendering writes to World; no dependencies are added.

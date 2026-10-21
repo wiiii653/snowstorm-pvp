@@ -38,14 +38,30 @@ visible current wind; it can miss when a gust changes during flight.
 
 ## Presentation and accessibility
 
-Rain uses blue falling streaks, splash marks and reflective wet ice. Snow uses
-slow drifting flakes, larger snow crystals and pale snow banks. Blizzards use
-denser trails aligned with the projected simulation wind. A compass heading shows where wind pushes shots. The compact weather footer
-shows condition, rain/snow rule effects, and the final three-second forecast,
-using either UI size. No camera shake or flashing is
-added. Precipitation and ripples stop with simulation ticks and are suppressed by
-Animations Off; static ground cues and the weather HUD remain visible. Turning
-effects off never changes weather mechanics. Pause and results freeze weather.
+Snow and blizzards gradually coat tree branches, snowmen's hats, permanent cover
+roofs and temporary walls with uneven powder. Objects start lightly dusted; a full
+new coating takes roughly 15 seconds in snow or 10 seconds in a blizzard, with
+small per-object variations and a bounded cap. Rain washes a full coating away
+over ten seconds, with drips from branches, hats and roof edges. Clear weather
+melts powder slowly. Permanent snowmen, cover and wall bodies retain their normal
+collision, health and lifetime rules; these coatings are cosmetic.
+
+The first projectile hit on a tree sheds its current coating into ground piles.
+New snowfall can cover those branches again; rain also melts the fallen powder.
+Ground drifts build gradually, while rain creates shallow reflective patches that
+remain wet and dry gradually after rain stops.
+
+Rain uses three depths of streaks, landing splashes and wet-surface ripples. Snow
+uses drifting flakes with blue shadow pixels for contrast on the white ground.
+Blizzards add denser wind trails, broken gust ribbons and a restrained cool haze.
+Particles land on approximate roof/canopy surfaces. Precipitation fades between
+conditions over half a second; integrated, smoothed cosmetic wind avoids moving
+the entire particle field abruptly when a gust turns. A compass heading shows
+where the authoritative wind pushes shots. The compact weather footer shows
+condition, rain/snow rule effects and the final three-second forecast, in either
+UI size. Precipitation, drips and ripples freeze with simulation ticks and are
+suppressed by Animations Off; coatings, ground cues and the weather HUD remain
+visible. Pause and results freeze weather. No camera shake or flashing is added.
 
 ## Settings and boundaries
 
@@ -63,5 +79,7 @@ build/platform; cross-platform bitwise determinism is not claimed.
 Headless checks cover phase boundaries, seed permutations, slide timing/range,
 existing-wall transitions, exact melt events/puddles, both players' wind drift,
 in-flight gust changes, swept cover collision, snowman shots, settings, replay,
-results freeze and rematch. Human weather balance and physical input feel remain
-playtest work.
+results freeze and rematch. Weather-feedback tests cover gradual accumulation,
+rain melting/drying, overlapping cover/prop IDs, tree shedding/recoating, wall
+removal/replacement and paused/results/reset behavior. Human weather balance and
+physical input feel remain playtest work.

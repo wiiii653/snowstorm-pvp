@@ -12,6 +12,7 @@
 namespace snowstorm
 {
 struct ControllerFrame;
+class TitleEffects;
 struct PlayOverlay
 {
     int selected{0};
@@ -39,9 +40,11 @@ public:
     static constexpr unsigned pixelWidth = 640;
     static constexpr unsigned pixelHeight = 360;
     explicit SceneRenderer(const ResourceManager& resources);
-    void drawTitle(sf::RenderTarget& target, bool muted, Opponent opponent = Opponent::Human,
-                   int selected = 0, const std::array<std::string,2>& controllers = {},
-                   int uiScale = 1, ComputerDifficulty difficulty = ComputerDifficulty::Normal) const;
+    void drawTitle(sf::RenderTarget& target, const TitleEffects& effects, bool muted,
+                   Opponent opponent = Opponent::Human, int selected = 0,
+                   const std::array<std::string,2>& controllers = {},
+                   int uiScale = 1, ComputerDifficulty difficulty = ComputerDifficulty::Normal,
+                   bool animated = true) const;
     void drawControls(sf::RenderTarget& target, const Settings& settings, int page) const;
     [[nodiscard]] static int controlsPages(const Settings& settings);
     void drawAccessibility(sf::RenderTarget& target, const Settings& settings, int selected,
@@ -53,7 +56,7 @@ public:
               const std::array<PlayerFeedback,2>& feedback = {},
               const std::vector<SnowBurst>& bursts = {}, bool effects = true,
               bool muted = false, const std::vector<WallPuddle>& puddles = {},
-              const PlayOverlay& overlay = {}) const;
+              const PlayOverlay& overlay = {}, const WeatherFeedback& weather = {}) const;
 
     void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
                       std::string_view status) const;

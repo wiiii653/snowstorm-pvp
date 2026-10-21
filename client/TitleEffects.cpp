@@ -1,0 +1,242 @@
+#include "TitleEffects.hpp"
+#include "BitmapFont.hpp"
+
+#include <SFML/Graphics/Vertex.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+namespace
+{
+using C = sf::Color;
+
+// One draw call per layer, with integral coordinates and no filtered textures.
+class Pixels
+{
+public:
+    explicit Pixels(std::size_t capacity)
+    {
+        vertices_.reserve(capacity * 6);
+    }
+
+    void rect(int x, int y, int width, int height, C color)
+    {
+        const float left = static_cast<float>(x), top = static_cast<float>(y);
+        const float right = static_cast<float>(x + width), bottom = static_cast<float>(y + height);
+        for (const auto p : std::array<sf::Vector2f, 6>{
+                 {{left, top}, {right, top}, {left, bottom},
+                  {left, bottom}, {right, top}, {right, bottom}}})
+            vertices_.push_back({p, color, {}});
+    }
+
+    void draw(sf::RenderTarget& target) const
+    {
+        target.draw(vertices_.data(), vertices_.size(), sf::PrimitiveType::Triangles);
+    }
+
+private:
+    std::vector<sf::Vertex> vertices_;
+};
+
+C chrome(int y, double seconds)
+{
+    constexpr std::array<C, 7> colors{{{83, 128, 173}, {144, 213, 226}, {245, 253, 244},
+                                     {107, 187, 213}, {45, 78, 121}, {157, 188, 223},
+                                     {83, 128, 173}}};
+    const float band =
+        std::fmod(static_cast<float>(y) + static_cast<float>(seconds * 2), 48.0F) / 8;
+    const auto index = static_cast<std::size_t>(band);
+    const float blend = band - static_cast<float>(index);
+    const auto channel = [&](std::uint8_t a, std::uint8_t b) {
+        return static_cast<std::uint8_t>(a + (static_cast<float>(b) - a) * blend);
+    };
+    const C a = colors[index], b = colors[index + 1];
+    return {channel(a.r, b.r), channel(a.g, b.g), channel(a.b, b.b)};
+}
+} // namespace
+
+namespace snowstorm
+{
+TitleEffects::TitleEffects()
+{
+    // Collision uses the same bitmap as the menu font, including each letter's gaps.
+    for (int x = 0; x < logoWidth; ++x)
+    {
+        const int letter = x / (6 * logoScale), pixel = (x / logoScale) % 6;
+        if (pixel == 5) continue;
+        const auto& glyph = bitmap::glyphs[static_cast<std::size_t>(logo[letter] - 'A')];
+        for (int y = 0; y < 7; ++y)
+            if (glyph[static_cast<std::size_t>(y)] & (16U >> pixel))
+            {
+                columns_[static_cast<std::size_t>(x)].surface = logoTop + y * logoScale;
+                break;
+            }
+    }
+    for (std::size_t i = 0; i < flakes_.size(); ++i)
+    {
+        flakes_[i].layer = static_cast<unsigned>(i % 3);
+        respawn(flakes_[i], true);
+    }
+}
+
+std::uint32_t TitleEffects::random()
+{
+    seed_ = seed_ * 1664525U + 1013904223U;
+    return seed_;
+}
+
+void TitleEffects::respawn(Flake& flake, bool initial)
+{
+    flake.x = static_cast<float>(random() % 6400) / 10;
+    flake.y = initial ? static_cast<float>(random() % 3600) / 10
+                      : -2 - static_cast<float>(random() % 32);
+    flake.speed = 18 + static_cast<float>(flake.layer) * 15 + static_cast<float>(random() % 14);
+    flake.phase = static_cast<float>(random() % 628) / 100;
+}
+
+void TitleEffects::update(double seconds)
+{
+    // Fixed cosmetic steps keep deposition independent of render rate. Ignore time
+    // spent suspended; callers stop updates while hidden, unfocused or effects-off.
+    if (!std::isfinite(seconds) || seconds <= 0) return;
+    constexpr double stepSeconds = 1.0 / 60;
+    accumulator_ += std::min(seconds, 0.1);
+    while (accumulator_ >= stepSeconds)
+    {
+        step();
+        accumulator_ -= stepSeconds;
+    }
+}
+
+void TitleEffects::step()
+{
+    ++tick_;
+    const float seconds = static_cast<float>(tick_ % 216000) / 60;
+    for (auto& column : columns_)
+        column.depth = std::max(0.0F, column.depth - 0.012F / 60);
+    for (auto& flake : flakes_)
+    {
+        const float previousY = flake.y;
+        flake.y += flake.speed / 60;
+        flake.x += (3 + 7 * std::sin(seconds * 0.6F + flake.phase)) / 60;
+        if (flake.x < 0) flake.x += 640;
+        if (flake.x >= 640) flake.x -= 640;
+        const int x = static_cast<int>(flake.x) - logoLeft;
+        if (flake.layer != 0 && x >= 0 && x < logoWidth)
+        {
+            const auto& column = columns_[static_cast<std::size_t>(x)];
+            const float top = static_cast<float>(column.surface) - std::floor(column.depth);
+            if (column.surface >= 0 && previousY <= top && flake.y >= top)
+            {
+                // A small soft footprint makes irregular drifts. Caps stay shallow
+                // enough that the letter shapes remain legible after a long idle.
+                for (int offset = -3; offset <= 3; ++offset)
+                {
+                    const int neighbor = x + offset;
+                    if (neighbor < 0 || neighbor >= logoWidth) continue;
+                    auto& snow = columns_[static_cast<std::size_t>(neighbor)];
+                    if (snow.surface != column.surface) continue;
+                    const float amount = 1.25F - static_cast<float>(std::abs(offset)) * 0.3F;
+                    const float limit = 6 + static_cast<float>((neighbor / 5 + neighbor / 17) % 4);
+                    snow.depth = std::min(limit, snow.depth + amount);
+                }
+                respawn(flake, false);
+            }
+        }
+        if (flake.y >= 360) respawn(flake, false);
+    }
+}
+
+void TitleEffects::drawBackdrop(sf::RenderTarget& target, bool animated) const
+{
+    const float seconds = animated ? static_cast<float>(tick_ % 216000) / 60 : 0;
+    Pixels pixels(2000);
+    for (int y = 0; y < 360; y += 4)
+        pixels.rect(0, y, 640, 4, C(15 + y / 90, 24 + y / 45, 44 + y / 60));
+    // Low-contrast sine ribbons recall copper bars without flashing the menu.
+    constexpr std::array<C, 3> ribbons{{{35, 66, 91}, {43, 87, 105}, {54, 103, 116}}};
+    for (int band = 0; band < 3; ++band)
+        for (int x = 0; x < 640; x += 2)
+        {
+            const float wave =
+                std::sin(static_cast<float>(x) * 0.012F + seconds * 0.25F + band * 0.7F);
+            const int y = 39 + band * 10 + static_cast<int>(wave * 14);
+            pixels.rect(x, y, 2, 3, ribbons[static_cast<std::size_t>(band)]);
+            pixels.rect(x, y + 3, 2, 5, C(25, 48, 70));
+        }
+    if (animated)
+    {
+        for (const auto& flake : flakes_)
+            if (flake.layer == 0)
+                pixels.rect(static_cast<int>(flake.x), static_cast<int>(flake.y), 1, 1,
+                            C(82, 121, 145));
+    }
+    else
+    {
+        for (int i = 0; i < 75; ++i)
+            pixels.rect((i * 83 + 13) % 640, (i * 43 + 7) % 360, 1, 1, C(82, 121, 145));
+    }
+    pixels.draw(target);
+}
+
+void TitleEffects::drawLogo(sf::RenderTarget& target, bool animated) const
+{
+    Pixels pixels(5000);
+    const double seconds = animated ? static_cast<double>(tick_ % 216000) / 60 : 0;
+    for (std::size_t letter = 0; letter < logo.size(); ++letter)
+    {
+        const auto& glyph = bitmap::glyphs[static_cast<std::size_t>(logo[letter] - 'A')];
+        for (int y = 0; y < 7; ++y)
+            for (int x = 0; x < 5; ++x)
+                if (glyph[static_cast<std::size_t>(y)] & (16U >> x))
+                {
+                    const int left = logoLeft + (static_cast<int>(letter) * 6 + x) * logoScale;
+                    const int top = logoTop + y * logoScale;
+                    pixels.rect(left + 3, top + 4, logoScale, logoScale, C(7, 16, 33));
+                    pixels.rect(left - 1, top - 1, logoScale + 2, logoScale + 2, C(27, 54, 79));
+                }
+    }
+    for (std::size_t letter = 0; letter < logo.size(); ++letter)
+    {
+        const auto& glyph = bitmap::glyphs[static_cast<std::size_t>(logo[letter] - 'A')];
+        for (int y = 0; y < 7 * logoScale; ++y)
+            for (int x = 0; x < 5; ++x)
+                if (glyph[static_cast<std::size_t>(y / logoScale)] & (16U >> x))
+                {
+                    const int left = logoLeft + (static_cast<int>(letter) * 6 + x) * logoScale;
+                    pixels.rect(left, logoTop + y, logoScale, 1, chrome(y, seconds));
+                }
+    }
+    if (animated)
+        for (int x = 0; x < logoWidth; ++x)
+        {
+            const auto& column = columns_[static_cast<std::size_t>(x)];
+            const int depth = static_cast<int>(column.depth);
+            if (column.surface < 0 || depth == 0) continue;
+            const int top = column.surface - depth;
+            pixels.rect(logoLeft + x, top + 2, 1, depth + 2, C(115, 169, 192));
+            pixels.rect(logoLeft + x, top, 1, depth + 1, C(218, 239, 236));
+            pixels.rect(logoLeft + x, top, 1, 1, C(245, 253, 244));
+        }
+    pixels.draw(target);
+}
+
+void TitleEffects::drawSnow(sf::RenderTarget& target) const
+{
+    Pixels pixels(flakes_.size() * 3);
+    for (const auto& flake : flakes_)
+    {
+        if (flake.layer == 0) continue;
+        const int x = static_cast<int>(flake.x), y = static_cast<int>(flake.y);
+        // Keep the selection, instructions and device labels free of foreground snow.
+        if (y >= 82 && x >= 55 && x <= 583) continue;
+        const bool near = flake.layer == 2;
+        pixels.rect(x, y, near ? 2 : 1, near ? 2 : 1,
+                    near ? C(231, 246, 242) : C(142, 187, 208));
+        if (near && flake.speed > 54)
+            pixels.rect(x, y - 1, 1, 1, C(104, 153, 183));
+    }
+    pixels.draw(target);
+}
+} // namespace snowstorm

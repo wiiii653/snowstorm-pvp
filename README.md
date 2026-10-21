@@ -23,6 +23,12 @@ The original open arenas and three cover layouts are available; players can buil
 temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Player customization remains planned. Networking is deferred;
 its optional server is only a scaffold.
 
+The title features copper-style sine ribbons, an ice/chrome logo and layered pixel
+snowfall that gradually settles on the letters. F2 **Animations Off** disables
+the title animation; snow pauses when the title is hidden or the window loses focus.
+
+![Title snowfall settling on the letters](screenshots/title-effects.png)
+
 ## In-game screenshot
 
 ![Snowstorm PvP gameplay on Frosty Crossroads](screenshots/gameplay.png)
@@ -192,10 +198,16 @@ Weather row also offers fixed conditions for practice.
 - **Blizzard:** changing wind bends all snowballs; watch the wind arrow.
 
 Existing walls react immediately. Slides keep the duration set when they start.
-Rain streaks and splashes, drifting snow, and wind-driven blizzard trails have
-separate graphics. Animations Off keeps the weather rules and HUD while hiding
-precipitation. Permanent cover and holiday props remain solid. See
+Snow gradually builds uneven caps on branches, snowmen's hats, cover roofs and
+temporary walls. Rain melts this powder into drips and persistent wet patches;
+hit trees shed their current snow and can become snowy again. Layered rain and
+snow land on roofs/canopies, with splash ripples, blizzard gust ribbons and smooth
+weather transitions. Animations Off keeps coatings, weather rules and the HUD
+while hiding precipitation, drips and ripples. Permanent cover and holiday props remain solid. See
 [weather rules and settings](AgentDocs/WEATHER.md).
+
+[Blizzard and accumulated snow](screenshots/weather-blizzard.png) /
+[Rain after the powder melts](screenshots/weather-rain.png).
 
 ## PS4 / PS5 / Xbox controllers
 

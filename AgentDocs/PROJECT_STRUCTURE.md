@@ -21,10 +21,14 @@ src/
 client/
   main.cpp              SFML application, screens, input loop, CLI
   SceneRenderer.*       pixel-art rendering and HUD
+  TitleEffects.*        client-only snowfall, letter snow caps and copper/chrome title
+  BitmapFont.hpp        shared original bitmap glyphs for menus and title geometry
   Controllers.*         client-only SDL controller input adapter
   InputProjection.hpp   camera/world directional conversion
   ArcadeAudio.*         client-only music and sound playback
   CombatFeedback.*      tick-based presentation feedback
+  WeatherFeedback.*     headless tick-based cosmetic snow/wetness history
+  WeatherRenderer.*     layered precipitation, landing contacts and ground effects
 server/                 optional headless scaffold entry point
 assets/                 sprites, music, sound, and license manifest
 data/maps/              bundled native JSON and LDtk arenas

@@ -15,12 +15,14 @@ void CombatFeedback::reset(const World& world)
     result_=world.result();
     previous_=world.players();
     tick_=world.tick();
+    weather_.reset(world);
 }
 void CombatFeedback::observe(const World& world)
 {
     events_.clear();
     if (world.tick()<tick_) { reset(world); return; }
     if (world.tick()==tick_) return; // Paused/results renders cannot advance effects.
+    weather_.observe(world);
     for (auto& notice:notices_)
         if (world.tick()>=notice.until) notice={};
     for (const auto& hit:world.playerHits())

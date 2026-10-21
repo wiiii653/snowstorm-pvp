@@ -99,6 +99,14 @@ may downscale with nearest-neighbor filtering. No antialiasing or smooth fonts.
 
 ## Implemented arcade polish
 
+The title has a larger ice/chrome bitmap logo, slow sine-wave copper ribbons and
+three depths of falling pixel snow. Nearer flakes land on the actual upper letter
+silhouettes and gradually build uneven snow caps, bounded to keep the name readable.
+Foreground snow stays clear of menu rows and instructions. This cosmetic animation
+has its own seeded, fixed-step client state; it runs only on the focused title,
+freezes in other screens, and resumes on return. F2 Animations Off shows a static
+logo and ribbons without falling snow or caps. Both UI sizes use the same logo.
+
 The full-width arena uses sparse falling snow, compact score cards, slide countdowns, a final-30-seconds timer accent,
 and a striped results card. Snow bursts mark hits, knockouts, slide starts,
 building, bulb shattering and respawns; knockout labels distinguish eliminations.
@@ -149,11 +157,15 @@ A single footer line below the arena shows current weather, rain/snow modifiers
 and the final three-second forecast. Blizzards show the compass heading of the
 world wind's push direction. Both UI sizes retain the full arena. Essential hit
 and aim-lock notices appear below the top HUD, clear of the weather strip.
-Rain uses streaks, splashes and wet reflections; snow uses drifting flakes and
-snow banks; blizzards use denser wind-driven trails projected like snowballs.
-Animations Off suppresses precipitation and ripples while retaining static ground
-cues and the weather HUD. All animation follows simulation ticks, freezes during
-pause/results, and adds no camera shake or flashes. See [weather](WEATHER.md).
+Rain uses layered streaks, landing splashes, roof/branch drips and persistent wet
+reflections. Snow gradually builds uneven caps on branches, hats, cover roofs and
+temporary walls, with ground drifts and blue-shadowed flakes. Rain melts those
+coatings over time; hit trees shed current powder and can become snowy again.
+Blizzards add denser wind trails, gust ribbons and cool haze. Precipitation blends
+between conditions; integrated cosmetic wind keeps particles continuous across
+gust changes. Animations Off suppresses precipitation, drips and ripples while
+retaining coatings, ground cues and the weather HUD. Animation follows ticks and
+freezes during pause/results, with no camera shake or flashes. See [weather](WEATHER.md).
 
 ## Compact gameplay HUD
 
@@ -170,7 +182,8 @@ front edge unobscured.
 
 Trees use five asymmetric branch whorls, drooping needle tips, shaded bark and
 broken snow pillows. Tree hits
-shed snow from all five layers and leave rounded clumps around the trunk. Snowmen
+shed their current snow from all five layers and leave clumps around the trunk;
+rain melts these piles and snowfall can recoat the branches. Snowmen
 use three shaded snowballs, twig arms, charcoal felt hats, muted woven scarves
 and small coal features. The raised-arm windup, target cross, bulb lights and
 recharge feedback remain visible. All geometry is native pixel art; collision

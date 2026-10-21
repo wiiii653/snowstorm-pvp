@@ -59,3 +59,9 @@ and grants 54-tick slides; snow halves melting and grants 27-tick slides. Clear
 and blizzard retain 36-tick slides. Blizzard wind accelerates all snowballs and
 turns every 150 ticks. Permanent map cover and holiday props remain solid. HUD,
 rain/snow/wind effects and settings are described in [weather](AgentDocs/WEATHER.md).
+
+Match snowfall gradually coats branches, hats, permanent cover and temporary
+walls. Rain melts cosmetic powder and fallen tree snow into wet surfaces; snowfall
+can recoat hit trees. Headless WeatherFeedback follows match ticks and resets with
+the match. Layered precipitation, roof/canopy contacts, drips, ripples and blizzard
+gusts are presentation only; Animations Off hides motion and retains surface cues.
