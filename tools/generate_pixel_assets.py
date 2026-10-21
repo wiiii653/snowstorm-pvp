@@ -67,4 +67,4 @@ palette = {'O': (28, 49, 62), 's': (63, 119, 116), 't': (42, 82, 86),
 pixels = [(0, 0, 0, 0)] * (20 * 32)
 draw(pixels, 20, 0, 0, TREE, palette)
 png('pine.png', 20, 32, pixels)
-print('Generated 28x36 players (39 poses, 4 facings), 48x48 slides (6 poses, 8 facings), and legacy pine.')
+print('Generated 28x36 players (47 poses, 4 facings), 48x48 slides (6 poses, 8 facings), and legacy pine.')

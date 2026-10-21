@@ -165,6 +165,60 @@ void TitleEffects::drawBackdrop(sf::RenderTarget& target, bool animated) const
             pixels.rect(x, y, 2, 3, ribbons[static_cast<std::size_t>(band)]);
             pixels.rect(x, y + 3, 2, 5, C(25, 48, 70));
         }
+    // Dithered aurora curtains and layered winter scenery use the title clock only.
+    for (int x=0;x<640;x+=4)
+    {
+        const float phase=static_cast<float>(x)*0.014F;
+        const int crest=92+static_cast<int>(std::sin(phase+seconds*0.16F)*18);
+        const int length=22+static_cast<int>((1+std::sin(phase*2.1F-seconds*0.21F))*12);
+        for(int y=0;y<length;y+=3)
+        {
+            const auto alpha=static_cast<std::uint8_t>(85*(1-static_cast<float>(y)/length));
+            pixels.rect(x,crest+y,3,2,C(76,190,161,alpha));
+            pixels.rect(x,crest+y-10,2,1,C(137,119,202,alpha/2));
+        }
+    }
+    // Pixel moon, with a shaded crescent edge, stays well clear of the logo.
+    for(int row=-10;row<=10;++row)
+    {
+        const int half=static_cast<int>(std::sqrt(static_cast<float>(100-row*row)));
+        pixels.rect(580-half,29+row,half*2+1,1,C(195,218,214));
+        if(half>3) pixels.rect(580-half,29+row,3,1,C(123,159,177));
+    }
+    for(int layer=0;layer<3;++layer)
+    {
+        const float drift=std::sin(seconds*0.07F)*static_cast<float>(3+layer*5);
+        const int baseline=195+layer*60;
+        const C body=layer==0 ? C(40,66,88) : layer==1 ? C(55,85,108) : C(79,112,132);
+        for(int x=0;x<640;x+=2)
+        {
+            const float sample=static_cast<float>(x)+drift;
+            const int y=baseline+static_cast<int>(std::sin(sample*0.009F+layer)*15+
+                                                 std::sin(sample*0.023F)*6);
+            pixels.rect(x,y,2,360-y,body);
+            pixels.rect(x,y,2,2,layer==2 ? C(164,193,198) : C(91,127,150));
+        }
+        for(int tree=0;tree<15;++tree)
+        {
+            const int x=tree*49-20+static_cast<int>(drift);
+            const int foot=baseline+12+(tree*13)%19;
+            const int height=24+layer*12+(tree*7)%17;
+            pixels.rect(x-1,foot-height,3,height,C(23,47,61));
+            for(int tier=0;tier<4;++tier)
+            {
+                const int tip=foot-height+tier*height/5;
+                for(int row=0;row<height/3;++row)
+                {
+                    const int half=2+row/2+tier;
+                    pixels.rect(x-half,tip+row,2*half+1,1,C(24+layer*4,57+layer*5,70+layer*7));
+                    if(row<3) pixels.rect(x-half,tip+row,half+2,1,C(116,154,170));
+                }
+            }
+        }
+    }
+    // Copper footrail frames the menu without moving its contents.
+    for(int row=0;row<5;++row)
+        pixels.rect(0,355+row,640,1,C(91+row*22,64+row*14,62+row*10));
     if (animated)
     {
         for (const auto& flake : flakes_)

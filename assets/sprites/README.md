@@ -5,12 +5,13 @@ The standard-library-only generator uses the editable pixel patterns and palette
 in `tools/player_sprite_art.py`; the legacy pine pattern stays in the entry script.
 PNG output is deterministic; no image-generation service or external art is used.
 
-- `players.png`: 112x2808 RGBA atlas. Each cell is **28x36 native pixels**, with a
+- `players.png`: 112x3384 RGBA atlas. Each cell is **28x36 native pixels**, with a
   feet anchor at (14,35). Columns are front, back, right, and left. Each player
-  has 39 rows: blue first, then orange. Rows within each player are eight walk
+  has 47 rows: blue first, then orange. Rows within each player are eight walk
   poses (0–7), idle/breathe/blink (8–10), three throw follow-throughs combined
   with all eight leg poses (11–34), shallow/mid/deep crouches (35–37), and an
-  upright face-covering reaction (38). Metadata lives in `client/PlayerSprite.hpp`.
+  upright face-covering reaction (38), and collapse/cap-bounce/settle knockout poses
+  (39–42), followed by four raised-mitten victory poses (43–46). Metadata lives in `client/PlayerSprite.hpp`.
 - `players_slide.png`: 384x576 RGBA atlas with **48x48** cells. Columns are down/up
   overhead poses, right/left side profiles, then down-right, down-left, up-left,
   and up-right diagonal poses. Rows are six blue animation poses, then six
@@ -35,3 +36,12 @@ PNG output is deterministic; no image-generation service or external art is used
 Render at 640x360, without smoothing. Sprite placement snaps to whole internal
 pixels. Use integer upscaling and letterboxing to avoid uneven pixels. Windows
 smaller than the internal resolution use nearest-neighbor downscaling as a fallback.
+
+Throw follow-throughs now articulate the throwing mitten separately from the ready
+arm and add a delayed pompom sway. Slide entry/recovery tuck the leading boot in
+both profile and overhead poses. Knockouts collapse for four ticks, then bounce
+and settle the cap over a snow cushion; the final pose holds from tick 18 until
+authoritative respawn. Animations Off shows the settled knockout immediately.
+
+Victory poses run on the results screen presentation clock; the frozen arena and
+match state do not advance. Animations Off selects a static raised-arm pose.

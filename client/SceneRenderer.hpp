@@ -16,6 +16,8 @@ class TitleEffects;
 struct PlayOverlay
 {
     int selected{0};
+    int introCount{0};
+    Tick victoryTick{0};
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
     bool backgroundOnly{false}; // Render the frozen arena beneath another menu window.

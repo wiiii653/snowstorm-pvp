@@ -93,6 +93,21 @@ struct LocalMenu
     }
 };
 
+// Client presentation time; advancing this never steps the authoritative World.
+struct MatchIntro
+{
+    double remaining{0};
+    void reset() { remaining=3.0; }
+    [[nodiscard]] bool active() const { return remaining>0; }
+    [[nodiscard]] int count() const { return active() ? (remaining>2 ? 3 : remaining>1 ? 2 : 1) : 0; }
+    bool advance(double elapsed, bool allowed)
+    {
+        if (!active() || !allowed || !(elapsed>0)) return false;
+        remaining=std::max(0.0,remaining-std::min(elapsed,0.25));
+        return !active();
+    }
+};
+
 // Repeated fire only requests normal-cooldown shots. Fresh presses remain separate
 // so holding a button cannot spend the rapid-slide allowance on consecutive ticks.
 inline bool heldThrowRequested(bool held, Tick nextTick, Tick throwReady) noexcept

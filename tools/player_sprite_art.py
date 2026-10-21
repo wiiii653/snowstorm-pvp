@@ -135,6 +135,9 @@ def standing(direction, frame, player, walk_frame=None):
     swing = (0, 1, 2, 1, 0, -1, -2, -1)[step] if walking else 0
     bob = -1 if step in (1, 2, 5, 6) or frame == 9 else 0
     sway = (0, -1, -1, 0, 0, 1, 1, 0)[step] if walking else 0
+    if 11 <= frame <= 13:
+        bob = (-1, 0, 0)[frame-11]
+        sway = (-1, 1, 0)[frame-11]
     # Tiny legs and broad boots make the body waddle, rather than march.
     if facing == 2:
         feet = [(8-swing, int(swing<0)*2), (16+swing, int(swing>0)*2)]
@@ -165,7 +168,9 @@ def standing(direction, frame, player, walk_frame=None):
         hands = [(3, 25+bob+swing//2), (21, 24+bob-swing//2)]
     else:
         hands = [(1, 25+bob+swing//2), (22, 22+bob-swing//2)]
-    for x, y in hands:
+    for hand_index, (x, y) in enumerate(hands):
+        if 18 <= frame <= 21 or (11 <= frame <= 13 and hand_index == 1):
+            continue
         c.stamp(x, y-2, ['.OOO.', 'OHHHO', 'OLHHO', 'OHHDO', '.WW..'])
         mitten(c, x, y+1)
     c.box(7, 22+bob, 15, 2, 'Y')
@@ -184,7 +189,7 @@ def standing(direction, frame, player, walk_frame=None):
         if facing == 2:
             c.box(21, 24+phase+bob, 6-phase, 4, 'O')
             c.box(22, 25+phase+bob, 4-phase, 2, 'H')
-            mitten(c, 23-phase, 23+phase+bob)
+            mitten(c, (23, 21, 20)[phase], (20, 24, 25)[phase]+bob)
         elif facing == 1:
             c.box(21, 19+phase*2+bob, 5, 8-phase, 'O')
             c.box(22, 20+phase*2+bob, 3, 5-phase, 'H')
@@ -192,7 +197,13 @@ def standing(direction, frame, player, walk_frame=None):
         else:
             c.box(21, 25+bob, 6, 4, 'O')
             c.box(22, 26+bob, 4, 2, 'H')
-            mitten(c, 22-phase, 26-phase+bob)
+            mitten(c, (21, 18, 20)[phase], (25, 27, 25)[phase]+bob)
+    if 18 <= frame <= 21:
+        lift = (0, 2, 3, 1)[frame-18]
+        for x in (1, 23):
+            c.box(x, 16-lift, 4, 12, 'O')
+            c.box(x+1, 17-lift, 2, 10, 'H')
+            mitten(c, x-1, 12-lift)
     if frame == 17:
         for x in (6, 18):
             c.box(x, 20, 4, 7, 'O')
@@ -238,16 +249,17 @@ def polygon(c, points, color):
 
 def slide_profile(frame, player):
     c = Canvas(48, 48)
-    lift = (5, 2, 0, 0, 2, 5)[frame]
+    lift = (5, 2, 0, 0, 3, 6)[frame]
+    tuck = (6, 3, 0, 0, 4, 8)[frame]
     lean = (8, 4, 0, -1, 4, 8)[frame]
     # Bent trailing knee folds underneath the hip; only the leading leg extends.
     polygon(c, [(25,30),(30,32),(30,35),(23,40),(14,39),(14,35),(22,35)], 'O')
     polygon(c, [(25,32),(28,33),(28,35),(22,38),(16,37),(23,36)], 'N')
     boot(c, 12, 35, 8)
-    polygon(c, [(24,31),(30,31),(35,33),(43,33),(44,38),(34,38),(27,36),(23,35)], 'O')
-    polygon(c, [(26,32),(30,33),(35,34),(42,34),(42,36),(34,36),(27,35)], 'N')
-    c.box(40, 33, 2, 4, 'I')
-    c.stamp(42, 29, ['.OOO.', 'OBBBO', 'OBPBO', 'OBBBO', 'OBBBO', 'OBBBO', 'OBBBO', '.OOOO', '..III'])
+    polygon(c, [(24,31),(30,31),(35,33),(43-tuck,33),(44-tuck,38),(34-tuck//2,38),(27,36),(23,35)], 'O')
+    polygon(c, [(26,32),(30,33),(35,34),(42-tuck,34),(42-tuck,36),(34-tuck//2,36),(27,35)], 'N')
+    c.box(40-tuck, 33, 2, 4, 'I')
+    c.stamp(42-tuck, 29, ['.OOO.', 'OBBBO', 'OBPBO', 'OBBBO', 'OBBBO', 'OBBBO', 'OBBBO', '.OOOO', '..III'])
     # The rear hand braces against the snow behind the hip.
     polygon(c, [(13+lean,24-lift),(16+lean,27-lift),(9,31),(9,36),(5,36),(5,29)], 'O')
     polygon(c, [(13+lean,26-lift),(14+lean,27-lift),(7,31),(7,35),(6,30)], 'H')
@@ -271,13 +283,14 @@ def slide_profile(frame, player):
 def slide_overhead(frame, player):
     c = Canvas(48, 48)
     lean = (2, 1, 0, -1, 1, 2)[frame]
+    tuck = (5, 2, 0, 0, 3, 6)[frame]
     # Asymmetric tackle viewed from above, never two straight parallel legs.
     polygon(c, [(20,25),(24,28),(18,34),(10,32),(10,28),(17,29)], 'O')
     polygon(c, [(20,27),(22,28),(17,32),(12,31),(12,30),(17,31)], 'N')
     boot(c, 10, 28, 8)
-    polygon(c, [(23,25),(29,26),(29,33),(31,40),(24,42),(23,34)], 'O')
-    polygon(c, [(25,27),(27,28),(27,33),(29,39),(25,39)], 'N')
-    boot(c, 23, 39, 9)
+    polygon(c, [(23,25),(29,26),(29,33),(31,40-tuck),(24,42-tuck),(23,34)], 'O')
+    polygon(c, [(25,27),(27,28),(27,33),(29,39-tuck),(25,39-tuck)], 'N')
+    boot(c, 23, 39-tuck, 9)
     # Braced rear arm and raised balancing arm form a readable triangular pose.
     polygon(c, [(15,17),(17,21),(9,25),(7,29),(3,27),(6,22)], 'O')
     polygon(c, [(15,19),(15,21),(8,24),(6,27),(5,26),(7,23)], 'H')
@@ -324,20 +337,46 @@ def diagonal_pose(pattern, degrees):
     return result
 
 
+def knockout(direction, phase, player):
+    if phase == 0:
+        return crouch(direction, 1, player)
+    c = Canvas()
+    # Boots poke out of a snow cushion; the cap bounces once before settling.
+    boot(c, 2, 30, 8)
+    boot(c, 18, 29, 8)
+    c.stamp(1, 29, ['.....IIIIIIIIIII..........',
+                    '..IIIWWWWWWWWWWWIII.......',
+                    '.IWWWWWWWWWWWWWWWWWII.....',
+                    'IWWWWWWWWWWWWWWWWWWWWII...',
+                    '.IIIIIIIIIIIIIIIIIIII....'])
+    h = Canvas()
+    head(h, 1, player)
+    cap_y = (0, 8, 12, 15)[phase]
+    c.stamp(0, cap_y, h.pattern()[:15])
+    if phase < 3:
+        c.box(3, 24, 2, 2, 'W')
+        c.box(24, 22, 2, 2, 'W')
+    return c.pattern(direction == 3)
+
+
 def generate_players(png, draw):
-    pixels = [(0, 0, 0, 0)] * (112 * 2808)
+    pixels = [(0, 0, 0, 0)] * (112 * 3384)
     for player in range(2):
-        for frame in range(39):
+        for frame in range(47):
             for direction in range(4):
                 if 11 <= frame < 35:
                     pattern = standing(direction, 11 + (frame - 11) // 8, player, (frame - 11) % 8)
                 elif 35 <= frame <= 37:
                     pattern = crouch(direction, frame - 35, player)
+                elif frame >= 43:
+                    pattern = standing(direction, 18+frame-43, player)
+                elif frame >= 39:
+                    pattern = knockout(direction, frame - 39, player)
                 else:
                     pattern = standing(direction, 17 if frame == 38 else frame, player)
-                draw(pixels, 112, direction * 28, (player * 39 + frame) * 36,
+                draw(pixels, 112, direction * 28, (player * 47 + frame) * 36,
                      pattern, palette(player))
-    png('players.png', 112, 2808, pixels)
+    png('players.png', 112, 3384, pixels)
     pixels = [(0, 0, 0, 0)] * (384 * 576)
     for player in range(2):
         for frame in range(6):

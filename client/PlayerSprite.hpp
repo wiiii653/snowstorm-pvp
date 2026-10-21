@@ -16,7 +16,18 @@ inline constexpr int blink = 10;
 inline constexpr int throwFirst = 11;
 inline constexpr int crouchFirst = throwFirst + 3 * walkFrames;
 inline constexpr int hurt = crouchFirst + 3;
-inline constexpr int frames = hurt + 1;
+inline constexpr int knockoutFirst = hurt + 1;
+inline constexpr int victoryFirst = knockoutFirst + 4;
+inline constexpr int frames = victoryFirst + 4;
+inline constexpr int victoryPose(Tick elapsed, bool animated)
+{
+    return animated ? static_cast<int>((elapsed/6)%4) : 2;
+}
+
+inline constexpr int knockoutPose(Tick elapsed, bool animated)
+{
+    return !animated || elapsed >= 18 ? 3 : elapsed >= 10 ? 2 : elapsed >= 4 ? 1 : 0;
+}
 inline constexpr int slideSize = 48;
 inline constexpr int slideFrames = 6;
 

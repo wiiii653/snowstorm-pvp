@@ -491,3 +491,53 @@ TEST_CASE("Shot-down walls do not leave a melted puddle", "[feedback][walls]")
     for (int i=0;i<600;++i) { world.step({}); feedback.observe(world); }
     REQUIRE(feedback.puddles().empty());
 }
+
+TEST_CASE("Knockout poses cover collapse and settling before authoritative respawn",
+          "[feedback][animation][knockout]")
+{
+    using namespace snowstorm;
+    World world;
+    for (int i=0; i<120; ++i) world.step({{{},{0,-1}}});
+    for (int i=0; i<105; ++i) world.step({{{},{-1,0}}});
+    world.step({{{1,0},{}}});
+    for (int i=0; i<200 && world.players()[1].health>0; ++i)
+        world.step({}, {world.tick()>=world.players()[0].throwReady,false});
+    REQUIRE(world.players()[1].health == 0);
+    const auto born = world.tick();
+    const auto deadline = world.players()[1].respawnAt;
+    REQUIRE(deadline-born == World::respawnDelay);
+    std::array<bool,4> seen{};
+    while (world.tick()<deadline)
+    {
+        REQUIRE(world.players()[1].health == 0);
+        const auto elapsed = world.tick()-born;
+        const int pose = playerSprite::knockoutPose(elapsed,true);
+        REQUIRE(pose>=0);
+        REQUIRE(pose<4);
+        seen[static_cast<std::size_t>(pose)] = true;
+        REQUIRE(playerSprite::knockoutPose(elapsed,false) == 3);
+        if (elapsed>=18) REQUIRE(pose == 3);
+        const auto frozenTick=world.tick();
+        REQUIRE(playerSprite::knockoutPose(world.tick()-born,true) == pose);
+        REQUIRE(world.tick()==frozenTick);
+        world.step({});
+    }
+    for (bool pose : seen) REQUIRE(pose);
+    REQUIRE(world.players()[1].health == 3);
+}
+
+TEST_CASE("Victory animation uses presentation ticks and a static accessibility pose", "[feedback][animation]")
+{
+    for (snowstorm::Tick tick=0;tick<96;++tick)
+    {
+        const int pose=snowstorm::playerSprite::victoryPose(tick,true);
+        REQUIRE(pose>=0);
+        REQUIRE(pose<4);
+        REQUIRE(pose==snowstorm::playerSprite::victoryPose(tick+24,true));
+        REQUIRE(snowstorm::playerSprite::victoryPose(tick,false)==2);
+    }
+    REQUIRE(snowstorm::playerSprite::victoryPose(0,true)==0);
+    REQUIRE(snowstorm::playerSprite::victoryPose(6,true)==1);
+    REQUIRE(snowstorm::playerSprite::victoryPose(12,true)==2);
+    REQUIRE(snowstorm::playerSprite::victoryPose(18,true)==3);
+}

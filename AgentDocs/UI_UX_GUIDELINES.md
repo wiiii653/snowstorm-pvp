@@ -253,3 +253,73 @@ use a consistent projected distance to clear hats and labels, at projectile heig
 Animations Off retains static slide/reaction cues but removes optional gait,
 idle, throwing and slide motion. Pause/results freeze all character motion;
 rematch clears it. Human two-player readability and animation-feel testing remains pending.
+
+## Crystal combat effects
+
+Client-only `ArcadeEffects` batches clipped pixel geometry for accepted-action
+snow rings, shaded powder, crystal stars and initial hit splinters. Knockouts
+use a larger double ring and more fragments; bulb breaks scatter pink, gold and
+blue glass; respawns lift crystals; building narrows the powder plume. Snowballs
+have shaded ice cores, ground shadows and six fading owner-coloured trail samples.
+Projectile art is cosmetic and does not enlarge collision radii.
+
+All ages come from existing World ticks and bounded CombatFeedback bursts. Pause
+and results therefore freeze effects. Animations Off hides bursts and trails,
+retaining the snowball core and shadow. Quads are batched into one draw and clipped
+to the snowfield; KO labels are clamped clear of the scoreboard. No camera shake,
+full-screen flash, gameplay change or additional dependency is introduced.
+
+## Snowfort Courtyard visual prototype
+
+The native `snowfort-courtyard` map selects a client-only winter-diorama treatment:
+a cooler snowfield tint, stepped blue cover shadows, cream footing drifts and
+small amber light pools. Ice roofs have broken diagonal facets; front faces have
+deeper blue bases, evergreen scallops, coloured lamps and red end ribbons. Lamps
+have a subtle one-pixel highlight driven by match ticks, held static with
+Animations Off. Weather coatings and melting still render over the decorated ice.
+
+Decoration stays attached to existing cover. Arena geometry, spawns, collision,
+weather rules and projection are unchanged. The remaining built-in maps now use related presentation palettes; custom maps
+retain their original appearance. Physical
+controller and two-person readability/feel checks remain outstanding.
+
+## Character action polish
+
+Accepted throws now use a more articulated mitten follow-through and delayed
+pompom sway while retaining walking legs. Slide entry/recovery tuck the leading
+boot in profiles and overhead poses (including baked diagonal directions).
+Knockouts use four native 28x36 atlas poses: collapse, airborne cap, falling cap,
+and a settled snow cushion. Their age derives from the existing respawn deadline;
+they settle after 18 ticks and never delay respawning. The countdown sits below
+the silhouette in a dark foreground badge and clamps at the arena edges. Animations Off immediately displays
+the final pose; pause/results retain the current pose. No combat timings change.
+
+## Match introduction and podium
+
+New matches, restarts/rematches and applied match setups begin with a three-second
+client presentation: blue/orange portraits, P1/P2 (or CPU) and a large 3/2/1 count.
+World, AI, combat timers and weather do not step during this introduction. It starts
+after the existing neutral-input gate, pauses in menus/on focus loss and resumes
+from its remaining time. Countdown clicks are discarded; on completion the normal
+neutral gate prevents carried input from becoming an accidental first action.
+The count remains visible with Animations Off because it communicates match start.
+
+Accepted scoring briefly shows a player-coloured +1 badge when animations are on.
+Results now show an animated winner portrait on a gold podium flanked by cups (GG for
+a draw). All existing menu actions remain available immediately, with Rematch
+selected first. Both UI sizes retain the full option list. The four-pose raised-mitten triumph has a separate presentation clock. It freezes
+in nested menus/on focus loss and is static with Animations Off. It never steps
+the frozen arena. There is no camera shake or gameplay freeze on scoring.
+
+## Completed winter presentation pass
+
+Title scenery adds dithered green/violet aurora curtains, a shaded pixel moon, three
+rolling snow/forest layers with slow parallax and a copper footrail. Existing
+chrome lettering and accumulating snow remain. The title clock drives all motion;
+Animations Off uses a fixed scene and nested menus retain the frozen backdrop.
+
+Map styles are selected only for known built-in IDs: Courtyard uses blue ice and
+amber, Split Ridge blue-violet snow and gold, Polar Loop turquoise snow/lighting,
+Frosty Clearing warm cream, and Crossroads lavender. Existing props receive small
+wind-packed snow footings. Cover maps share decorated ice and themed trim; open
+maps gain no cover or collision. Custom maps keep their existing palette.

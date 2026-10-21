@@ -230,6 +230,8 @@ int run(int argc, char* argv[])
     maps.erase(std::unique(maps.begin(),maps.end()),maps.end());
     sf::Clock clock;
     double accumulator=0.0;
+    snowstorm::MatchIntro matchIntro;
+    double victorySeconds=0;
     bool waitForRelease=false;
     std::array<bool,2> pendingThrows{}, pendingBuilds{}, pendingSlides{};
     const auto resetControls=[&] {
@@ -248,6 +250,8 @@ int run(int argc, char* argv[])
         world=snowstorm::World(settings.matchRules(),selectedArena);
         computer=snowstorm::ComputerPlayer(settings.difficulty);
         feedback.reset(world);
+        matchIntro.reset();
+        victorySeconds=0;
         show(Screen::Playing);
     };
     const auto openSettings=[&] {
@@ -392,6 +396,8 @@ int run(int argc, char* argv[])
                 controllers.setBindings(settings.padBindings);
                 if (audio) audio->setVolumes(settings.musicVolume,settings.effectsVolume);
                 feedback.reset(world);
+                matchIntro.reset();
+                victorySeconds=0;
                 windowedSize={snowstorm::SceneRenderer::pixelWidth*static_cast<unsigned>(settings.pixelScale),
                               snowstorm::SceneRenderer::pixelHeight*static_cast<unsigned>(settings.pixelScale)};
                 if (!fullscreen) window.setSize(windowedSize);
@@ -584,6 +590,8 @@ int run(int argc, char* argv[])
         }
         if (!window.isOpen()) break;
         const double elapsed=clock.restart().asSeconds();
+        if (menu.screen==Screen::Results && window.hasFocus() && settings.animations)
+            victorySeconds=std::fmod(victorySeconds+std::min(elapsed,0.25),24.0);
         if (menu.screen==Screen::Title && window.hasFocus() && settings.animations)
             titleEffects.update(elapsed);
         std::array<snowstorm::Vector2,2> input{}, aim{};
@@ -618,7 +626,14 @@ int run(int argc, char* argv[])
             if (!keyboardHeld && !padHeld) waitForRelease=false;
             input={}; aim={}; pendingThrows={}; pendingBuilds={}; pendingSlides={};
         }
-        if (menu.screen==Screen::Playing && !waitForRelease)
+        if (matchIntro.active())
+        {
+            pendingThrows={}; pendingBuilds={}; pendingSlides={};
+            if (matchIntro.advance(elapsed,menu.screen==Screen::Playing &&
+                                   window.hasFocus() && !waitForRelease))
+                resetControls();
+        }
+        if (menu.screen==Screen::Playing && !waitForRelease && !matchIntro.active())
         {
             accumulator=std::min(accumulator+elapsed,5.0*snowstorm::tickSeconds);
             while (accumulator>=snowstorm::tickSeconds)
@@ -643,6 +658,7 @@ int run(int argc, char* argv[])
                 accumulator-=snowstorm::tickSeconds;
                 if (world.result()!=snowstorm::MatchResult::Playing)
                 {
+                    victorySeconds=0;
                     show(Screen::Results);
                     if (audio) audio->play(feedback.events());
                     break;
@@ -661,6 +677,8 @@ int run(int argc, char* argv[])
             if (settings.opponent==snowstorm::Opponent::Computer) labels[1]="CPU";
             snowstorm::PlayOverlay overlay;
             overlay.selected=menu.selected;
+            overlay.introCount=matchIntro.count();
+            overlay.victoryTick=static_cast<snowstorm::Tick>(victorySeconds*30);
             overlay.backgroundOnly=backgroundOnly;
             overlay.waitingForRelease=waitForRelease && menu.screen==Screen::Playing;
             overlay.keyboardAutoFire=settings.keyboardAutoFire;

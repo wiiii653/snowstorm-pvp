@@ -84,3 +84,28 @@ Menu windows share a lightly translucent Christmas glass skin with solid festive
 frames, chrome headings and gold focus brackets. Pause and nested match menus
 show the frozen arena; title-side menus use a frozen winter backdrop. Both UI
 sizes retain pagination and readability; rendering does not advance gameplay.
+
+Snowfort Courtyard has a client-only visual prototype: cooler snowfield, blue
+cover shadows, cream drifts, faceted ice, evergreen front garlands, red ribbons
+and small warm lights. Lamp highlights use match ticks and freeze with Animations
+Off. Weather coating remains layered on top. Built-in maps now share this treatment with individual snow/light palettes;
+custom maps keep the classic style. Gameplay geometry and collision are unchanged. Live two-player visual
+readability testing remains pending.
+
+Character action polish articulates throw mittens and pompom follow-through,
+tucks the lead boot on slide entry/recovery, and adds four knockout atlas poses
+(collapse, cap bounce and settling into snow). Knockouts use the existing respawn
+deadline, settle after 18 ticks and show the final pose with Animations Off.
+Standing/action atlas rows are now 47 per player; cell sizes are unchanged.
+
+New matches/rematches and applied setup now show a three-second client-only
+portrait countdown before World/AI stepping. Pause and neutral gating suspend it;
+completion resets input through the existing neutral gate. Results have an animated
+winner podium with immediate Rematch selection; animated scoring shows a +1 badge.
+Countdown remains functional with Animations Off. Live lifecycle testing is pending.
+
+The title now has pixel aurora curtains, a moon, three winter landscape layers
+with slow parallax, and a copper footrail behind its existing chrome snow logo.
+Triumph uses four raised-mitten poses on a client-only results clock that freezes
+in nested menus/on focus loss; Animations Off is static. All five native maps
+have themed snow tints and prop-footing accents; cover maps retain decorated ice.

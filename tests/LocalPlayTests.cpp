@@ -175,3 +175,32 @@ TEST_CASE("Held fire uses exact normal cooldowns even during a rapid slide", "[l
     REQUIRE(world.players()[0].slideShotsRemaining==1);
     REQUIRE_FALSE(heldThrowRequested(true,world.tick()+1,world.players()[0].throwReady));
 }
+
+TEST_CASE("Match introduction pauses safely and resets for a rematch", "[local-play][intro]")
+{
+    MatchIntro intro;
+    REQUIRE_FALSE(intro.active());
+    intro.reset();
+    REQUIRE(intro.count()==3);
+    REQUIRE_FALSE(intro.advance(10,false));
+    REQUIRE(intro.remaining==3);
+    REQUIRE_FALSE(intro.advance(-1,true));
+    // A stalled frame cannot skip the presentation.
+    REQUIRE_FALSE(intro.advance(10,true));
+    REQUIRE(intro.remaining==2.75);
+    for(int i=0;i<3;++i) REQUIRE_FALSE(intro.advance(0.25,true));
+    REQUIRE(intro.count()==2);
+    REQUIRE_FALSE(intro.advance(1,false));
+    REQUIRE(intro.count()==2);
+    for(int i=0;i<4;++i) REQUIRE_FALSE(intro.advance(0.25,true));
+    REQUIRE(intro.count()==1);
+    for(int i=0;i<3;++i) REQUIRE_FALSE(intro.advance(0.25,true));
+    REQUIRE(intro.advance(0.25,true));
+    REQUIRE_FALSE(intro.active());
+    REQUIRE(intro.count()==0);
+    REQUIRE_FALSE(intro.advance(1,true));
+    intro.reset();
+    REQUIRE(intro.count()==3);
+    LocalMenu menu; menu.show(LocalScreen::Results);
+    REQUIRE(menu.input({0,0,true,false,false})==MenuAction::Restart);
+}

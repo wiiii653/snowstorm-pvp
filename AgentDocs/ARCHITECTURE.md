@@ -234,3 +234,21 @@ reset clears them. Animations Off renders active shower mass at ground level.
 `WeatherRenderer` batches clipped pixel geometry into ground, back and foreground
 passes, with roof/canopy landing estimates and integrated cosmetic wind travel.
 Neither feedback nor rendering writes to World; no dependencies are added.
+
+`ArcadeEffects` is a stateless client renderer for the existing bounded combat
+bursts and projectiles. It batches native-pixel quads, clips them to the board,
+and samples only World ticks. It owns no history, clock, random source or gameplay
+state. SceneRenderer retains text labels and delegates combat geometry to it.
+
+`MatchIntro` in LocalPlay is client-only presentation time. The main loop advances
+it only in focused Playing after neutral gating, caps a frame contribution at
+0.25 seconds and excludes World/AI stepping while it is active. Reset is explicit
+on rematch and successful setup application; pause/options preserve its state.
+Completing it uses the normal input-reset path. `PlayOverlay::introCount` transports
+the number to SceneRenderer, which does not advance it. Results podium art samples a separate client presentation tick; World stays frozen.
+
+The results clock advances only in focused Results with animations enabled, caps
+frame catch-up and resets on a new match/results entry. Nested menus preserve it.
+Only the podium sprite reads PlayOverlay::victoryTick; it does not drive arena
+feedback, weather or gameplay. Native map colour themes use known Arena IDs solely
+in SceneRenderer; map data and simulation have no presentation dependencies.

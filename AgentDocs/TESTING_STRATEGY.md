@@ -259,3 +259,42 @@ while unlit, a second penalty after relighting, and immediate reset on rematch.
 A local X11 input smoke check toggled F11 from 1280x720 to 2560x1440 fullscreen
 and back, verified fullscreen state and restored dimensions, and confirmed that
 the match remained paused. Other displays/platforms still need manual checks.
+
+Crystal combat effects were inspected in a temporary SFML scene containing hit,
+knockout, bulb break, respawn and build bursts, including a northern corner burst.
+Pixel comparisons confirmed repeated rendering of the same tick is identical and
+Animations Off produces the same image with or without bursts. Standard and Large
+UI renders were generated. These synthetic previews do not establish live combat
+feel or two-player readability under continuous fire.
+
+The Courtyard visual prototype was built in Release and rendered in all four
+fixed weather modes after 300 observed ticks, both UI sizes and both animation
+settings (16 combinations). Repeated same-tick pixel comparisons cover each
+combination. These checks inspect presentation, not live multiplayer feel.
+
+Character action polish adds an actual three-hit elimination regression that
+observes all four knockout poses, the static Animations Off pose, settled holding,
+and the original respawn deadline. A temporary SFML atlas preview covers both
+players' three throw phases, four knockout phases and six profile slide phases.
+Full-scene knockout renders at ages 0/5/12/20 compare repeated frames for identical
+pixels. Release build and all 140 CTest cases passed. Live animation-feel and
+physical controller checks remain outstanding.
+
+Match-introduction tests cover idle/reset, blocked time, invalid negative elapsed,
+large-frame clamping, each countdown boundary, one-time completion and default
+results-confirm selecting rematch. Release builds and all 141 CTest cases pass.
+Temporary SFML previews inspect 3/2/1 introduction and a real one-point victory
+podium in both UI sizes. Focus/pause/input behaviour is covered by code inspection
+and state tests; a new live keyboard/controller lifecycle playtest is still pending.
+
+The completed winter presentation pass builds Release and Debug with all 142 CTest
+cases passing in each. A Release server-only configuration also builds and its
+--help exits successfully. No gameplay networking is implemented by that scaffold.
+A temporary SFML renderer exercises 80 map combinations (five native maps, four
+fixed weather modes, both UI sizes, animations on/off), comparing repeated frames
+and confirming World ticks do not advance during rendering. Title Animations Off
+frames remain identical after advancing its cosmetic clock. Four podium victory
+poses render at both UI sizes; disabling animation yields identical results across
+presentation ticks. Visual inspection includes title, podium, themed maps and
+snow/rain/blizzard. These are rendering/state checks; real two-player play,
+physical pad handling, audio mix and subjective combat feel still need humans.
