@@ -46,8 +46,11 @@ over ten seconds, with drips from branches, hats and roof edges. Clear weather
 melts powder slowly. Permanent snowmen, cover and wall bodies retain their normal
 collision, health and lifetime rules; these coatings are cosmetic.
 
-The first projectile hit on a tree sheds its current coating into ground piles.
-New snowfall can cover those branches again; rain also melts the fallen powder.
+Each player-projectile hit on a plain or bulbed tree sheds its current coating.
+New snowfall can cover those branches again and later hits shed the new powder.
+Each shower retains its own 24-tick descent before joining the ground piles;
+later hits cannot restart old showers or erase landed snow. Bare trees produce
+no shower, and bumping a tree does not shed powder. Rain melts the fallen powder.
 Ground drifts build gradually, while rain creates shallow reflective patches that
 remain wet and dry gradually after rain stops.
 

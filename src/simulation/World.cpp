@@ -185,8 +185,7 @@ void World::respawn(std::size_t index)
 void World::touchObstacle(std::size_t index, std::size_t player, bool bumped)
 {
     auto& obstacle = obstacles_[index];
-    if (!bumped && player < players_.size() && obstacle.kind != ObstacleKind::Snowman &&
-        obstacle.snowShedAt == 0)
+    if (!bumped && player < players_.size() && obstacle.kind != ObstacleKind::Snowman)
         obstacle.snowShedAt = tick_;
     if (obstacle.kind == ObstacleKind::BulbedTree && obstacle.bulbsIntact)
     {

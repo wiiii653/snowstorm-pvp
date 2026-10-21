@@ -18,6 +18,7 @@ struct PlayOverlay
     int selected{0};
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
+    bool backgroundOnly{false}; // Render the frozen arena beneath another menu window.
     std::array<bool,2> aimLocked{};
     std::array<CombatNotice,2> notices{};
     int uiScale{1};
@@ -45,12 +46,15 @@ public:
                    const std::array<std::string,2>& controllers = {},
                    int uiScale = 1, ComputerDifficulty difficulty = ComputerDifficulty::Normal,
                    bool animated = true) const;
-    void drawControls(sf::RenderTarget& target, const Settings& settings, int page) const;
+    // preserveBackground requires the caller to draw a fresh backdrop first.
+    void drawControls(sf::RenderTarget& target, const Settings& settings, int page,
+                      bool preserveBackground = false) const;
     [[nodiscard]] static int controlsPages(const Settings& settings);
     void drawAccessibility(sf::RenderTarget& target, const Settings& settings, int selected,
-                           std::string_view status) const;
+                           std::string_view status, bool preserveBackground = false) const;
     void drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
-                      bool capturing, std::string_view status) const;
+                      bool capturing, std::string_view status,
+                      bool preserveBackground = false) const;
     void draw(sf::RenderTarget& target, const World& world, bool paused,
               const std::array<std::string, 2>& controllers = {},
               const std::array<PlayerFeedback,2>& feedback = {},
@@ -59,10 +63,11 @@ public:
               const PlayOverlay& overlay = {}, const WeatherFeedback& weather = {}) const;
 
     void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
-                      std::string_view status) const;
+                      std::string_view status, bool preserveBackground = false) const;
     void drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
                             const std::array<std::string, 2>& labels,
-                            const std::array<std::string, 2>& names) const;
+                            const std::array<std::string, 2>& names,
+                            bool preserveBackground = false) const;
 
 private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,

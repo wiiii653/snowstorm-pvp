@@ -16,7 +16,8 @@ client ResourceManager owns the standing/slide player atlases in `assets/sprites
 Trees and snowmen use editable native-pixel geometry in SceneRenderer; the old
 pine PNG is retained as a legacy asset and is no longer loaded.
 The original pixel patterns and palettes are editable in
-`tools/generate_pixel_assets.py`; running that script regenerates PNGs using only
+`tools/player_sprite_art.py` (players) and `tools/generate_pixel_assets.py` (entry
+point and legacy pine); running the latter regenerates PNGs using only
 the Python standard library. Bitmap lettering and remaining pixel geometry are
 in `client/SceneRenderer.cpp`. Legacy DejaVu font files are retained but unused.
 
@@ -68,4 +69,10 @@ The board uses `assets/terrain/snowfield.png`, generated with the built-in image
 generation tool. Its prompt and provenance are recorded alongside the asset.
 ResourceManager loads it once; the renderer maps it across the board with nearest
 filtering and a pale overlay to preserve player/projectile contrast. Character
-sprites retain editable code-native patterns, with four walking poses per facing.
+sprites retain editable code-native patterns: 28x36 standing/action cells and
+48x48 slide cells. Eight walk poses per facing follow distance, with idle,
+coat puffing, blinking, three throwing phases retaining walk legs, and reaction
+poses. The original-inspired squat silhouettes use expressive faces, floppy caps,
+oversized mittens and a waddling gait with pompom wobble.
+Slides have six entry/glide/recovery poses in each of eight projected travel directions. See
+`assets/sprites/README.md` for exact atlas rows and anchors.

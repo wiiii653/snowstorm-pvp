@@ -1,16 +1,32 @@
 # Original pixel art
 
 Rebuild with `python3 tools/generate_pixel_assets.py` from the repository root.
-The standard-library-only generator stores the editable pixel patterns and palette.
+The standard-library-only generator uses the editable pixel patterns and palettes
+in `tools/player_sprite_art.py`; the legacy pine pattern stays in the entry script.
 PNG output is deterministic; no image-generation service or external art is used.
 
-- `players.png`: 64x192 RGBA atlas. Each cell is 16x24 pixels. Columns are front,
-  back, right, and left. Rows are blue poses 0–3 followed by orange poses 0–3.
-- `players_slide.png`: 256x64 RGBA atlas with 32x32 cells. Columns are down/up
+- `players.png`: 112x2808 RGBA atlas. Each cell is **28x36 native pixels**, with a
+  feet anchor at (14,35). Columns are front, back, right, and left. Each player
+  has 39 rows: blue first, then orange. Rows within each player are eight walk
+  poses (0–7), idle/breathe/blink (8–10), three throw follow-throughs combined
+  with all eight leg poses (11–34), shallow/mid/deep crouches (35–37), and an
+  upright face-covering reaction (38). Metadata lives in `client/PlayerSprite.hpp`.
+- `players_slide.png`: 384x576 RGBA atlas with **48x48** cells. Columns are down/up
   overhead poses, right/left side profiles, then down-right, down-left, up-left,
-  and up-right diagonal poses. Rows are blue then orange. These
+  and up-right diagonal poses. Rows are six blue animation poses, then six
+  orange poses. Horizontal profiles anchor at (24,39); other poses at (24,24). These
   feet-first slide poses use native pixels and follow projected slide direction,
   independently of aiming.
+- Oversized heads, floppy bobble hats, squat coats, stubby boots and large white
+  mittens bring back the original simple silhouette with playful proportions.
+  Blue grins, orange smirks, and both have rosy cheeks; their cap slouches oppose
+  each other. The eight walk poses waddle, with lifted boots, mitten swings, scarf
+  flutter and delayed pompom wobble. Idle coats puff and eyes blink.
+  Slides use one extended lead leg, a folded trailing knee, a leaning torso and
+  a bracing hand. Rows 0–1 enter the slide, 2–3 glide, and 4–5 recover. Animation
+  follows the accepted slide's elapsed/remaining ticks, including weather duration;
+  Animations Off holds the settled glide pose. All eight travel directions share
+  this sequence independently of aim. Throws retain the eight moving leg poses.
 - `pine.png`: legacy 20x32 RGBA sprite, retained for reference. Current trees
   use layered branch geometry in `client/SceneRenderer.cpp`.
 - The 5x7 bitmap alphabet, ice cover, snow details and HUD are

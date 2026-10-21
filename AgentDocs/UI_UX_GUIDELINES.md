@@ -116,7 +116,8 @@ tweens. The camera stays fixed.
 
 Player labels, local health pips and feet markers render after cover to preserve
 identity when sprites are obscured. Reticles show aim at projectile height.
-Ordinary four-frame animation advances only while moving. Essential contact notices
+The eight-pose walk cycle advances with actual distance travelled and returns to
+idle when blocked or stopped; analog speed naturally slows the gait. Essential contact notices
 distinguish damage, snowman hits, slide blocks, spawn protection and both tree
 reactions, persisting for 45 simulation ticks even with effects off. They freeze
 on pause and reset on rematch. The slide countdown uses the selected Classic/Tactical cooldown.
@@ -167,23 +168,49 @@ gust changes. Animations Off suppresses precipitation, drips and ripples while
 retaining coatings, ground cues and the weather HUD. Animation follows ticks and
 freezes during pause/results, with no camera shake or flashes. See [weather](WEATHER.md).
 
-## Compact gameplay HUD
+## Christmas demoscene HUD
 
-Three top cards group P1/P2 (or CPU), score, health pips and ability status around
-a shared timer and score target. Standard cards are 31 pixels tall; Large cards
-are 40 pixels tall and retain doubled status lettering. `SLIDE OK` means ready;
-`W0/3` is the active wall count, with a seconds suffix while building recharges.
-Respawn, stun and active slides temporarily replace the ability line. Build
-feedback, hit notices and aim lock appear below the appropriate player card.
-The full-width title, map, repeated score and control panels are removed from
-active play. F1/help and Escape/pause provide detailed instructions and settings.
-One weather footer replaces the two-line weather panel, leaving the board's
-front edge unobscured.
+Three frosted metal scoreboard panels use dark scanline faces, copper trim,
+candy-cane side rails, holly and a thin pine/light garland. P1/P2 (or CPU) retain
+blue/orange identity colours. Scores have recessed two-digit chrome displays;
+the shared three-times-size timer turns amber in the final 30 seconds. Three
+filled/hollow baubles per player indicate health without relying on colour alone.
+
+Player panels are 45 pixels tall in both UI sizes; Large doubles status lettering
+inside the same 56-pixel header. `SLIDE OK` means ready; `W0/3` is the active wall
+count, with a seconds suffix while building recharges. Segmented blue/orange and
+gold meters show slide and build recharge; they dim during death/stun. Respawn,
+stun and active slides temporarily replace the ability line. Build feedback, hit
+notices and aim lock appear in dark badges below the appropriate panel.
+
+A copper-edged weather rail fills the existing 24-pixel footer, with a weather
+icon, modifiers and forecast. Standard also shows help/menu shortcuts and mute;
+a small MUTE badge remains in the first player panel in both sizes. Large keeps
+the weather text centred and doubled. F1/help and Escape/pause provide details.
+Copper glints and garland lighting follow match ticks, freeze on pause/results
+and become static with Animations Off. Decorative geometry stays outside the
+full 640x280 arena; only essential notice badges overlay its top edge.
+
+## Translucent Christmas menu windows
+
+Title, pause, results, setup, accessibility, bindings, help, controller diagnostics
+and release prompts share a dark glass window style. The body is 80 percent
+opaque; a restrained full-screen dimmer leaves about 15 percent of the backdrop
+visible through pause and settings windows. Shadows occupy only the edges so
+they do not accidentally make the glass opaque. Copper/candy-cane borders, snow
+caps, holly, chrome headings and gold focus brackets match the scoreboard.
+
+Menus opened from a match show its frozen arena behind the glass. Nested windows
+from results suppress the results card in the underlay to avoid stacked menus.
+Title-side menus use the frozen winter backdrop. Frames and highlights are static,
+both UI sizes retain existing pagination, and no simulation/input rules change.
 
 Trees use five asymmetric branch whorls, drooping needle tips, shaded bark and
 broken snow pillows. Tree hits
 shed their current snow from all five layers and leave clumps around the trunk;
-rain melts these piles and snowfall can recoat the branches. Snowmen
+rain melts these piles and snowfall can recoat the branches. Later hits shed
+regrown powder in independent 24-tick showers; bare hits do not restart old falls
+or remove existing piles. Snowmen
 use three shaded snowballs, twig arms, charcoal felt hats, muted woven scarves
 and small coal features. The raised-arm windup, target cross, bulb lights and
 recharge feedback remain visible. All geometry is native pixel art; collision
@@ -191,11 +218,38 @@ footprints, depth ordering and simulation behavior are unchanged.
 
 ## Expanded board framing
 
-The 24x24 world fills a 640x280 pixel rectangle at (0,56), replacing the former
-592x248 inset board. This increases visible board area by approximately 22%.
+The snowfield fills a 640x280 pixel rectangle at (0,56). Its northern 36 pixels
+provide headroom for taller actors; the complete 24x24 ground plane maps to
+640x244 pixels at (0,92). A character standing against the north boundary keeps
+its full hat below the scoreboard. Labels move to the side near that boundary.
 The decorative outer trees, lamps, crates, floating ice rim and aurora border
 are removed from gameplay. The top scoreboard and bottom weather/help footer
 remain outside the ground surface. Camera scales and controller screen-to-world
 projection share constants in `InputProjection.hpp`; world size, collision and
 simulation speeds are unchanged. Weather covers the expanded surface, and player
 labels clamp to the new screen edges.
+
+## Larger winter characters
+
+Standing characters use 28x36 native pixel cells inspired by the original simple
+silhouettes. Oversized heads, floppy bobble hats, stubby boots, squat coats and
+large white mittens give them playful proportions. Blue has a toothy grin and
+orange a crooked smirk, with rosy cheeks and opposite cap slouches.
+Strides alternate lifted boots, counter-swinging mittens, a one-pixel body bob,
+scarf flutter and a delayed pompom wobble. Idle coats puff and eyes occasionally
+blink; all motion follows match ticks.
+Three accepted-shot follow-through poses keep each walk frame's legs, with no
+change to shot timing. Dedicated crouch/bump poses retain the same rounded style.
+
+The 48x48 slide cells depict a football tackle: one extended leading leg, one
+folded trailing knee, a leaning torso, a braced rear hand and a balancing arm.
+Six poses enter, glide and recover in all eight travel directions. Entry follows
+the accepted slide's elapsed ticks; recovery follows its remaining ticks, including
+Rain/Snow duration changes. The middle two poses alternate during the glide.
+Repeated/cooldown-rejected presses never restart the sequence; aim remains independent.
+
+Labels/health bars and protection brackets clear the taller silhouettes. Reticles
+use a consistent projected distance to clear hats and labels, at projectile height.
+Animations Off retains static slide/reaction cues but removes optional gait,
+idle, throwing and slide motion. Pause/results freeze all character motion;
+rematch clears it. Human two-player readability and animation-feel testing remains pending.

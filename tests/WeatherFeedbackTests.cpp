@@ -129,7 +129,9 @@ TEST_CASE("Tree hits shed current powder and snowfall recoats the branches", "[w
         feedback.observe(world);
     }
     REQUIRE(world.obstacles()[0].snowShedAt > 0);
-    REQUIRE(feedback.weather().fallenSnow(71) >= before);
+    REQUIRE(feedback.weather().treeFalls().size() == 1);
+    REQUIRE(feedback.weather().treeFalls()[0].amount >= before);
+    REQUIRE(feedback.weather().fallenSnow(71) == 0);
     REQUIRE(feedback.weather().snow(SnowSurface::Prop, 71) < .01F);
     until(world, feedback, world.tick() + 300);
     REQUIRE(feedback.weather().snow(SnowSurface::Prop, 71) > .6F);
@@ -171,4 +173,142 @@ TEST_CASE("Weather history can catch up untouched objects without render-rate de
     REQUIRE(skipped.weather().wetness() == regular.weather().wetness());
     REQUIRE(skipped.weather().groundSnow() == regular.weather().groundSnow());
     REQUIRE(skipped.weather().windTravel().x == regular.weather().windTravel().x);
+}
+
+TEST_CASE("Regrown snow on a normal tree falls again on a later hit",
+          "[weather][feedback][regression]")
+{
+    auto world = snowyWorld();
+    CombatFeedback feedback;
+    feedback.reset(world);
+    const auto fire = [&]
+    {
+        world.step({}, {true, false}, {}, {{{1, 0}, {}}}, {true, false});
+        feedback.observe(world);
+        until(world, feedback, world.tick() + 10);
+    };
+    until(world, feedback, 120);
+    fire();
+    const auto firstHit = world.obstacles()[0].snowShedAt;
+    REQUIRE(firstHit > 0);
+    until(world, feedback, world.tick() + 300);
+    REQUIRE(feedback.weather().snow(SnowSurface::Prop, 71) > .6F);
+    fire();
+    REQUIRE(world.obstacles()[0].snowShedAt > firstHit);
+    REQUIRE(feedback.weather().snow(SnowSurface::Prop, 71) < .05F);
+    REQUIRE(world.players()[0].stunnedUntil == 0);
+}
+
+TEST_CASE("Bare tree hits do not restart airborne snow or erase landed piles",
+          "[weather][feedback][regression]")
+{
+    auto world = snowyWorld(WeatherMode::Clear);
+    CombatFeedback feedback;
+    feedback.reset(world);
+    const auto fire = [&]
+    {
+        const auto previous = world.obstacles()[0].snowShedAt;
+        world.step({}, {true, false}, {}, {{{1, 0}, {}}}, {true, false});
+        feedback.observe(world);
+        for (int i = 0; i < 12 && world.obstacles()[0].snowShedAt == previous; ++i)
+        {
+            world.step({});
+            feedback.observe(world);
+        }
+        REQUIRE(world.obstacles()[0].snowShedAt > previous);
+    };
+    fire();
+    REQUIRE(feedback.weather().treeFalls().size() == 1);
+    const auto born = feedback.weather().treeFalls()[0].born;
+    const auto amount = feedback.weather().treeFalls()[0].amount;
+    until(world, feedback, born + 15);
+    fire();
+    REQUIRE(world.tick() < born + TreeSnowFall::lifetime);
+    REQUIRE(feedback.weather().treeFalls().size() == 1);
+    REQUIRE(feedback.weather().treeFalls()[0].born == born);
+    REQUIRE(feedback.weather().treeFalls()[0].amount == amount);
+    REQUIRE(feedback.weather().fallenSnow(71) == 0);
+    until(world, feedback, born + TreeSnowFall::lifetime);
+    REQUIRE(feedback.weather().treeFalls().empty());
+    const auto landed = feedback.weather().fallenSnow(71);
+    REQUIRE(landed > 0);
+    until(world, feedback, world.tick() + 15);
+    fire();
+    REQUIRE(feedback.weather().treeFalls().empty());
+    REQUIRE(feedback.weather().fallenSnow(71) > landed - .01F);
+}
+
+TEST_CASE("Overlapping snow showers retain separate lifetimes and land cumulatively",
+          "[weather][feedback][regression]")
+{
+    auto world = snowyWorld();
+    CombatFeedback feedback;
+    feedback.reset(world);
+    const auto fire = [&]
+    {
+        const auto previous = world.obstacles()[0].snowShedAt;
+        world.step({}, {true, false}, {}, {{{1, 0}, {}}}, {true, false});
+        feedback.observe(world);
+        for (int i = 0; i < 12 && world.obstacles()[0].snowShedAt == previous; ++i)
+        {
+            world.step({});
+            feedback.observe(world);
+        }
+        REQUIRE(world.obstacles()[0].snowShedAt > previous);
+    };
+    fire();
+    const auto first = feedback.weather().treeFalls()[0];
+    until(world, feedback, 16);
+    fire();
+    REQUIRE(feedback.weather().treeFalls().size() == 2);
+    REQUIRE(feedback.weather().treeFalls()[0].born == first.born);
+    const auto second = feedback.weather().treeFalls()[1];
+    REQUIRE(second.born > first.born);
+    REQUIRE(second.amount > 0);
+    until(world, feedback, first.born + TreeSnowFall::lifetime);
+    REQUIRE(feedback.weather().treeFalls().size() == 1);
+    const auto landed = feedback.weather().fallenSnow(71);
+    REQUIRE(landed > 0);
+    until(world, feedback, second.born + TreeSnowFall::lifetime);
+    REQUIRE(feedback.weather().treeFalls().empty());
+    REQUIRE(feedback.weather().fallenSnow(71) > landed);
+}
+
+TEST_CASE("Snow showers freeze at results and clear on reset while bare rain trees stay quiet",
+          "[weather][feedback][regression]")
+{
+    auto fixture = snowyWorld();
+    auto rules = fixture.rules();
+    rules.duration = 10;
+    World world(rules, fixture.arena());
+    CombatFeedback feedback;
+    feedback.reset(world);
+    world.step({}, {true, false}, {}, {{{1, 0}, {}}}, {true, false});
+    feedback.observe(world);
+    until(world, feedback, 10);
+    REQUIRE(world.result() != MatchResult::Playing);
+    REQUIRE(feedback.weather().treeFalls().size() == 1);
+    const auto shower = feedback.weather().treeFalls()[0];
+    for (int i = 0; i < 100; ++i)
+    {
+        world.step({});
+        feedback.observe(world);
+    }
+    REQUIRE(feedback.weather().treeFalls().size() == 1);
+    REQUIRE(feedback.weather().treeFalls()[0].born == shower.born);
+    REQUIRE(feedback.weather().treeFalls()[0].amount == shower.amount);
+    feedback.reset(fixture);
+    REQUIRE(feedback.weather().treeFalls().empty());
+    REQUIRE(feedback.weather().fallenSnow(71) == 0);
+
+    world = snowyWorld(WeatherMode::Rain);
+    feedback.reset(world);
+    until(world, feedback, 400);
+    REQUIRE(feedback.weather().snow(SnowSurface::Prop, 71) == 0);
+    world.step({}, {true, false}, {}, {{{1, 0}, {}}}, {true, false});
+    feedback.observe(world);
+    until(world, feedback, world.tick() + 10);
+    REQUIRE(world.obstacles()[0].snowShedAt > 0);
+    REQUIRE(feedback.weather().treeFalls().empty());
+    REQUIRE(feedback.weather().fallenSnow(71) == 0);
 }

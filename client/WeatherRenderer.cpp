@@ -81,7 +81,7 @@ std::uint32_t hash(std::uint32_t value)
 float landingHeight(const snowstorm::World &world, V ground)
 {
     const float x = ground.x / snowstorm::camera::xPixelsPerUnit;
-    const float y = (ground.y - snowstorm::camera::boardTop) / snowstorm::camera::yPixelsPerUnit;
+    const float y = (ground.y - snowstorm::camera::groundTop) / snowstorm::camera::yPixelsPerUnit;
     float height = 0;
     for (const auto &cover : world.arena().obstacles)
         if (x >= cover.minimum.x && x <= cover.maximum.x && y >= cover.minimum.y &&

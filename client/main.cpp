@@ -656,22 +656,12 @@ int run(int argc, char* argv[])
         window.setTitle(menu.screen==Screen::Title ? "Snowstorm PvP | Local snowball showdown" :
                         menu.screen==Screen::Paused ? "Snowstorm PvP | PAUSED" : "Snowstorm PvP");
         if (window.getSize().x==0 || window.getSize().y==0) continue;
-        if (menu.screen==Screen::Accessibility) renderer.drawAccessibility(pixelFrame,accessDraft,menu.selected,accessStatus);
-        else if (menu.screen==Screen::KeyBindings || menu.screen==Screen::PadBindings)
-            renderer.drawBindings(pixelFrame,accessDraft,menu.screen==Screen::PadBindings,menu.selected,capturingBinding,bindingStatus);
-        else if (menu.screen==Screen::Settings) renderer.drawSettings(pixelFrame,draft,menu.selected,setupStatus);
-        else if (menu.screen==Screen::Controls) renderer.drawControls(pixelFrame,settings,menu.controlsPage);
-        else if (menu.screen==Screen::ControllerTest) renderer.drawControllerTest(pixelFrame,pads,controllers.labels(),controllers.names());
-        else if (menu.screen==Screen::Title)
-            renderer.drawTitle(pixelFrame,titleEffects,!audio || audio->muted(),settings.opponent,
-                               menu.selected,controllers.labels(),settings.uiScale,
-                               settings.difficulty,settings.animations);
-        else
-        {
+        const auto drawMatchFrame=[&](bool paused, bool backgroundOnly=false) {
             auto labels=controllers.labels();
             if (settings.opponent==snowstorm::Opponent::Computer) labels[1]="CPU";
             snowstorm::PlayOverlay overlay;
             overlay.selected=menu.selected;
+            overlay.backgroundOnly=backgroundOnly;
             overlay.waitingForRelease=waitForRelease && menu.screen==Screen::Playing;
             overlay.keyboardAutoFire=settings.keyboardAutoFire;
             overlay.aimLocked=aimLocked;
@@ -679,10 +669,39 @@ int run(int argc, char* argv[])
             overlay.uiScale=settings.uiScale;
             overlay.keyboardBindings=settings.keyboardBindings;
             overlay.padBindings=settings.padBindings;
-            renderer.draw(pixelFrame,world,menu.screen==Screen::Paused,labels,
+            renderer.draw(pixelFrame,world,paused,labels,
                           settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{},
-                          feedback.bursts(),settings.animations,!audio || audio->muted(),feedback.puddles(),overlay,feedback.weather());
+                          feedback.bursts(),settings.animations,!audio || audio->muted(),
+                          feedback.puddles(),overlay,feedback.weather());
+        };
+        const bool menuWindow=menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
+            menu.screen==Screen::PadBindings || menu.screen==Screen::Settings ||
+            menu.screen==Screen::Controls || menu.screen==Screen::ControllerTest;
+        if (menuWindow)
+        {
+            if (titleMusic)
+            {
+                titleEffects.drawBackdrop(pixelFrame,settings.animations);
+                if (settings.animations) titleEffects.drawSnow(pixelFrame);
+            }
+            else drawMatchFrame(false,true);
         }
+        if (menu.screen==Screen::Accessibility)
+            renderer.drawAccessibility(pixelFrame,accessDraft,menu.selected,accessStatus,true);
+        else if (menu.screen==Screen::KeyBindings || menu.screen==Screen::PadBindings)
+            renderer.drawBindings(pixelFrame,accessDraft,menu.screen==Screen::PadBindings,
+                                  menu.selected,capturingBinding,bindingStatus,true);
+        else if (menu.screen==Screen::Settings)
+            renderer.drawSettings(pixelFrame,draft,menu.selected,setupStatus,true);
+        else if (menu.screen==Screen::Controls)
+            renderer.drawControls(pixelFrame,settings,menu.controlsPage,true);
+        else if (menu.screen==Screen::ControllerTest)
+            renderer.drawControllerTest(pixelFrame,pads,controllers.labels(),controllers.names(),true);
+        else if (menu.screen==Screen::Title)
+            renderer.drawTitle(pixelFrame,titleEffects,!audio || audio->muted(),settings.opponent,
+                               menu.selected,controllers.labels(),settings.uiScale,
+                               settings.difficulty,settings.animations);
+        else drawMatchFrame(menu.screen==Screen::Paused);
         pixelFrame.display();
         present(window,pixelFrame.getTexture());
         window.display();

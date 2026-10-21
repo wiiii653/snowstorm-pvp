@@ -112,6 +112,13 @@ The client opens the shared-screen combat prototype:
 
 Facing follows movement unless that player's Ctrl key is held; a reticle shows aim.
 Player labels, feet markers, and nearby health pips remain visible over cover.
+Characters use larger **28×36 native sprites** inspired by the originals, with
+floppy bobble hats, oversized heads and mittens, squat coats and stubby boots.
+Blue grins and orange smirks; rosy cheeks and wobbly pompoms give them a playful
+arcade look. Eight-frame waddling follows actual movement speed. Football-style slides extend one leg, tuck the trailing knee and
+brace a hand on the snow, with entry, glide and recovery poses. The northern edge
+has headroom to keep hats visible below the HUD. Optional motion follows match
+ticks and respects Animations Off.
 Focus loss pauses the game;
 press Escape to resume, releasing movement keys before controlling players again.
 Players currently pass through each other; trees, snowmen, and snow walls block movement.
@@ -167,6 +174,17 @@ controller swapping, and return to title. F1 explains controls and hazards.
 Starting/resuming waits for released gameplay controls, with an on-screen prompt.
 HUD notices distinguish normal damage, snowman hits, slide blocks, spawn shields,
 and the two tree reactions. Notices remain available with effects off.
+
+The match HUD has a Christmas demoscene scoreboard: frosted copper frames,
+candy-cane trim, holly, health baubles, chrome digits and segmented recharge
+meters. A matching weather rail keeps forecasts below the arena. Garland lights
+and copper glints freeze with the match and respect **Animations Off**; both UI
+sizes retain the full board. [HUD preview](screenshots/christmas-hud.png).
+
+Menu windows use lightly translucent dark glass, frosted copper/candy-cane frames,
+holly, chrome headings and gold selection brackets. The frozen match remains
+visible beneath pause and nested settings; title-side menus use the winter backdrop.
+[Menu preview](screenshots/christmas-menu.png).
 
 The new arenas offer different routes: **Snowfort Courtyard** has L-shaped bunkers
 and an open center; **Split Ridge** has broken ridges with a central crossing and

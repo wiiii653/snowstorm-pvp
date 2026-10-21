@@ -1,0 +1,16 @@
+#pragma once
+
+#include <SFML/Graphics/RenderTarget.hpp>
+#include <array>
+#include <string>
+
+namespace snowstorm
+{
+class World;
+struct PlayOverlay;
+
+// Reads match state only; ornaments and copper highlights use simulation ticks.
+void drawMatchHud(sf::RenderTarget &target, const World &world,
+                  const std::array<std::string, 2> &controllers, const PlayOverlay &overlay,
+                  bool effects, bool muted);
+} // namespace snowstorm

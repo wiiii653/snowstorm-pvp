@@ -1,12 +1,15 @@
 #include "WeatherFeedback.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace snowstorm
 {
 void WeatherFeedback::reset(const World &world)
 {
     coatings_.clear();
+    treeFalls_.clear();
+    treeFalls_.reserve(64);
     for (const auto &cover : world.arena().obstacles)
         coatings_.push_back({SnowSurface::Cover, cover.id, 90});
     for (const auto &prop : world.obstacles())
@@ -50,6 +53,21 @@ void WeatherFeedback::observe(const World &world)
 
     for (Tick tick = tick_ + 1; tick <= world.tick(); ++tick)
     {
+        // Each shower keeps its own launch tick and mass. Later hits cannot
+        // restart it, erase landed snow, or launch an old pile back into the air.
+        for (const auto &fall : treeFalls_)
+            if (tick - fall.born >= TreeSnowFall::lifetime)
+            {
+                const auto coat = std::find_if(
+                    coatings_.begin(), coatings_.end(), [&](const auto &value)
+                    { return value.surface == SnowSurface::Prop && value.id == fall.id; });
+                if (coat != coatings_.end())
+                    coat->fallen = std::min(capacity, coat->fallen + static_cast<int>(std::round(
+                                                                         fall.amount * capacity)));
+            }
+        treeFalls_.erase(std::remove_if(treeFalls_.begin(), treeFalls_.end(), [&](const auto &fall)
+                                        { return tick - fall.born >= TreeSnowFall::lifetime; }),
+                         treeFalls_.end());
         const auto weather = weatherAt(world.rules().weather, world.rules().weatherSeed, tick);
         const bool raining = weather.kind == WeatherKind::Rain;
         const int snowfall = weather.kind == WeatherKind::Snow       ? 2
@@ -81,7 +99,14 @@ void WeatherFeedback::observe(const World &world)
                 if (prop != world.obstacles().end() && prop->snowShedAt > coat.shedAt &&
                     tick >= prop->snowShedAt)
                 {
-                    coat.fallen = coat.snow;
+                    if (coat.snow > 0)
+                    {
+                        if (treeFalls_.size() < 64)
+                            treeFalls_.push_back(
+                                {coat.id, tick, static_cast<float>(coat.snow) / capacity});
+                        else
+                            coat.fallen = std::min(capacity, coat.fallen + coat.snow);
+                    }
                     coat.snow = 0;
                     coat.shedAt = prop->snowShedAt;
                 }

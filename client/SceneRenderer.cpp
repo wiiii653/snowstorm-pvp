@@ -3,7 +3,10 @@
 #include "InputProjection.hpp"
 #include "Controllers.hpp"
 #include "TitleEffects.hpp"
+#include "MatchHud.hpp"
+#include "MenuStyle.hpp"
 #include "WeatherRenderer.hpp"
+#include "PlayerSprite.hpp"
 
 #include <algorithm>
 #include <array>
@@ -25,7 +28,9 @@ constexpr C orange{255, 170, 82};
 
 V project(float x, float y, float height = 0)
 {
-    return {std::round(snowstorm::camera::boardLeft + x * snowstorm::camera::xPixelsPerUnit), std::round(snowstorm::camera::boardTop + y * snowstorm::camera::yPixelsPerUnit - height)};
+    return {
+        std::round(snowstorm::camera::boardLeft + x * snowstorm::camera::xPixelsPerUnit),
+        std::round(snowstorm::camera::groundTop + y * snowstorm::camera::yPixelsPerUnit - height)};
 }
 void rect(sf::RenderTarget& target, V pos, V size, C color)
 {
@@ -79,31 +84,13 @@ void text(sf::RenderTarget& target, std::string_view value, V position, C color,
 }
 void panel(sf::RenderTarget& target, V position, V size)
 {
-    rect(target, position + V{2, 2}, size, C(13, 29, 44));
-    rect(target, position, size, C(70, 99, 117));
-    rect(target, position + V{1, 1}, size - V{2, 2}, C(33, 56, 76));
-    rect(target, position + V{2, 2}, {size.x - 4, 1}, C(99, 140, 153));
+    snowstorm::drawMenuPanel(target,position,size);
 }
 void menuRow(sf::RenderTarget& target, std::string_view label, float y, bool selected, int scale = 1)
 {
-    if (selected) rect(target,{190,y-5},{260,20},C(52,82,104));
+    if (selected) snowstorm::drawMenuSelection(target,{190,y-5},{260,20});
     text(target,label,{320-static_cast<float>(label.size())*3*scale,y},selected ? blue : white,scale);
-    if (selected) text(target,"+",{199,y},blue,scale);
-}
-std::string_view noticeText(snowstorm::NoticeKind kind)
-{
-    using N=snowstorm::NoticeKind;
-    switch (kind)
-    {
-    case N::Hit: return "SNOWBALL HIT";
-    case N::SnowmanHit: return "SNOWMAN HIT";
-    case N::SlideBlock: return "SLIDE BLOCKED HIT";
-    case N::Protected: return "SPAWN SHIELD";
-    case N::TreeShot: return "BULBS HIT / DUCKING";
-    case N::TreeBump: return "TREE BUMP / STUNNED";
-    case N::None: return {};
-    }
-    return {};
+    if (selected) text(target,"+",{199,y},C(239,199,119),scale);
 }
 void shadow(sf::RenderTarget& target, V p, float width)
 {
@@ -239,21 +226,6 @@ void wall(sf::RenderTarget& target, const snowstorm::SnowWall& w, snowstorm::Tic
     rect(target,{a.x,b.y+7},{width,1},shade);
     rect(target,{a.x,b.y+7},{std::floor(width*fraction),1},owner);
 }
-const char* buildMessage(snowstorm::BuildStatus status)
-{
-    using B = snowstorm::BuildStatus;
-    switch (status)
-    {
-    case B::Ready: return "BUILT";
-    case B::Cooldown: return "COOLDOWN";
-    case B::Limit: return "WALL LIMIT";
-    case B::Blocked: return "BLOCKED";
-    case B::Dead: return "RESPAWNING";
-    case B::Stunned: return "STUNNED";
-    case B::Finished: return "MATCH OVER";
-    }
-    return "";
-}
 // Scanline silhouettes retain native pixels while avoiding box-shaped snow forms.
 void snowMass(sf::RenderTarget& target, V center, int radiusX, int radiusY)
 {
@@ -387,12 +359,12 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
         }
         return;
     }
-    constexpr snowstorm::Tick snowFallDuration = 24;
-    const bool shed = obstacle.snowShedAt != 0;
-    const float fall = shed ? (effects ? std::min(1.0F,
-        static_cast<float>(tick-obstacle.snowShedAt)/snowFallDuration) : 1.0F) : 0.0F;
-    const float fallen=weather.fallenSnow(obstacle.id);
-    if (shed && fall >= 1 && fallen>0)
+    float fallen=weather.fallenSnow(obstacle.id);
+    if (!effects)
+        for (const auto& shower:weather.treeFalls())
+            if (shower.id==obstacle.id) fallen+=shower.amount;
+    fallen=std::min(1.0F,fallen);
+    if (fallen>0)
     {
         snowCap(target,p+V{-18,2},16,fallen,1,6);
         snowCap(target,p+V{2,3},14,fallen,2,7);
@@ -401,18 +373,28 @@ void arenaProp(sf::RenderTarget& target, const snowstorm::ArenaObstacle& obstacl
     evergreen(target,p,coating,obstacle.id);
     rainDrips(target,p+V{-13,-11},26,coating,weather,tick,effects,
               static_cast<unsigned>(obstacle.id));
-    if (shed && fall < 1 && fallen>0)
-        for (int tier=0; tier<5; ++tier)
-            for (int flake=0; flake<7; ++flake)
-            {
-                const float side = static_cast<float>(flake-3);
-                const float startX = side*static_cast<float>(tier+1);
-                const float startY = -36+static_cast<float>(tier*6+flake%3);
-                const float endX = side*5;
-                const float endY = 1+static_cast<float>((flake+tier)%4);
-                rect(target, p+V{startX+(endX-startX)*fall,
-                    startY+(endY-startY)*fall*fall}, {3,2}, white);
-            }
+    if (effects)
+        for (const auto& shower:weather.treeFalls())
+        {
+            if (shower.id!=obstacle.id || tick<shower.born ||
+                tick-shower.born>=snowstorm::TreeSnowFall::lifetime) continue;
+            const float fall=static_cast<float>(tick-shower.born)/snowstorm::TreeSnowFall::lifetime;
+            const int count=std::clamp(static_cast<int>(std::ceil(7*std::sqrt(shower.amount))),1,7);
+            const V size=shower.amount>.2F ? V{3,2} : V{1,1};
+            for (int tier=0;tier<5;++tier)
+                for (int flake=0;flake<count;++flake)
+                {
+                    const float side=count==1 ? 0 : static_cast<float>(flake)*6/(count-1)-3;
+                    const float startX=side*static_cast<float>(tier+1);
+                    const float startY=-36+static_cast<float>(tier*6+flake%3);
+                    const float endX=side*5;
+                    const float endY=1+static_cast<float>((flake+tier)%4);
+                    const V at=p+V{startX+(endX-startX)*fall,
+                                    startY+(endY-startY)*fall*fall};
+                    rect(target,at+V{0,1},size,C(113,162,185));
+                    rect(target,at,size,white);
+                }
+        }
     if (obstacle.kind == snowstorm::ObstacleKind::BulbedTree)
     {
         rect(target,p+V{0,-45},{1,5},C(233,197,123));
@@ -516,127 +498,153 @@ ResourceManager::ResourceManager(const std::filesystem::path& root)
 SceneRenderer::SceneRenderer(const ResourceManager& resources) : resources_(resources)
 {
 }
-void SceneRenderer::player(sf::RenderTarget& target, const Player& p, std::size_t index, Tick tick, const PlayerFeedback& feedback) const
+void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_t index, Tick tick,
+                           const PlayerFeedback &feedback) const
 {
-    const auto base=project(p.position.x,p.position.y);
-    const V facing{p.facing.x*camera::xPixelsPerUnit,p.facing.y*camera::yPixelsPerUnit};
-    const float length=std::hypot(facing.x,facing.y);
-    const auto ground=base-(length>0 ? facing/length*(3*feedback.recoil) : V{});
+    const auto base = project(p.position.x, p.position.y);
+    const V facing{p.facing.x * camera::xPixelsPerUnit, p.facing.y * camera::yPixelsPerUnit};
+    const float length = std::hypot(facing.x, facing.y);
+    const auto offset = length > 0 ? facing / length * (2 * feedback.recoil) : V{};
+    const V ground{std::round(base.x - offset.x), std::round(base.y - offset.y)};
     if (p.health == 0)
     {
-        rect(target, ground - V{7, 2}, {14, 3}, white);
-        rect(target, ground - V{4, 4}, {8, 2}, snow);
-        const auto seconds = p.respawnAt > tick ? (p.respawnAt-tick+ticksPerSecond-1)/ticksPerSecond : 0;
-        text(target, "BACK IN " + std::to_string(seconds), ground - V{24, 14}, index == 0 ? blue : orange);
+        rect(target, ground - V{9, 2}, {18, 3}, white);
+        rect(target, ground - V{5, 4}, {10, 2}, snow);
+        const auto seconds =
+            p.respawnAt > tick ? (p.respawnAt - tick + ticksPerSecond - 1) / ticksPerSecond : 0;
+        text(target, "BACK IN " + std::to_string(seconds), ground - V{24, 14},
+             index == 0 ? blue : orange);
         return;
     }
+    const bool sliding = tick < p.slideUntil;
     if (tick < p.protectedUntil)
     {
-        rect(target, ground - V{10, 24}, {20, 1}, blue);
-        rect(target, ground - V{11, 23}, {1, 25}, blue);
-        rect(target, ground + V{10, -23}, {1, 25}, blue);
-        rect(target, ground + V{-10, 2}, {20, 1}, blue);
+        // Corner brackets stay clear of the larger hat and shoulders.
+        const float halfWidth = sliding ? 25.0F : 15.0F;
+        const float top = sliding ? 40.0F : 37.0F;
+        for (const float side : {-1.0F, 1.0F})
+        {
+            const float x = side * halfWidth;
+            rect(target, ground + V{x, -top}, {1, 5}, blue);
+            rect(target, ground + V{x + (side < 0 ? 0.0F : -4.0F), -top}, {5, 1}, blue);
+            rect(target, ground + V{x, -2}, {1, 5}, blue);
+            rect(target, ground + V{x + (side < 0 ? 0.0F : -4.0F), 2}, {5, 1}, blue);
+        }
     }
-    shadow(target, ground, 17);
-    const float screenX = p.facing.x*camera::xPixelsPerUnit;
-    const float screenY = p.facing.y*camera::yPixelsPerUnit;
-    const int direction = std::abs(screenX) > std::abs(screenY) ?
-                          (screenX > 0 ? 2 : 3) : (screenY > 0 ? 0 : 1);
-    const int frame = feedback.moving ? static_cast<int>((tick / 3) % 4) : 0;
-    sf::Sprite sprite(resources_.players, sf::IntRect({direction * 16,
-        (static_cast<int>(index) * 4 + frame) * 24}, {16, 24}));
-    const float bounce=feedback.moving ? static_cast<float>((tick/3)%2) : 0;
-    sprite.setPosition(ground - V{8,22+bounce});
-    if (feedback.moving && tick>=p.slideUntil && tick>=p.stunnedUntil)
+    shadow(target, ground, sliding ? 25 : 21);
+    const int direction =
+        std::abs(facing.x) > std::abs(facing.y) ? (facing.x > 0 ? 2 : 3) : (facing.y > 0 ? 0 : 1);
+    const int walkFrame = std::clamp(static_cast<int>(feedback.stride * playerSprite::walkFrames),
+                                     0, playerSprite::walkFrames - 1);
+    int frame = feedback.moving ? walkFrame : playerSprite::idle;
+    if (!feedback.moving)
     {
-        // A tiny boot spray and trailing scarf follow the existing movement feedback.
-        const float step=static_cast<float>(tick%6);
-        rect(target,ground+V{-7-step,1},{3,1},white);
-        rect(target,ground+V{5+step,2},{2,1},white);
-        const auto scarf=index==0 ? C(248,206,99) : C(80,119,139);
-        const float side=screenX>=0 ? -1.0F : 1.0F;
-        rect(target,ground+V{side*7-2,-10-bounce},{5,2},ink);
-        rect(target,ground+V{side*9-2,-11-bounce},{5,2},scarf);
+        if (feedback.idleTicks % 72 >= 36)
+            frame = playerSprite::breathe;
+        if ((feedback.idleTicks + index * 43) % 137 >= 133)
+            frame = playerSprite::blink;
     }
-    if (tick < p.slideUntil)
+    if (feedback.throwTicks > 0)
     {
-        const V trail{-p.slideDirection.x*camera::xPixelsPerUnit*0.15F,
-                      -p.slideDirection.y*camera::yPixelsPerUnit*0.15F};
-        for (int i=1; i<=2; ++i)
-            rect(target, ground+trail*static_cast<float>(i)-V{1,1}, {3,1}, white);
-        const V travel{p.slideDirection.x*camera::xPixelsPerUnit,
-                       p.slideDirection.y*camera::yPixelsPerUnit};
-        // Octants use projected travel so the pose agrees with the visible path.
-        constexpr float octantSlope = 0.41421356F; // tan(22.5 degrees)
-        const bool profile = std::abs(travel.y) < std::abs(travel.x)*octantSlope;
-        const bool vertical = std::abs(travel.x) < std::abs(travel.y)*octantSlope;
-        const int slideDirection = profile ? (travel.x > 0 ? 2 : 3) :
-            vertical ? (travel.y > 0 ? 0 : 1) :
-            travel.y > 0 ? (travel.x > 0 ? 4 : 5) : (travel.x < 0 ? 6 : 7);
-        sprite.setTexture(resources_.slides);
-        sprite.setTextureRect(sf::IntRect({slideDirection*32,static_cast<int>(index)*32},{32,32}));
-        sprite.setPosition(ground-(profile ? V{16,20} : V{16,16}));
-        // Small glints retain the dodge cue without framing the pose in a box.
-        const float travelLength = std::hypot(travel.x,travel.y);
-        const V glint{-travel.y/travelLength*10,travel.x/travelLength*10};
-        rect(target, ground+glint-V{1,1}, {3,1}, blue);
-        rect(target, ground-glint-V{1,1}, {3,1}, blue);
+        const auto remaining = std::min(PlayerFeedback::throwDuration, feedback.throwTicks);
+        const int pose = static_cast<int>((PlayerFeedback::throwDuration - remaining) / 3);
+        frame = playerSprite::throwFirst + pose * playerSprite::walkFrames +
+                (feedback.moving ? walkFrame : 0);
     }
-    const auto tint=static_cast<std::uint8_t>(std::clamp(255-150*feedback.flash,0.0F,255.0F));
-    sprite.setColor(C(255,tint,tint));
+    if (tick < p.stunnedUntil)
+        frame = playerSprite::hurt;
     if (tick < p.duckUntil)
     {
-        // Bend into a compact crouch, with the head bowed between both hands.
-        const auto elapsed=World::bulbStunDuration-(p.duckUntil-tick);
-        const float bend=static_cast<float>(std::min<Tick>(3,std::min(elapsed,p.duckUntil-tick)));
-        const V pose=ground+V{0,bend};
-        const auto coat=index==0 ? blue : orange;
-        rect(target,ground+V{-8,-3},{6,4},ink);
-        rect(target,ground+V{2,-3},{6,4},ink);
-        rect(target,pose+V{-8,-14},{16,11},ink);
-        rect(target,pose+V{-7,-13},{14,8},coat);
-        rect(target,pose+V{-6,-19},{12,10},ink);
-        rect(target,pose+V{-5,-18},{10,4},coat);
-        rect(target,pose+V{-6,-15},{12,2},white);
-        rect(target,pose+V{-5,-12},{4,5},C(255,218,173));
-        rect(target,pose+V{1,-12},{4,5},C(255,218,173));
-        rect(target,pose+V{-7,-9},{3,5},coat);
-        rect(target,pose+V{4,-9},{3,5},coat);
+        const auto elapsed = World::bulbStunDuration - (p.duckUntil - tick);
+        const auto depth = std::min<Tick>(2, std::min(elapsed, p.duckUntil - tick - 1) / 2);
+        frame = playerSprite::crouchFirst + static_cast<int>(depth);
     }
-    else target.draw(sprite);
+    sf::Sprite sprite(resources_.players,
+                      sf::IntRect({direction * playerSprite::width,
+                                   (static_cast<int>(index) * playerSprite::frames + frame) *
+                                       playerSprite::height},
+                                  {playerSprite::width, playerSprite::height}));
+    sprite.setPosition(ground - V{playerSprite::footX, playerSprite::footY});
+    if (feedback.moving)
+    {
+        // A short contact puff follows the planted foot, never a stationary input.
+        const float step = static_cast<float>(feedback.animationTick % 5);
+        const float side = walkFrame < 4 ? -1.0F : 1.0F;
+        rect(target, ground + V{side * (8 + step), 1 + step / 3}, {3, 1}, snow);
+        rect(target, ground + V{side * (9 + step), step / 3}, {2, 1}, white);
+    }
+    if (sliding)
+    {
+        const V travel{p.slideDirection.x * camera::xPixelsPerUnit,
+                       p.slideDirection.y * camera::yPixelsPerUnit};
+        constexpr float octantSlope = 0.41421356F;
+        const bool profile = std::abs(travel.y) < std::abs(travel.x) * octantSlope;
+        const bool vertical = std::abs(travel.x) < std::abs(travel.y) * octantSlope;
+        const int slideDirection = profile        ? (travel.x > 0 ? 2 : 3)
+                                   : vertical     ? (travel.y > 0 ? 0 : 1)
+                                   : travel.y > 0 ? (travel.x > 0 ? 4 : 5)
+                                                  : (travel.x < 0 ? 6 : 7);
+        const int slideFrame = playerSprite::slidePose(feedback.slideTicks,p.slideUntil-tick,
+                                                       feedback.animationTick>0);
+        sprite.setTexture(resources_.slides);
+        sprite.setTextureRect(
+            sf::IntRect({slideDirection * playerSprite::slideSize,
+                         (static_cast<int>(index) * playerSprite::slideFrames + slideFrame) *
+                             playerSprite::slideSize},
+                        {playerSprite::slideSize, playerSprite::slideSize}));
+        sprite.setPosition(ground - (profile ? V{24, 39} : V{24, 24}));
+        if (feedback.animationTick > 0)
+        {
+            const V trail = -travel * 0.15F;
+            for (int i = 1; i <= 3; ++i)
+            {
+                const float drift =
+                    static_cast<float>((feedback.animationTick + static_cast<Tick>(i)) % 4);
+                rect(target, ground + trail * static_cast<float>(i) + V{-2, drift - 1}, {5, 1},
+                     snow);
+                rect(target, ground + trail * static_cast<float>(i) + V{1, 1 - drift}, {2, 1},
+                     white);
+            }
+        }
+        const float travelLength = std::hypot(travel.x, travel.y);
+        if (travelLength > 0)
+        {
+            const V glint{-travel.y / travelLength * 12, travel.x / travelLength * 12};
+            rect(target, ground + glint - V{1, 1}, {3, 1}, blue);
+            rect(target, ground - glint - V{1, 1}, {3, 1}, blue);
+        }
+    }
+    const auto tint =
+        static_cast<std::uint8_t>(std::clamp(255 - 150 * feedback.flash, 0.0F, 255.0F));
+    sprite.setColor(C(255, tint, tint));
+    target.draw(sprite);
     if (tick < p.stunnedUntil)
     {
-        // Both mittens cover the face, with raised sleeves and a recovery bar.
-        const auto coat = index == 0 ? blue : orange;
-        if (tick >= p.duckUntil)
-        {
-            rect(target, ground+V{-7,-15}, {4,6}, coat);
-            rect(target, ground+V{3,-15}, {4,6}, coat);
-            rect(target, ground+V{-5,-19}, {5,5}, C(255,218,173));
-            rect(target, ground+V{0,-19}, {5,5}, C(255,218,173));
-        }
-        text(target, tick < p.duckUntil ? "OOPS" : "OUCH", ground-V{11,43}, orange);
-        rect(target, ground-V{9,35}, {18,2}, ink);
-        rect(target, ground-V{9,35},
-             {18*static_cast<float>(p.stunnedUntil-tick)/World::bulbStunDuration,2}, orange);
+        text(target, tick < p.duckUntil ? "OOPS" : "OUCH", ground - V{11, 55}, orange);
+        rect(target, ground - V{9, 47}, {18, 2}, ink);
+        rect(target, ground - V{9, 47},
+             {18 * static_cast<float>(p.stunnedUntil - tick) / World::bulbStunDuration, 2}, orange);
     }
-    if (feedback.scorePop>0)
+    if (feedback.scorePop > 0)
     {
-        auto color=index == 0 ? blue : orange;
-        color.a=static_cast<std::uint8_t>(255*std::clamp(feedback.scorePop,0.0F,1.0F));
-        text(target,"+1",base-V{6,40+(1-feedback.scorePop)*15},color,2);
+        auto color = index == 0 ? blue : orange;
+        color.a = static_cast<std::uint8_t>(255 * std::clamp(feedback.scorePop, 0.0F, 1.0F));
+        text(target, "+1", base - V{6, 52 + (1 - feedback.scorePop) * 15}, color, 2);
     }
-    // Aiming is shown at projectile height, separate from the ground-level build preview.
-    if (tick>=p.stunnedUntil)
+    // Keep the directional reticle beyond the taller head and identity badge.
+    // Its ray still uses world facing and the ordinary projectile height.
+    if (tick >= p.stunnedUntil && length > 0)
     {
-        const auto aim = project(p.position.x+p.facing.x*1.6F,p.position.y+p.facing.y*1.6F,8);
-        const auto color=index==0 ? blue : orange;
-        rect(target,aim-V{4,0},{9,1},ink);
-        rect(target,aim-V{0,3},{1,7},ink);
-        rect(target,aim-V{3,0},{7,1},color);
-        rect(target,aim-V{0,2},{1,5},color);
+        const V point = base + facing / length * 47.0F - V{0, 8};
+        const V aim{std::round(point.x), std::round(point.y)};
+        const auto color = index == 0 ? blue : orange;
+        rect(target, aim - V{4, 0}, {9, 1}, ink);
+        rect(target, aim - V{0, 3}, {1, 7}, ink);
+        rect(target, aim - V{3, 0}, {7, 1}, color);
+        rect(target, aim - V{0, 2}, {1, 5}, color);
     }
 }
+
 namespace
 {
 std::string padNames(PadMask mask)
@@ -655,11 +663,11 @@ void centered(sf::RenderTarget& target, std::string_view label, float y, C color
     text(target,label,{320-static_cast<float>(label.size())*3*scale,y},color,scale);
 }
 void optionsList(sf::RenderTarget& target, std::string_view title, const std::vector<std::string>& rows,
-                 int selected, int scale, std::string_view status, std::string_view footer)
+                 int selected, int scale, std::string_view status, std::string_view footer, bool preserveBackground)
 {
-    target.clear(C(24,40,57));
+    snowstorm::prepareMenuBackground(target,preserveBackground);
     panel(target,{28,18},{584,324});
-    text(target,title,{54,34},white,2);
+    snowstorm::drawMenuHeading(target,title,{54,34});
     const int visible=scale==2 ? 7 : 10;
     const int first=std::clamp(selected-visible/2,0,std::max(0,static_cast<int>(rows.size())-visible));
     const int last=std::min(static_cast<int>(rows.size()),first+visible);
@@ -667,7 +675,7 @@ void optionsList(sf::RenderTarget& target, std::string_view title, const std::ve
     for (int i=first;i<last;++i)
     {
         const float y=70+static_cast<float>(i-first)*spacing;
-        if (i==selected) rect(target,{47,y-4},{544,scale==2 ? 21.0F : 16.0F},C(52,82,104));
+        if (i==selected) snowstorm::drawMenuSelection(target,{47,y-4},{544,scale==2 ? 21.0F : 16.0F});
         auto value=rows[static_cast<std::size_t>(i)];
         for (auto& c:value) if (c>='a' && c<='z') c=static_cast<char>(c-'a'+'A');
         text(target,value.substr(0,static_cast<std::size_t>(86/scale)),{54,y},i==selected ? blue : white,scale);
@@ -677,30 +685,6 @@ void optionsList(sf::RenderTarget& target, std::string_view title, const std::ve
     centered(target,scale==2 ? "ARROWS / D-PAD SELECT AND CHANGE" : "ARROWS / D-PAD / LEFT STICK SELECT AND CHANGE",264,white,scale);
     centered(target,footer,286,blue,scale);
     centered(target,status.substr(0,static_cast<std::size_t>(88/scale)),318,orange,scale);
-}
-std::string windDirection(Vector2 wind)
-{
-    const std::string vertical=wind.y<-.1F ? "N" : wind.y>.1F ? "S" : "";
-    return vertical+(wind.x<-.1F ? "W" : wind.x>.1F ? "E" : "");
-}
-void weatherHud(sf::RenderTarget& target, const World& world, int scale)
-{
-    const auto weather=world.weather();
-    const auto color=weather.kind==WeatherKind::Rain ? blue :
-        weather.kind==WeatherKind::Blizzard ? C(177,206,255) : white;
-    std::string label=std::string(weatherName(weather.kind));
-    if (weather.kind==WeatherKind::Blizzard) label+=" / WIND "+windDirection(weather.wind);
-    else if (weather.kind==WeatherKind::Rain) label+=" / MELT X2 / SLIDE 1.8S";
-    else if (weather.kind==WeatherKind::Snow) label+=" / MELT HALF / SLIDE 0.9S";
-    if (weather.changesAt>world.tick() && weather.changesAt-world.tick()<=weatherWarningDuration)
-        label+=" / NEXT "+std::string(weatherName(weather.next))+" "+
-            std::to_string((weather.changesAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S";
-    // One quiet footer, outside the board. Large text fits even the longest forecast.
-    const float width=static_cast<float>(label.size()*6*scale);
-    const float x=scale==2 ? 320-width/2 : 632-width;
-    const float y=scale==2 ? 339.0F : 346.0F;
-    rect(target,{x-4,y-3},{width+8,static_cast<float>(scale*7+6)},C(23,40,58));
-    text(target,label,{x,y},color,scale);
 }
 std::vector<std::string> helpLines(const Settings& settings)
 {
@@ -782,11 +766,12 @@ int SceneRenderer::controlsPages(const Settings& settings)
     const int perPage=settings.uiScale==2 ? 10 : 12;
     return std::max(1,(static_cast<int>(helpLines(settings).size())+perPage-1)/perPage);
 }
-void SceneRenderer::drawControls(sf::RenderTarget& target, const Settings& settings, int page) const
+void SceneRenderer::drawControls(sf::RenderTarget& target, const Settings& settings, int page,
+                                  bool preserveBackground) const
 {
-    target.clear(C(18,27,49));
+    prepareMenuBackground(target,preserveBackground);
     panel(target,{28,18},{584,324});
-    text(target,"HOW TO PLAY",{54,36},white,2);
+    drawMenuHeading(target,"HOW TO PLAY",{54,36});
     const auto lines=helpLines(settings);
     const int perPage=settings.uiScale==2 ? 10 : 12;
     const int pages=controlsPages(settings);
@@ -798,7 +783,7 @@ void SceneRenderer::drawControls(sf::RenderTarget& target, const Settings& setti
          {settings.uiScale==2 ? 270.0F : 198.0F,320},white,settings.uiScale);
 }
 void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& settings, int selected,
-                                      std::string_view status) const
+                                      std::string_view status, bool preserveBackground) const
 {
     const std::vector<std::string> rows{
         "MUSIC VOLUME  "+std::to_string(settings.musicVolume)+" PCT",
@@ -806,10 +791,10 @@ void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& 
         std::string("UI SIZE  ")+(settings.uiScale==2 ? "LARGE / 200 PCT" : "STANDARD / 100 PCT"),
         std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
         "KEYBOARD BINDINGS / ENTER TO EDIT","CONTROLLER BINDINGS / ENTER TO EDIT"};
-    optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL");
+    optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground);
 }
 void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
-                                 bool capturing, std::string_view status) const
+                                 bool capturing, std::string_view status, bool preserveBackground) const
 {
     std::vector<std::string> rows;
     for (std::size_t p=0;p<2;++p)
@@ -818,7 +803,7 @@ void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& setti
                 (pad ? padNames(settings.padBindings[p][a]) : std::string(keyName(settings.keyboardBindings[p][a]))));
     rows.push_back("RESTORE DEFAULT BINDINGS");
     optionsList(target,pad ? "PAD BINDINGS" : "KEYBOARD BINDINGS",rows,selected,settings.uiScale,status,
-                capturing ? "PRESS CONTROL / ESC CANCEL" : "ENTER A REBIND / ESC B BACK");
+                capturing ? "PRESS CONTROL / ESC CANCEL" : "ENTER A REBIND / ESC B BACK",preserveBackground);
 }
 
 void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
@@ -831,8 +816,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     const auto condition=world.weather().kind;
     target.clear(condition==WeatherKind::Rain ? C(18,30,45) : condition==WeatherKind::Snow ? C(30,46,62) :
                  condition==WeatherKind::Blizzard ? C(19,35,61) : C(18,27,49));
-    const auto a = project(0, 0);
-    const auto b = project(24, 24);
+    const V a{camera::boardLeft, camera::boardTop};
+    const V b = a + V{camera::boardWidth, camera::boardHeight};
     sf::Sprite terrain(resources_.snowfield);
     const auto textureSize=resources_.snowfield.getSize();
     terrain.setPosition(a);
@@ -886,25 +871,27 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         if (world.players()[i].health > 0 && world.tick() < world.players()[i].stunnedUntil)
             player(target, world.players()[i], i, world.tick(),feedback[i]);
     // Player identity and health remain visible over foreground cover.
-    for (std::size_t i=0;i<world.players().size();++i)
+    for (std::size_t i = 0; i < world.players().size(); ++i)
     {
-        const auto& p=world.players()[i];
-        if (p.health==0) continue;
-        const auto feet=project(p.position.x,p.position.y);
-        const float side=world.tick()<p.stunnedUntil ? (feet.x<580 ? 22.0F : -22.0F) : 0.0F;
-        const V base{std::clamp(feet.x+side,10.0F,630.0F),std::max(93.0F,feet.y)};
-        const auto color=i==0 ? blue : orange;
-        rect(target,base-V{8,35},{17,8},ink);
-        text(target,i==0 ? "P1" : "P2",base-V{5,34},color);
-        rect(target,base-V{8,26},{17,4},ink);
-        for (int hp=0;hp<p.health;++hp)
-            rect(target,base+V{-7+static_cast<float>(hp*5),-25},{4,2},color);
+        const auto &p = world.players()[i];
+        if (p.health == 0)
+            continue;
+        const auto feet = project(p.position.x, p.position.y);
+        const bool beside = world.tick() < p.stunnedUntil || feet.y < 108;
+        const float side = beside ? (feet.x < 580 ? 29.0F : -29.0F) : 0.0F;
+        const V base{std::clamp(feet.x + side, 10.0F, 630.0F), std::max(108.0F, feet.y)};
+        const auto color = i == 0 ? blue : orange;
+        rect(target, base - V{8, 50}, {17, 8}, ink);
+        text(target, i == 0 ? "P1" : "P2", base - V{5, 49}, color);
+        rect(target, base - V{8, 41}, {17, 4}, ink);
+        for (int hp = 0; hp < p.health; ++hp)
+            rect(target, base + V{-7 + static_cast<float>(hp * 5), -40}, {4, 2}, color);
         // Feet markers locate a player even when a tall prop hides the sprite.
-        rect(target,feet-V{10,1},{3,1},color);
-        rect(target,feet+V{8,-1},{3,1},color);
+        rect(target, feet - V{15, 1}, {3, 1}, color);
+        rect(target, feet + V{13, -1}, {3, 1}, color);
     }
     if (effects)
-        for (const auto& burst:bursts)
+        for (const auto &burst : bursts)
         {
             if (world.tick()<burst.born || world.tick()-burst.born>=24) continue;
             const float age=static_cast<float>(world.tick()-burst.born);
@@ -957,73 +944,14 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             rect(target, p+offset, {2,2}, white);
     }
     drawPrecipitation(target,world,weather,true,effects);
-    // Three small scoreboard cards replace the full-width instructional panels.
-    const int scale=overlay.uiScale;
-    const float cardHeight=scale==2 ? 40.0F : 31.0F;
-    const auto seconds=(world.remainingTicks()+ticksPerSecond-1)/ticksPerSecond;
-    const auto timer=std::to_string(seconds/60)+":"+(seconds%60<10 ? "0" : "")+std::to_string(seconds%60);
-    panel(target,{244,6},{152,cardHeight});
-    centered(target,timer,10,seconds<=30 ? orange : white,2);
-    centered(target,"FIRST "+std::to_string(world.rules().scoreLimit),29,C(148,190,199),scale);
-    for (std::size_t i=0;i<2;++i)
+    drawMatchHud(target,world,controllers,overlay,effects,muted);
+    if (!overlay.backgroundOnly && world.result()!=MatchResult::Playing)
     {
-        const auto& p=world.players()[i];
-        const float left=i==0 ? 8.0F : 414.0F;
-        const auto color=i==0 ? blue : orange;
-        panel(target,{left,6},{218,cardHeight});
-        rect(target,{left,6},{2,cardHeight},color);
-        const std::string name=controllers[i]=="CPU" ? "CPU" : i==0 ? "P1" : "P2";
-        text(target,name+"  "+std::to_string(p.score),{left+8,10},color,2);
-        // Health is grouped with its player instead of repeated in a bottom panel.
-        for (int hp=0;hp<3;++hp)
-        {
-            const V position{left+164+static_cast<float>(hp)*15,12};
-            rect(target,position,{11,9},ink);
-            rect(target,position+V{1,1},{9,7},hp<p.health ? color : C(65,83,99));
-            if (hp<p.health) rect(target,position+V{2,2},{6,1},white);
-        }
-        const auto cooldown=[&](Tick until) {
-            return until>world.tick() ? (until-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
-        };
-        const auto slide=cooldown(p.slideReady);
-        const auto build=cooldown(p.buildReady);
-        const auto count=std::count_if(world.walls().begin(),world.walls().end(),
-            [i](const auto& wall) { return wall.owner==i; });
-        std::string status="SLIDE "+(slide>0 ? std::to_string(slide)+"S" : "OK")+
-            " W"+std::to_string(count)+"/3"+(build>0 ? " "+std::to_string(build)+"S" : "");
-        if (p.health==0) status="RESPAWN "+std::to_string(cooldown(p.respawnAt))+"S";
-        else if (world.tick()<p.stunnedUntil) status="STUNNED";
-        else if (world.tick()<p.slideUntil) status="SLIDING / "+std::to_string(p.slideShotsRemaining)+" SHOTS";
-        text(target,status,{left+8,29},color,scale);
-        const auto& notice=overlay.notices[i];
-        std::string caption;
-        if (notice.until>world.tick()) caption=noticeText(notice.kind);
-        else if (p.buildFeedbackUntil>world.tick()) caption=buildMessage(p.lastBuildStatus);
-        else if (overlay.aimLocked[i]) caption="AIM LOCKED";
-        if (!caption.empty())
-        {
-            const float width=static_cast<float>(caption.size()*6*scale);
-            const float x=i==0 ? left+8 : left+210-width;
-            rect(target,{x-2,cardHeight+10},{width+4,static_cast<float>(scale*7+4)},ink);
-            text(target,caption,{x,cardHeight+12},color,scale);
-        }
-    }
-    weatherHud(target,world,scale);
-    // Detailed controls and rules remain available on the paused help screen.
-    if (scale==1)
-        text(target,muted ? "F1 HELP / ESC MENU / MUTED" : "F1 HELP / ESC MENU",
-             {8,346},C(148,190,199));
-    else if (muted)
-        text(target,"MUTE",{144,15},C(148,190,199));
-    if (world.result()!=MatchResult::Playing)
-    {
-        rect(target,{0,0},{640,360},C(13,29,44,180));
+        drawMenuScrim(target);
         const float left=overlay.uiScale==2 ? 80.0F : 174.0F;
         const float width=overlay.uiScale==2 ? 480.0F : 292.0F;
         panel(target,{left,78},{width,238});
-        for (int stripe=0;stripe<5;++stripe)
-            rect(target,{left+6,83+static_cast<float>(stripe*2)},{width-12,1},C(60+stripe*22,90+stripe*24,180));
-        centered(target,"MATCH COMPLETE",102,blue,overlay.uiScale);
+        drawMenuHeading(target,"MATCH COMPLETE",{320-14*3.0F*overlay.uiScale,102},overlay.uiScale);
         const auto result=world.result();
         centered(target,result==MatchResult::Draw ? "MATCH DRAW" : result==MatchResult::Player1 ? "BLUE WINS" : "ORANGE WINS",123,white,2);
         centered(target,"BLUE "+std::to_string(world.players()[0].score)+" / ORANGE "+std::to_string(world.players()[1].score),148,blue,overlay.uiScale);
@@ -1032,32 +960,33 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],192+static_cast<float>(i)*21,i==overlay.selected,overlay.uiScale);
         centered(target,"A ENTER SELECT / B ESC TITLE",298,blue,overlay.uiScale);
     }
-    if (paused && world.result()==MatchResult::Playing)
+    if (!overlay.backgroundOnly && paused && world.result()==MatchResult::Playing)
     {
-        rect(target,{0,0},{640,360},C(13,29,44,180));
+        drawMenuScrim(target);
         panel(target,{overlay.uiScale==2 ? 80.0F : 174.0F,64},{overlay.uiScale==2 ? 480.0F : 292.0F,266});
-        centered(target,"SNOW BREAK",78,white,2);
+        drawMenuHeading(target,"SNOW BREAK",{260,78});
         centered(target,"BOTH PLAYERS PAUSED",101,blue,overlay.uiScale);
         constexpr std::array rows{"RESUME","RESTART MATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","SWAP CONTROLLERS","TITLE SCREEN"};
         for (int i=0;i<7;++i) menuRow(target,rows[static_cast<std::size_t>(i)],127+static_cast<float>(i)*23,i==overlay.selected,overlay.uiScale);
         centered(target,overlay.uiScale==2 ? "A ENTER SELECT / B RESUME" : "UP DOWN / D-PAD SELECT / A ENTER CONFIRM",292,white,overlay.uiScale);
         centered(target,"START RESUME / Q TITLE",314,blue,overlay.uiScale);
     }
-    if (!paused && world.result()==MatchResult::Playing && overlay.waitingForRelease)
+    if (!overlay.backgroundOnly && !paused && world.result()==MatchResult::Playing && overlay.waitingForRelease)
     {
         panel(target,{80,140},{480,70});
-        centered(target,"RELEASE CONTROLS TO CONTINUE",151,white,overlay.uiScale);
+        drawMenuHeading(target,"RELEASE CONTROLS TO CONTINUE",
+                        {320-28*3.0F*overlay.uiScale,151},overlay.uiScale);
         centered(target,"RELEASE KEYS AND CENTER STICKS",181,blue,overlay.uiScale);
     }
 }
 
 void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
                                       const std::array<std::string, 2>& labels,
-                                      const std::array<std::string, 2>& names) const
+                                      const std::array<std::string, 2>& names, bool preserveBackground) const
 {
-    target.clear(C(24,40,57));
+    prepareMenuBackground(target,preserveBackground);
     panel(target, {8,5}, {624,32});
-    text(target, "CONTROLLER CHECK", {18,13}, white, 2);
+    drawMenuHeading(target,"CONTROLLER CHECK",{18,13});
     text(target, "MATCH IS PAUSED", {524,18}, blue);
     const auto percent = [](float value) { return std::to_string(static_cast<int>(std::round(value*100))); };
     for (std::size_t i=0; i<2; ++i)
@@ -1131,7 +1060,7 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
     text(target, "TAB SWAP PADS / F3 OR ESC BACK TO PAUSED MATCH", {18,341}, blue);
 }
 void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& settings,
-                                 int selected, std::string_view status) const
+                                 int selected, std::string_view status, bool preserveBackground) const
 {
     const std::string preset=settings.scoreLimit==5 && settings.durationSeconds==180 ? "QUICK / 5 PTS / 3 MIN" :
         settings.scoreLimit==10 && settings.durationSeconds==300 ? "STANDARD / 10 PTS / 5 MIN" : "CUSTOM";
@@ -1156,7 +1085,7 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         if (map=="split-ridge.json") status="RIDGES / CENTER CROSSING / EDGE ROUTES";
         if (map=="polar-loop.json") status="CENTRAL COVER / SHORTCUT / OUTER LOOP";
     }
-    optionsList(target,"MATCH SETUP",rows,selected,settings.uiScale,status,"ENTER A START PLAY / ESC B CANCEL");
+    optionsList(target,"MATCH SETUP",rows,selected,settings.uiScale,status,"ENTER A START PLAY / ESC B CANCEL",preserveBackground);
 }
 
 } // namespace snowstorm

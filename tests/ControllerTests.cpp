@@ -1,5 +1,6 @@
 #include "Controllers.hpp"
 #include "InputProjection.hpp"
+#include "PlayerSprite.hpp"
 #include "snowstorm/simulation/World.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -295,6 +296,16 @@ TEST_CASE("Two controller assignments survive hot unplug and support swapping", 
     REQUIRE(sample.players[1].connected);
     REQUIRE(controllers.labels()[0] == "XBOX");
     REQUIRE(controllers.labels()[1] == "PS5");
+}
+
+TEST_CASE("Northern edge leaves room for a full character above its feet", "[controllers][camera]")
+{
+    const float northernFeet = snowstorm::camera::groundTop +
+                               snowstorm::World::playerRadius * snowstorm::camera::yPixelsPerUnit;
+    REQUIRE(northernFeet - snowstorm::playerSprite::footY >= snowstorm::camera::boardTop);
+    REQUIRE(snowstorm::camera::groundTop +
+                snowstorm::World::arenaSize * snowstorm::camera::yPixelsPerUnit ==
+            Catch::Approx(snowstorm::camera::boardTop + snowstorm::camera::boardHeight));
 }
 
 TEST_CASE("Screen-to-world projection retains analog magnitude and visible angle", "[controllers][analog]")

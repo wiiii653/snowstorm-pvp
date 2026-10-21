@@ -66,7 +66,7 @@ TEST_CASE("Holiday props block movement projectiles and building", "[obstacles]"
     }
 }
 
-TEST_CASE("Either player's first snowball sheds each tree's snow once per match", "[obstacles]")
+TEST_CASE("Either player's snowballs refresh each tree's latest hit", "[obstacles]")
 {
     auto arena=snowstorm::defaultArena();
     arena.spawns={{0,{8,12}},{1,{16,12}}};
@@ -89,7 +89,7 @@ TEST_CASE("Either player's first snowball sheds each tree's snow once per match"
     REQUIRE(world.obstacles()[1].snowShedAt == 0);
     idle(world,World::bulbRechargeDuration);
     fire(1-shooter);
-    REQUIRE(world.obstacles()[0].snowShedAt == firstHit);
+    REQUIRE(world.obstacles()[0].snowShedAt > firstHit);
     REQUIRE(world.obstacles()[1].snowShedAt == 0);
     world=World({},arena);
     REQUIRE(world.obstacles()[0].snowShedAt == 0);

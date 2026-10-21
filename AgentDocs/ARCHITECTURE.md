@@ -106,6 +106,19 @@ active match. Failed map loading or file writing keeps the current match intact.
 
 ## Arcade presentation
 
+Client-only `MatchHud` reads World, controller labels and the play overlay to batch
+the Christmas scoreboard and weather rail. It shares bitmap glyphs with the scene
+and title. Decorative copper/garland phases derive from World ticks, or zero with
+effects disabled. It owns no gameplay state, clocks or assets and adds no dependencies.
+
+`MenuStyle.hpp` exposes glass-panel, heading, selection and dimmer helpers backed
+by the same batched pixel primitives in MatchHud. Menu renderers can preserve a
+fresh caller-supplied backdrop or draw a frozen winter backdrop for standalone
+previews. The main loop chooses frozen match versus title context using the same
+nested-return routing as music. `PlayOverlay::backgroundOnly` suppresses results,
+pause and release cards when drawing a match beneath another menu. Rendering does
+not step World or feedback, and translucent fills have no opaque backing quad.
+
 Client-owned `TitleEffects` advances a bounded seeded snowfall at 60 cosmetic steps
 per second while the title is focused and animations are enabled. Collision follows
 the upper silhouette of the shared bitmap glyphs; per-column snow caps are bounded.
@@ -159,6 +172,15 @@ Tree notices use accepted stun/duck transitions. Notices and movement-driven
 sprite state are presentation data; they never change combat. Essential notices
 remain visible when optional effects are disabled.
 
+CombatFeedback also owns cosmetic stride distance, idle ticks and the accepted-shot
+follow-through deadline. Walking excludes slides, stuns, deaths and respawn jumps.
+Rendering only samples those values: native 28x36 standing/action atlas cells,
+eight walk poses, idle/breathe/blink, throws retaining moving legs, and crouch/bump
+poses. The 48x48 slide atlas has six entry/glide/recovery poses in eight travel directions.
+`PlayerSprite.hpp` owns atlas metadata. The shared client projection reserves 36
+pixels above the northern ground edge for hats; stick conversion and weather
+landing queries use the same projection. No simulation radius, timing or rules change.
+
 ## Maps, difficulty and accessibility extension
 
 Native map data adds cover arenas without changing collision or simulation rules.
@@ -204,6 +226,11 @@ It advances only when World ticks advance and resets with the match. Coatings
 use separate cover/prop/wall identities; removed walls discard their coating.
 Tree hits shed current powder and later snowfall recoats the branches. Rain
 melts coatings and fallen snow without changing permanent objects or wall mass.
+World refreshes the cosmetic tree-hit timestamp for every player-projectile
+contact. WeatherFeedback keeps up to 64 independent 24-tick snow showers, each
+with captured coating mass and birth tick, and adds them to landed piles on
+expiry. Bare hits do not replay an earlier fall. Pause/results freeze showers;
+reset clears them. Animations Off renders active shower mass at ground level.
 `WeatherRenderer` batches clipped pixel geometry into ground, back and foreground
 passes, with roof/canopy landing estimates and integrated cosmetic wind travel.
 Neither feedback nor rendering writes to World; no dependencies are added.

@@ -53,6 +53,11 @@ require neutral input after changes. See [accessibility](AgentDocs/ACCESSIBILITY
 and [AI difficulty](AgentDocs/AI_DIFFICULTY.md).
 Do not describe planned commands or features as already available.
 
+Players use 28x36 native standing/action sprites and 48x48 slide cells. Client
+feedback drives distance-based eight-pose gait, idle and accepted-throw animation;
+pause/results freeze it and Animations Off removes optional motion. The client
+projection reserves 36 northern pixels for headroom; combat and radii are unchanged.
+
 Dynamic weather is implemented through a headless tick/seed sampler. F2 selects
 Dynamic (default) or fixed Clear/Rain/Snow/Blizzard. Rain doubles snow-wall melting
 and grants 54-tick slides; snow halves melting and grants 27-tick slides. Clear
@@ -65,3 +70,17 @@ walls. Rain melts cosmetic powder and fallen tree snow into wet surfaces; snowfa
 can recoat hit trees. Headless WeatherFeedback follows match ticks and resets with
 the match. Layered precipitation, roof/canopy contacts, drips, ripples and blizzard
 gusts are presentation only; Animations Off hides motion and retains surface cues.
+
+Every player snowball hit on a plain or bulbed tree can shed newly accumulated
+powder again. Independent 24-tick showers land into persistent piles; bare hits
+do not replay old snow, and walking into trees does not shed it.
+
+The match HUD uses a Christmas demoscene scoreboard with frosted copper/candy-cane
+frames, health baubles, chrome scores/timer, recharge meters and a weather rail.
+Both UI sizes preserve the full arena. Decorative lighting follows World ticks
+and becomes static with Animations Off; essential notices retain their priority.
+
+Menu windows share a lightly translucent Christmas glass skin with solid festive
+frames, chrome headings and gold focus brackets. Pause and nested match menus
+show the frozen arena; title-side menus use a frozen winter backdrop. Both UI
+sizes retain pagination and readability; rendering does not advance gameplay.

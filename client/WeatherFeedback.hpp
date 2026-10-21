@@ -14,6 +14,14 @@ enum class SnowSurface
     Wall
 };
 
+struct TreeSnowFall
+{
+    std::uint64_t id;
+    Tick born;
+    float amount; // Captured coating fraction, independent of later hits or regrowth.
+    static constexpr Tick lifetime = 24;
+};
+
 // Presentation history only. Coatings never change collision, health or wall mass.
 class WeatherFeedback
 {
@@ -22,6 +30,10 @@ class WeatherFeedback
     void observe(const World &world);
     [[nodiscard]] float snow(SnowSurface surface, std::uint64_t id) const;
     [[nodiscard]] float fallenSnow(std::uint64_t id) const;
+    [[nodiscard]] const std::vector<TreeSnowFall> &treeFalls() const
+    {
+        return treeFalls_;
+    }
     [[nodiscard]] float groundSnow() const;
     [[nodiscard]] float wetness() const;
     [[nodiscard]] float precipitation(WeatherKind kind) const;
@@ -41,6 +53,7 @@ class WeatherFeedback
     };
     static constexpr int capacity = 900;
     std::vector<Coating> coatings_;
+    std::vector<TreeSnowFall> treeFalls_;
     std::array<int, 3> precipitation_{};
     int groundSnow_{};
     int wetness_{};

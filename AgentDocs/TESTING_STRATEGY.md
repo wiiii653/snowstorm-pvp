@@ -39,6 +39,33 @@ consistency checks, not fabricated build/test claims.
 
 ## Implemented combat checks
 
+Character feedback checks cover proportional-distance strides, stationary/blocked
+settling, no walking during slides, accepted/rejected and rapid throw follow-through,
+continued stride while throwing, repeated observation, results freeze and reset.
+Football-slide sequencing checks exercise entry at an arbitrary global tick,
+all six poses and recovery in Clear/Rain/Snow/Blizzard, fixed effects-off pose,
+rejected repeat presses, pause observations and reset.
+A projection regression keeps the full standing silhouette below the northern
+HUD and the complete world within the field. Existing virtual-stick checks verify
+that the adjusted ground scale preserves visible aiming angles and stick magnitude.
+Rendered character previews cover both UI sizes, Animations Off, idle poses,
+all four walk/throw facings, eight slide directions, both tree reactions and
+arena edges. These graphics checks do not replace human animation-feel testing.
+
+A temporary SFML HUD preview covers both UI sizes, CPU labels, mute, two-digit
+scores, one/two/three health baubles, full cooldown labels, simultaneous long
+notices, respawn, stun, slides, pause and the final-30-seconds timer. All 48
+seeded forecast/UI-size combinations leave the arena untouched when no notice
+is present. Repeated frames match; effects-off copper/garland pixels remain fixed
+as match ticks advance. These are graphics checks rather than live input tests.
+
+A temporary menu renderer covers 95 page/selection cases across setup, accessibility,
+bindings and help in both UI sizes, plus title, pause, results, nested results,
+capture, release gating, standalone menus and diagnostics. Black/white backdrop
+pixel checks verify 20 percent glass transmission and roughly 15 percent through
+the dimmer plus glass. Repeated paused renders match and rendering leaves the
+world tick unchanged. These previews do not constitute a new live-input smoke run.
+
 Weather checks cover fixed/seeded phase boundaries, future-condition forecasts,
 both slots' exact slide range/deadlines, transitions during a slide, integer wall
 mass and existing-wall changes, exact melt-event/puddle timing, wind curvature,
@@ -139,9 +166,12 @@ snowman windup and cooldown deadlines, environmental damage/elimination without
 points, respawn protection, same-build replay, results freeze, and rematch reset.
 Two-person tuning and hardware input playtests remain outstanding.
 
-Tree snow checks cover first hits from either player on plain and bulbed trees,
-unchanged snow on untouched trees and bumps, no repeated shedding after later
-hits or bulb recharge, and restoration on rematch.
+Tree snow checks cover refreshed hit ticks from either player on plain and bulbed
+trees, unchanged untouched trees and bumps, and reset on rematch. Regression
+coverage reproduces hitting a normal tree after its coating regrows, independent
+overlapping showers and exact landing, bare hits preserving airborne/landed snow,
+results freeze/reset and rain-cleared trees producing no phantom snow. A rendered
+plain-tree preview checks first and regrown hits at 0/8/16/24 ticks plus effects-off.
 
 Wall melting feedback checks cover puddle creation on the exact natural expiry
 tick, position, paused observations without duplicate creation, five-second

@@ -21,6 +21,9 @@ src/
 client/
   main.cpp              SFML application, screens, input loop, CLI
   SceneRenderer.*       pixel-art rendering and HUD
+  PlayerSprite.hpp      native player atlas cells, poses and foot anchors
+  MatchHud.*            Christmas/copper scoreboard, health baubles and weather rail
+  MenuStyle.hpp         translucent menu skin, sharing MatchHud's pixel/theme helpers
   TitleEffects.*        client-only snowfall, letter snow caps and copper/chrome title
   BitmapFont.hpp        shared original bitmap glyphs for menus and title geometry
   Controllers.*         client-only SDL controller input adapter

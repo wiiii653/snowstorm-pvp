@@ -1,5 +1,195 @@
 #include "CombatFeedback.hpp"
+#include "PlayerSprite.hpp"
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+
+TEST_CASE("Football slide poses follow their own entry and recovery across weather",
+          "[feedback][animation][slide]")
+{
+    for (const auto mode : {snowstorm::WeatherMode::Clear, snowstorm::WeatherMode::Rain,
+                            snowstorm::WeatherMode::Snow, snowstorm::WeatherMode::Blizzard})
+    {
+        auto arena = snowstorm::defaultArena();
+        arena.obstacles.clear();
+        arena.props.clear();
+        snowstorm::MatchRules rules;
+        rules.weather = mode;
+        snowstorm::World world(rules, arena);
+        snowstorm::CombatFeedback feedback;
+        feedback.reset(world);
+        // Start at a nonzero, unaligned global tick: entry must still be pose zero.
+        for (int i = 0; i < 17; ++i)
+        {
+            world.step({});
+            feedback.observe(world);
+        }
+        world.step({{{1, 0}, {}}}, {}, {}, {}, {}, {true, false});
+        feedback.observe(world);
+        const auto started = world.tick();
+        std::array<bool, 6> seen{};
+        while (world.tick() < world.players()[0].slideUntil)
+        {
+            const auto elapsed = feedback.values()[0].slideTicks;
+            const auto remaining = world.players()[0].slideUntil - world.tick();
+            REQUIRE(elapsed == world.tick() - started);
+            const auto pose = snowstorm::playerSprite::slidePose(elapsed, remaining, true);
+            if (elapsed == 0)
+                REQUIRE(pose == 0);
+            if (remaining == 1)
+                REQUIRE(pose == 5);
+            seen[static_cast<std::size_t>(pose)] = true;
+            REQUIRE(snowstorm::playerSprite::slidePose(elapsed, remaining, false) == 2);
+            feedback.observe(world);
+            REQUIRE(feedback.values()[0].slideTicks == elapsed);
+            // Rejected repeat presses must not restart the animation.
+            world.step({}, {}, {}, {}, {}, {true, false});
+            feedback.observe(world);
+        }
+        for (const auto pose : seen)
+            REQUIRE(pose);
+        REQUIRE(feedback.values()[0].slideTicks == 0);
+        feedback.reset(snowstorm::World{});
+        REQUIRE(feedback.values()[0].slideTicks == 0);
+    }
+}
+
+TEST_CASE("Character stride follows travelled distance and settles when movement stops",
+          "[feedback][animation]")
+{
+    auto arena = snowstorm::defaultArena();
+    arena.obstacles.clear();
+    arena.props.clear();
+    arena.spawns = {{0, {8, 8}}, {1, {16, 16}}};
+    snowstorm::World full({}, arena), half({}, arena);
+    snowstorm::CombatFeedback fullFeedback, halfFeedback;
+    fullFeedback.reset(full);
+    halfFeedback.reset(half);
+    for (int i = 0; i < 6; ++i)
+    {
+        full.step({{{1, 0}, {}}});
+        fullFeedback.observe(full);
+        half.step({{{0.5F, 0}, {}}});
+        halfFeedback.observe(half);
+    }
+    REQUIRE(fullFeedback.values()[0].moving);
+    REQUIRE(halfFeedback.values()[0].moving);
+    REQUIRE(fullFeedback.values()[0].stride ==
+            Catch::Approx(2 * halfFeedback.values()[0].stride).margin(0.00001));
+    const auto moving = fullFeedback.values()[0];
+    for (int i = 0; i < 20; ++i)
+        fullFeedback.observe(full);
+    REQUIRE(fullFeedback.values()[0].stride == moving.stride);
+    REQUIRE(fullFeedback.values()[0].animationTick == moving.animationTick);
+    full.step({});
+    fullFeedback.observe(full);
+    REQUIRE_FALSE(fullFeedback.values()[0].moving);
+    REQUIRE(fullFeedback.values()[0].stride == 0);
+    REQUIRE(fullFeedback.values()[0].idleTicks == 1);
+    for (int i = 0; i < 40; ++i)
+    {
+        full.step({});
+        fullFeedback.observe(full);
+    }
+    REQUIRE(fullFeedback.values()[0].idleTicks == 41);
+    for (int i = 0; i < 20; ++i)
+        fullFeedback.observe(full);
+    REQUIRE(fullFeedback.values()[0].idleTicks == 41);
+}
+
+TEST_CASE("Blocked and sliding characters do not walk in place", "[feedback][animation]")
+{
+    auto arena = snowstorm::defaultArena();
+    arena.obstacles.clear();
+    arena.props.clear();
+    arena.spawns = {{0, {23.5F, 4}}, {1, {4, 20}}};
+    snowstorm::World world({}, arena);
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    for (int i = 0; i < 8; ++i)
+    {
+        world.step({{{1, 0}, {}}});
+        feedback.observe(world);
+    }
+    REQUIRE_FALSE(feedback.values()[0].moving);
+    REQUIRE(feedback.values()[0].stride == 0);
+    REQUIRE(feedback.values()[0].idleTicks > 0);
+    world.step({{{-1, 0}, {}}}, {}, {}, {}, {}, {true, false});
+    feedback.observe(world);
+    REQUIRE(world.tick() < world.players()[0].slideUntil);
+    REQUIRE_FALSE(feedback.values()[0].moving);
+    REQUIRE(feedback.values()[0].stride == 0);
+    REQUIRE(feedback.values()[0].idleTicks == 0);
+    const auto position = world.players()[0].position.x;
+    world.step({});
+    feedback.observe(world);
+    REQUIRE(world.players()[0].position.x < position);
+    REQUIRE_FALSE(feedback.values()[0].moving);
+}
+
+TEST_CASE("Throw follow-through starts only on accepted shots without stopping stride",
+          "[feedback][animation]")
+{
+    auto arena = snowstorm::defaultArena();
+    arena.obstacles.clear();
+    arena.props.clear();
+    snowstorm::World world({}, arena);
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    world.step({{{1, 0}, {}}}, {true, false});
+    feedback.observe(world);
+    REQUIRE(feedback.values()[0].throwTicks == snowstorm::PlayerFeedback::throwDuration);
+    const auto stride = feedback.values()[0].stride;
+    for (int i = 0; i < 20; ++i)
+        feedback.observe(world);
+    REQUIRE(feedback.values()[0].throwTicks == snowstorm::PlayerFeedback::throwDuration);
+    world.step({{{1, 0}, {}}}, {true, false});
+    feedback.observe(world);
+    REQUIRE(feedback.values()[0].throwTicks == snowstorm::PlayerFeedback::throwDuration - 1);
+    REQUIRE(feedback.values()[0].stride > stride);
+    for (snowstorm::Tick i = 1; i < snowstorm::PlayerFeedback::throwDuration; ++i)
+    {
+        world.step({}, {true, false});
+        feedback.observe(world);
+    }
+    REQUIRE(feedback.values()[0].throwTicks == 0);
+    // An accepted slide refills rapid shots; even consecutive presses retrigger the pose.
+    for (int i = 0; i < 3; ++i)
+    {
+        world.step({}, {true, false}, {}, {}, {}, {i == 0, false});
+        feedback.observe(world);
+        REQUIRE(feedback.values()[0].throwTicks == snowstorm::PlayerFeedback::throwDuration);
+    }
+    feedback.reset(snowstorm::World{});
+    REQUIRE(feedback.values()[0].throwTicks == 0);
+    REQUIRE(feedback.values()[0].stride == 0);
+    REQUIRE(feedback.values()[0].idleTicks == 0);
+}
+
+TEST_CASE("Character animation stays frozen in a finished match", "[feedback][animation]")
+{
+    snowstorm::MatchRules rules;
+    rules.duration = 5;
+    snowstorm::World world(rules);
+    snowstorm::CombatFeedback feedback;
+    feedback.reset(world);
+    world.step({}, {true, false});
+    feedback.observe(world);
+    while (world.result() == snowstorm::MatchResult::Playing)
+    {
+        world.step({});
+        feedback.observe(world);
+    }
+    const auto pose = feedback.values()[0];
+    REQUIRE(pose.throwTicks > 0);
+    for (int i = 0; i < 20; ++i)
+    {
+        world.step({});
+        feedback.observe(world);
+    }
+    REQUIRE(feedback.values()[0].animationTick == pose.animationTick);
+    REQUIRE(feedback.values()[0].idleTicks == pose.idleTicks);
+    REQUIRE(feedback.values()[0].throwTicks == pose.throwTicks);
+}
 
 TEST_CASE("Combat effects follow ticks and leave paused frames unchanged", "[feedback]")
 {

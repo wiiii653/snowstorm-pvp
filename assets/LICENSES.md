@@ -11,8 +11,8 @@
 
 ## Arena and characters
 
-Standing-player, sliding-player, and pine PNG sprites are original hand-authored pixel patterns in
-`tools/generate_pixel_assets.py`. The bitmap font, trees, snowmen, ice cover,
+Standing-player, sliding-player, and pine PNG sprites are original code-authored pixel patterns in
+`tools/generate_pixel_assets.py` and `tools/player_sprite_art.py`. The bitmap font, trees, snowmen, ice cover,
 snow, and HUD are original project code in `client/SceneRenderer.cpp`.
 These sprites use no third-party art. See `sprites/README.md` for
 atlas dimensions and reproduction instructions.

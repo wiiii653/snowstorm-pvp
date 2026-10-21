@@ -22,7 +22,7 @@ struct ArenaObstacle
     Vector2 reactionTarget{};
     Tick shatteredUntil{0};
     Tick bulbsReady{0};
-    Tick snowShedAt{0}; // First player projectile hit; presentation sheds current powder.
+    Tick snowShedAt{0}; // Latest player projectile hit; presentation sheds current powder.
 };
 struct BuildPlacement
 {
