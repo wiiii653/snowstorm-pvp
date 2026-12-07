@@ -7,7 +7,9 @@ Left/Right to change it, Enter to save and start a fresh match, or Escape/F2 to
 cancel to the originating menu or paused match. Escape then resumes a paused match.
 D-pad/left stick selects and changes values; Cross/A or Start applies, Circle/B
 cancels. Applying clears scores, entities, effects, timers, and held inputs.
-A bad map or failed settings save leaves the existing match intact.
+Enter/A on the Players row opens the profile editor. Saving there returns to
+setup and preserves the current match. An invalid map or failed settings save
+keeps the existing match intact and the draft open.
 
 Options are arena, score limit (1..50), duration (30..1800 seconds in 30-second
 steps), movement/aim radial deadzones (0..50%), combat animations, and window
@@ -60,6 +62,29 @@ default 35), and `ui_scale` (1 or 2; default 1). UI scale is independent of wind
 pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus;
 it saves presentation/input preferences without starting a fresh match.
 Difficulty remains an F2 match choice and is also shown on the Computer title entry.
+
+The optional `players` array uses slot order P1, P2.
+
+```json
+{
+  "version": 1,
+  "players": [
+    {"name": "BRISK", "colorId": "plum", "hatId": "stripe"},
+    {"name": "HOLLY", "colorId": "mint", "hatId": "contrast"}
+  ]
+}
+```
+
+Names accept up to ten bitmap characters drawn from ASCII letters (folded to
+uppercase), digits, spaces, and `- / . : +`. Unsupported characters are dropped and outer
+spaces are trimmed. An empty result uses the slot default. P2's role names
+`P2` and `CPU` follow the opponent selection; a personal name survives a switch.
+Colour IDs in cycle order are `blue`, `orange`, `mint`, `plum`, `gold`, `slate`.
+Hat IDs are `classic`, `stripe`, `contrast`. Missing or malformed profiles and
+unknown field values fall back per field. Defaults are P1/blue/classic and
+P2 (CPU for computer)/orange/classic. Duplicate colours advance P2 by one in
+cycle order, wrapping after slate. Extra entries are ignored. Saving writes
+both slots and retains version 1 compatibility.
 
 `weather` accepts `dynamic` (default), `clear`, `rain`, `snow`, or `blizzard`.
 `weather_seed` is an integer 0..2147483647, default 0. F2 selects the mode; JSON

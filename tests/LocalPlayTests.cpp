@@ -13,7 +13,7 @@ TEST_CASE("Local menus expose couch play actions and wrap selection", "[local-pl
     REQUIRE(menu.input(command)==MenuAction::Start);
     command={}; command.vertical=-1;
     REQUIRE(menu.input(command)==MenuAction::None);
-    REQUIRE(menu.selected==4);
+    REQUIRE(menu.selected==5);
     command={}; command.confirm=true;
     REQUIRE(menu.input(command)==MenuAction::Quit);
     menu.show(LocalScreen::Paused);
@@ -124,6 +124,9 @@ TEST_CASE("Setup and help share navigation without leaking combat actions", "[lo
     command.vertical=-1;
     (void)menu.input(command);
     REQUIRE(menu.selected==LocalMenu::settingsRows-1);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Players);
+    menu.selected=0;
     command={}; command.horizontal=1;
     REQUIRE(menu.input(command)==MenuAction::NextValue);
     command={}; command.confirm=true;
@@ -203,4 +206,24 @@ TEST_CASE("Match introduction pauses safely and resets for a rematch", "[local-p
     REQUIRE(intro.count()==3);
     LocalMenu menu; menu.show(LocalScreen::Results);
     REQUIRE(menu.input({0,0,true,false,false})==MenuAction::Restart);
+}
+
+TEST_CASE("Players pages and saves route to their originating menu", "[local-play][profiles]")
+{
+    LocalMenu menu;
+    MenuCommand confirm;
+    confirm.confirm=true;
+    menu.selected=4;
+    REQUIRE(menu.input(confirm)==MenuAction::Players);
+    menu.show(LocalScreen::Players);
+    REQUIRE(menu.input(confirm)==MenuAction::NextValue);
+    menu.selected=1;
+    REQUIRE(menu.input(confirm)==MenuAction::EditName);
+    REQUIRE(menu.input({-1})==MenuAction::PreviousValue);
+    menu.selected=4;
+    REQUIRE(menu.input(confirm)==MenuAction::Apply);
+    REQUIRE(menu.input({0,0,false,true})==MenuAction::Cancel);
+    using S=LocalScreen;
+    REQUIRE(titleMusicContext(S::Players,S::Title,S::Paused,S::Paused,S::Paused,S::Settings));
+    REQUIRE_FALSE(titleMusicContext(S::Players,S::Paused,S::Title,S::Title,S::Title,S::Settings));
 }

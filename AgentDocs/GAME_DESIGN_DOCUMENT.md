@@ -207,7 +207,7 @@ listed as a known limitation until tested on representative hardware.
 
 ## Deferred scope
 
-Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, Scout/Tank/Builder/Frost Mage classes, cosmetics, profile statistics,
+Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.
 

@@ -3,6 +3,8 @@
 #include "snowstorm/simulation/World.hpp"
 #include "CombatFeedback.hpp"
 #include "LocalPlay.hpp"
+#include "PlayerSprite.hpp"
+#include <optional>
 #include "snowstorm/data/Files.hpp"
 #include <SFML/Graphics.hpp>
 #include <filesystem>
@@ -13,8 +15,13 @@ namespace snowstorm
 {
 struct ControllerFrame;
 class TitleEffects;
+inline sf::Color playerAccent(const PlayerProfile& profile)
+{
+    return sf::Color((playerSprite::palettes[profile.colorId][1]<<8)|255);
+}
 struct PlayOverlay
 {
+    PlayerProfiles players{defaultPlayerProfiles};
     int selected{0};
     int introCount{0};
     Tick victoryTick{0};
@@ -32,9 +39,17 @@ class ResourceManager
 {
 public:
     explicit ResourceManager(const std::filesystem::path& root);
-    sf::Texture players;
-    sf::Texture slides;
+    [[nodiscard]] const sf::Texture& playerTexture(std::size_t slot, const PlayerProfile& profile,
+                                                   bool sliding=false) const;
     sf::Texture snowfield;
+private:
+    struct Atlas
+    {
+        sf::Image source;
+        // Only requested variants occupy GPU storage. Both slots retain their own geometry.
+        mutable std::array<std::optional<sf::Texture>,2*playerColorIds.size()*playerHatIds.size()> variants{};
+    };
+    Atlas standing_, sliding_;
 };
 
 class SceneRenderer
@@ -47,11 +62,13 @@ public:
                    Opponent opponent = Opponent::Human, int selected = 0,
                    const std::array<std::string,2>& controllers = {},
                    int uiScale = 1, ComputerDifficulty difficulty = ComputerDifficulty::Normal,
-                   bool animated = true) const;
+                   bool animated = true, const PlayerProfiles& players=defaultPlayerProfiles) const;
     // preserveBackground requires the caller to draw a fresh backdrop first.
     void drawControls(sf::RenderTarget& target, const Settings& settings, int page,
                       bool preserveBackground = false) const;
     [[nodiscard]] static int controlsPages(const Settings& settings);
+    void drawPlayers(sf::RenderTarget& target, const Settings& draft, std::size_t slot, int selected,
+                     const std::optional<std::string>& nameEntry, Tick previewTick, std::string_view status) const;
     void drawAccessibility(sf::RenderTarget& target, const Settings& settings, int selected,
                            std::string_view status, bool preserveBackground = false) const;
     void drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
@@ -73,7 +90,7 @@ public:
 
 private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,
-                Tick tick, const PlayerFeedback& feedback) const;
+                Tick tick, const PlayerFeedback& feedback, const PlayerProfile& profile) const;
     const ResourceManager& resources_;
 };
 } // namespace snowstorm

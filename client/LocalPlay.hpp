@@ -7,12 +7,12 @@
 namespace snowstorm
 {
 enum class LocalScreen { Title, Playing, Paused, Results, Settings, Controls, ControllerTest,
-                         Accessibility, KeyBindings, PadBindings };
+                         Accessibility, KeyBindings, PadBindings, Players };
 enum class MenuAction
 {
     None, Start, Pause, Resume, Restart, Settings, Controls, Title, Quit,
     Apply, Cancel, SwapControllers, Opponent, PreviousValue, NextValue,
-    Accessibility, KeyboardBindings, ControllerBindings, CaptureBinding, ResetBindings
+    Accessibility, KeyboardBindings, ControllerBindings, CaptureBinding, ResetBindings, Players, EditName
 };
 struct MenuCommand
 {
@@ -29,7 +29,7 @@ struct LocalMenu
     LocalScreen screen{LocalScreen::Title};
     int selected{0};
     int controlsPage{0};
-    static constexpr int settingsRows=13;
+    static constexpr int settingsRows=14;
     static constexpr int accessibilityRows=6;
     int controlsPages{2};
 
@@ -60,12 +60,21 @@ struct LocalMenu
         const int count=screen==LocalScreen::Settings ? settingsRows :
                         screen==LocalScreen::Accessibility ? accessibilityRows :
                         screen==LocalScreen::KeyBindings ? 17 : screen==LocalScreen::PadBindings ? 7 :
-                        screen==LocalScreen::Paused ? 7 : 5;
+                        screen==LocalScreen::Title ? 6 : screen==LocalScreen::Paused ? 7 : 5;
         selected=(selected+std::clamp(command.vertical,-1,1)+count)%count;
         if (screen==LocalScreen::Settings)
         {
+            if (selected==settingsRows-1 && command.confirm) return MenuAction::Players;
             if (command.confirm || command.start) return MenuAction::Apply;
             if (command.horizontal) return command.horizontal<0 ? MenuAction::PreviousValue : MenuAction::NextValue;
+            return MenuAction::None;
+        }
+        if (screen==LocalScreen::Players)
+        {
+            if (command.start || (command.confirm && selected==4)) return MenuAction::Apply;
+            if (command.confirm && selected==1) return MenuAction::EditName;
+            if ((command.confirm || command.horizontal) && selected<4)
+                return command.horizontal<0 ? MenuAction::PreviousValue : MenuAction::NextValue;
             return MenuAction::None;
         }
         if (screen==LocalScreen::Accessibility)
@@ -83,7 +92,7 @@ struct LocalMenu
             return screen==LocalScreen::Title ? MenuAction::Start :
                    screen==LocalScreen::Paused ? MenuAction::Resume : MenuAction::Restart;
         if (!command.confirm) return MenuAction::None;
-        constexpr std::array title{MenuAction::Start,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Quit};
+        constexpr std::array title{MenuAction::Start,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Players,MenuAction::Quit};
         constexpr std::array paused{MenuAction::Resume,MenuAction::Restart,MenuAction::Settings,
                                    MenuAction::Accessibility,MenuAction::Controls,MenuAction::SwapControllers,MenuAction::Title};
         constexpr std::array results{MenuAction::Restart,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Title};
@@ -116,13 +125,14 @@ inline bool heldThrowRequested(bool held, Tick nextTick, Tick throwReady) noexce
 }
 // Nested options/help screens pause the same music stream as their originating screen.
 inline bool titleMusicContext(LocalScreen screen, LocalScreen settingsReturn, LocalScreen controlsReturn,
-                              LocalScreen accessibilityReturn, LocalScreen diagnosticsReturn) noexcept
+                              LocalScreen accessibilityReturn, LocalScreen diagnosticsReturn, LocalScreen playersReturn=LocalScreen::Title) noexcept
 {
     for (int depth=0;depth<8;++depth)
     {
         switch (screen)
         {
         case LocalScreen::Title: return true;
+        case LocalScreen::Players: screen=playersReturn; break;
         case LocalScreen::Settings: screen=settingsReturn; break;
         case LocalScreen::Controls: screen=controlsReturn; break;
         case LocalScreen::Accessibility:

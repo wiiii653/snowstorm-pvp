@@ -23,8 +23,7 @@ Do not make gameplay speed or aiming depend on viewport size or render frame rat
 
 F/K throwing, health pips, scores, timer, respawn countdowns, protection outlines,
 results, R rematch, and G/L building are implemented. Title, pause, results, and
-F2 setup support keyboard and controller navigation; player customization remains
-planned. Arrows or D-pad/left stick select, Enter/Cross/A confirms, Escape/Circle/B
+F2 setup and Players support keyboard and controller navigation. Arrows or D-pad/left stick select, Enter/Cross/A confirms, Escape/Circle/B
 goes back. Pad Start plays/resumes/rematches directly. Q returns to title from pause/results.
 See [maps and settings](MAPS_AND_SETTINGS.md) for setup controls and persistence.
 Show a player-colored placement outline when valid and a muted red outline when
@@ -171,21 +170,20 @@ freezes during pause/results, with no camera shake or flashes. See [weather](WEA
 ## Christmas demoscene HUD
 
 Three frosted metal scoreboard panels use dark scanline faces, copper trim,
-candy-cane side rails, holly and a thin pine/light garland. P1/P2 (or CPU) retain
-blue/orange identity colours. Scores have recessed two-digit chrome displays;
+candy-cane side rails, holly and a thin pine/light garland. Player names and slot labels use their chosen identity colours. Scores have recessed two-digit chrome displays;
 the shared three-times-size timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
 Player panels are 45 pixels tall in both UI sizes; Large doubles status lettering
 inside the same 56-pixel header. `SLIDE OK` means ready; `W0/3` is the active wall
-count, with a seconds suffix while building recharges. Segmented blue/orange and
+count, with a seconds suffix while building recharges. Segmented player-coloured and
 gold meters show slide and build recharge; they dim during death/stun. Respawn,
 stun and active slides temporarily replace the ability line. Build feedback, hit
 notices and aim lock appear in dark badges below the appropriate panel.
 
 A copper-edged weather rail fills the existing 24-pixel footer, with a weather
 icon, modifiers and forecast. Standard also shows help/menu shortcuts and mute;
-a small MUTE badge remains in the first player panel in both sizes. Large keeps
+the P1 slot label includes MUTE in both sizes. Large keeps
 the weather text centred and doubled. F1/help and Escape/pause provide details.
 Copper glints and garland lighting follow match ticks, freeze on pause/results
 and become static with Animations Off. Decorative geometry stays outside the
@@ -297,7 +295,7 @@ the final pose; pause/results retain the current pose. No combat timings change.
 ## Match introduction and podium
 
 New matches, restarts/rematches and applied match setups begin with a three-second
-client presentation: blue/orange portraits, P1/P2 (or CPU) and a large 3/2/1 count.
+client presentation: profile-coloured portraits, local names and a large 3/2/1 count.
 World, AI, combat timers and weather do not step during this introduction. It starts
 after the existing neutral-input gate, pauses in menus/on focus loss and resumes
 from its remaining time. Countdown clicks are discarded; on completion the normal
@@ -323,3 +321,21 @@ amber, Split Ridge blue-violet snow and gold, Polar Loop turquoise snow/lighting
 Frosty Clearing warm cream, and Crossroads lavender. Existing props receive small
 wind-packed snow footings. Cover maps share decorated ice and themed trim; open
 maps gain no cover or collision. Custom maps keep their existing palette.
+
+## Local player profiles
+
+Choose Players on the title or the last F2 setup row. Up/Down selects a field.
+On Player, Left/Right switches between the P1 and P2 pages. Name accepts
+keyboard text via Enter and cycles presets with Left/Right or the D-pad.
+Color cycles through available swatches. The outlined swatch is selected,
+and the crossed swatch belongs to the other slot. Hat selects a classic cap,
+scarf-coloured stripe or contrasting pompom and cuff. The preview alternates
+standing and walking on a menu clock. Animations Off holds the idle portrait.
+
+Both UI sizes show one player per page. Save Players or pad Start commits both
+profiles. Escape/B discards the page draft. From F2, saving returns to setup,
+where Escape/B returns to pause and Resume passes through the usual release gate.
+Names appear above players, on the HUD, in hit notices, and in the countdown and
+results. P1 keeps a cross reticle and one marker bar, P2 a diamond and two bars.
+Face, cap lean, slot number and filled/hollow health shapes also identify players.
+Two-person readability on a moving, snowy board remains pending.

@@ -3,6 +3,7 @@
 #include "snowstorm/simulation/World.hpp"
 #include "snowstorm/core/Input.hpp"
 #include "snowstorm/ai/Difficulty.hpp"
+#include <array>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -10,9 +11,25 @@
 namespace snowstorm
 {
 enum class Opponent { Human, Computer };
+inline constexpr std::array<std::string_view,6> playerColorIds{"blue","orange","mint","plum","gold","slate"};
+inline constexpr std::array<std::string_view,3> playerHatIds{"classic","stripe","contrast"};
+inline constexpr std::size_t playerNameLimit=10;
+struct PlayerProfile
+{
+    std::string name;
+    std::size_t colorId{};
+    std::size_t hatId{};
+};
+using PlayerProfiles=std::array<PlayerProfile,2>;
+inline const PlayerProfiles defaultPlayerProfiles{{{"P1",0,0},{"P2",1,0}}};
+[[nodiscard]] char playerNameCharacter(char32_t c); // Zero for unsupported glyphs.
+[[nodiscard]] std::string sanitizePlayerName(std::string_view name);
+void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent);
+
 struct Settings
 {
     Opponent opponent{Opponent::Human};
+    PlayerProfiles players{defaultPlayerProfiles};
     ComputerDifficulty difficulty{ComputerDifficulty::Normal};
     int scoreLimit{10};
     int durationSeconds{300};

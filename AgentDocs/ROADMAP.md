@@ -26,8 +26,15 @@ walls, hazards, slides, feedback, and replay consistency within the same build.
 The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD,
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
-LDtk import/export supports the documented subset. Player customization,
-additional modes remain future work. Gameplay rebinding is implemented below.
+LDtk import/export supports the documented subset. Additional modes remain future work. Gameplay rebinding is implemented below.
+
+## Local player profiles — implemented
+
+Two local profiles persist a bitmap name, one of six distinct outfit palettes,
+and one of three cap treatments. Players opens from the title and F2 setup.
+Keyboard typing and pad presets share a preview page per slot. Saving profiles
+preserves the current match and pending setup choices. Two-person readability,
+including colour-vision differences and physical pad use, still needs a playtest.
 
 ## Controller extension — implemented, hardware validation pending
 

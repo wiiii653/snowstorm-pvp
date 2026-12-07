@@ -11,6 +11,18 @@ settings before applying them; failed saves retain the active preferences and
 allow retry. Cancel discards changes, including binding edits. F4 from F2 updates
 preferences while preserving any unsaved match-setup choices.
 
+## Player identity
+
+Players on the title or in F2 offers two one-slot pages at either UI size.
+Left/Right on Name cycles presets using the keyboard, D-pad or left stick.
+Enter/A opens text entry, Backspace deletes, Enter/A accepts and Escape/B
+cancels the edit. Save Players or Start saves both slots. A paused match keeps
+its timer and score. Resume requires released gameplay inputs.
+Names, numbered badges, a cross or diamond reticle, and one or two marker bars
+supplement colour. Gold, plum, mint and slate extend the original blue/orange
+pair. Duplicate colours are skipped. Animations Off keeps the preview still.
+Human readability under colour-vision differences remains to be tested.
+
 ## Audio
 
 Music and Effects each range from 0 to 100 percent in five-point steps. Defaults

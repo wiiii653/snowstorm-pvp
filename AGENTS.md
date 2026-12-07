@@ -25,7 +25,7 @@ explain the blocker. Report changed behavior, validation, and remaining limitati
 
 The build foundation and shared-screen combat prototype are implemented, including
 health, respawns, scoring, match results, and buildable snow walls. F2 match setup, JSON maps/settings, LDtk import, and tick-based combat effects
-are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Player customization and networking remain planned. PS4/PS5/Xbox input and independent proportional
+are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Local player profiles are implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
 remain outstanding.
 P2 can be a human or computer opponent, selected on the title screen or in F2.
@@ -109,3 +109,8 @@ with slow parallax, and a copper footrail behind its existing chrome snow logo.
 Triumph uses four raised-mitten poses on a client-only results clock that freezes
 in nested menus/on focus loss; Animations Off is static. All five native maps
 have themed snow tints and prop-footing accents; cover maps retain decorated ice.
+
+The title and F2 Players page save two local names, six outfit palettes and three
+cap treatments. P1/P2 labels, cross/diamond reticles and distinct cap silhouettes
+identify slots. Profile saves preserve the live match and its input release gate.
+Human two-player readability and physical controller checks remain pending.

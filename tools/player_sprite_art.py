@@ -40,6 +40,11 @@ def palette(player):
         ((226, 111, 55), (255, 170, 82), (168, 77, 48), (255, 203, 120),
          (78, 160, 159), (42, 90, 109), (156, 221, 191))
     )))
+    # Near-identical source keys distinguish the cap trim and its two-row stripe
+    # from white mittens, snow, and coats. The client restores the classic shades.
+    colors.update({'U': (250, 254, 237), 'V': (168, 211, 215),
+                   'K': (colors['H'][0]-1, *colors['H'][1:]),
+                   'M': (colors['L'][0]-1, *colors['L'][1:])})
     return colors
 
 
@@ -53,6 +58,14 @@ def boot(c, x, y, width=7):
 
 def mitten(c, x, y):
     c.stamp(x, y, ['.OOO.', 'OWWWO', 'OWWWO', 'OWWIO', '.OOO.'])
+
+
+def cap_key(value, y):
+    if value in ('W', 'I'):
+        return 'U' if value == 'W' else 'V'
+    if y in (8, 9) and value in ('H', 'L'):
+        return 'K' if value == 'H' else 'M'
+    return value
 
 
 def head(c, facing, player, bob=0, blink=False, sway=0, cheeky=False):
@@ -71,6 +84,8 @@ def head(c, facing, player, bob=0, blink=False, sway=0, cheeky=False):
     h.stamp(2, 12, ['.OWWWWWWWWWWWWWWWWWWWWO.',
                     'OWWWWWWWWWWWWWWWWWWWWWWO',
                     '.OIIWWWWWWWWWWWWWWWWIIO.'])
+    for y, row in enumerate(h.rows[:15]):
+        h.rows[y] = [cap_key(value, y) for value in row]
     if player:
         h.rows = [row[::-1] for row in h.rows]
     # Only the pompom moves sideways, a small delayed wobble over the hat.
@@ -305,17 +320,17 @@ def slide_overhead(frame, player):
     c.box(20+lean, 19, 3, 5, 'Y')
     # A broad domed cap with the same floppy pompom, viewed from above.
     pom = 9+lean if player == 0 else 21+lean
-    c.stamp(pom, 1, ['..WWWW..', '.WWWWWW.', 'WWWWWWWW',
-                      'IWWWWWWW', 'IIWWWWWI', '.IIWWW..'])
+    c.stamp(pom, 1, ['..UUUU..', '.UUUUUU.', 'UUUUUUUU',
+                      'VUUUUUUU', 'VVUUUUUV', '.VVUUU..'])
     for y, left, right in [(5, 13, 21), (6, 11, 23), (7, 9, 25),
                            (8, 8, 26), (9, 7, 27), (10, 7, 27),
                            (11, 7, 27), (12, 7, 27), (13, 8, 26),
                            (14, 9, 25), (15, 11, 23), (16, 13, 21)]:
         c.box(left+lean, y, right-left+1, 1, 'O')
-        c.box(left+lean+1, y, right-left-1, 1, 'W')
+        c.box(left+lean+1, y, right-left-1, 1, 'U')
         if right-left>=6:
-            c.box(left+lean+2, y, right-left-3, 1, 'H')
-            c.box(left+lean+3, y, min(4, right-left-4), 1, 'L')
+            c.box(left+lean+2, y, right-left-3, 1, cap_key('H', y))
+            c.box(left+lean+3, y, min(4, right-left-4), 1, cap_key('L', y))
     return c.pattern()
 
 

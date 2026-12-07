@@ -204,6 +204,40 @@ void saveArena(const std::filesystem::path& path, Arena a)
             {"kind",p.kind==ObstacleKind::Tree ? "tree" : p.kind==ObstacleKind::BulbedTree ? "bulbed-tree" : "snowman"}});
     write(path,root);
 }
+char playerNameCharacter(char32_t c)
+{
+    if (c>='a' && c<='z') c=c-'a'+'A';
+    if ((c>='A' && c<='Z') || (c>='0' && c<='9') || c==' ' || c=='-' ||
+        c=='/' || c=='.' || c==':' || c=='+') return static_cast<char>(c);
+    return 0;
+}
+std::string sanitizePlayerName(std::string_view name)
+{
+    std::string clean;
+    for (unsigned char byte : name)
+    {
+        const auto c=playerNameCharacter(byte);
+        if (c && (c!=' ' || !clean.empty())) clean+=c;
+        if (clean.size()==playerNameLimit) break;
+    }
+    while (!clean.empty() && clean.back()==' ') clean.pop_back();
+    return clean;
+}
+void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent)
+{
+    for (std::size_t slot=0;slot<profiles.size();++slot)
+    {
+        auto& p=profiles[slot];
+        p.name=sanitizePlayerName(p.name);
+        if (p.name.empty() || (slot==1 && (p.name=="P2" || p.name=="CPU")))
+            p.name=slot==0 ? "P1" : opponent==Opponent::Computer ? "CPU" : "P2";
+        if (p.colorId>=playerColorIds.size()) p.colorId=slot;
+        if (p.hatId>=playerHatIds.size()) p.hatId=0;
+    }
+    if (profiles[1].colorId==profiles[0].colorId)
+        profiles[1].colorId=(profiles[1].colorId+1)%playerColorIds.size();
+}
+
 MatchRules Settings::matchRules() const
 {
     validateSettings(*this);
@@ -318,6 +352,27 @@ Settings parseSettings(std::string_view source)
         if (root.contains("pixel_scale")) s.pixelScale=integer(root.at("pixel_scale"));
         if (root.contains("map")) s.map=root.at("map").get<std::string>();
         if (root.contains("level")) s.level=root.at("level").get<std::string>();
+        const auto profiles=root.find("players");
+        if (profiles!=root.end() && profiles->is_array())
+        {
+            for (std::size_t i=0;i<std::min(s.players.size(),profiles->size());++i)
+            {
+                const auto& item=(*profiles)[i];
+                if (!item.is_object()) continue;
+                auto& p=s.players[i];
+                const auto name=item.find("name");
+                if (name!=item.end() && name->is_string()) p.name=name->get<std::string>();
+                const auto id=[&](const char* key,const auto& values,std::size_t fallback) {
+                    const auto field=item.find(key);
+                    if (field==item.end() || !field->is_string()) return fallback;
+                    const auto found=std::find(values.begin(),values.end(),field->get_ref<const std::string&>());
+                    return found==values.end() ? fallback : static_cast<std::size_t>(found-values.begin());
+                };
+                p.colorId=id("colorId",playerColorIds,i);
+                p.hatId=id("hatId",playerHatIds,0);
+            }
+        }
+        normalizeProfiles(s.players,s.opponent);
         validateSettings(s);
         return s;
     }
@@ -354,7 +409,13 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
             pads[player][std::string(actionNames[action+4])]=std::move(values);
         }
     }
-    write(path,{{"version",1},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
+    auto profiles=s.players;
+    normalizeProfiles(profiles,s.opponent);
+    J players=J::array();
+    for (const auto& profile:profiles)
+        players.push_back({{"name",profile.name},{"colorId",playerColorIds[profile.colorId]},
+                           {"hatId",playerHatIds[profile.hatId]}});
+    write(path,{{"version",1},{"players",std::move(players)},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
         {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},

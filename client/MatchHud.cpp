@@ -72,6 +72,8 @@ class HudPixels
                     bits = 4;
                 else if (c == '/' && row >= 1 && row <= 5)
                     bits = 1U << (row - 1);
+                else if (c=='+' && row>=1 && row<=5)
+                    bits=row==3 ? 31U : 4U;
                 else if (c == '-' && row == 3)
                     bits = 31;
                 else if (c == '.' && row == 6)
@@ -433,18 +435,17 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     {
         const auto &p = world.players()[i];
         const int left = i == 0 ? 8 : 412;
-        const C color = i == 0 ? blue : orange;
+        const C color=playerAccent(overlay.players[i]);
         festiveFrame(pixels, left, 5, 220, 45, color, decorationTick);
-        const std::string name = controllers[i] == "CPU" ? "CPU" : i == 0 ? "P1" : "P2";
-        pixels.text(name, left + 11, 13, color, 2);
-        pixels.rect(left + 59, 11, 57, 19, shadow);
-        pixels.rect(left + 60, 12, 55, 1, C(61, 91, 116));
-        const std::string score = (p.score < 10 ? "0" : "") + std::to_string(p.score);
-        pixels.centered(score, left + 87, 15, ice, score.size() > 3 ? 1 : 2, true);
-        for (int hp = 0; hp < 3; ++hp)
-            ornament(pixels, left + 168 + hp * 14, 13, color, hp < p.health);
-        if (muted && i == 0)
-            pixels.text("MUTE", left + 126, 19, C(156, 184, 190));
+        const auto& name=overlay.players[i].name;
+        pixels.text(name,left+11,13,color,2);
+        pixels.rect(left+131,11,34,19,shadow);
+        pixels.rect(left+132,12,32,1,color);
+        const std::string score=(p.score<10 ? "0" : "")+std::to_string(p.score);
+        pixels.centered(score,left+148,15,ice,score.size()>2 ? 1 : 2,true);
+        for (int hp=0;hp<3;++hp)
+            ornament(pixels,left+169+hp*14,11,color,hp<p.health);
+        pixels.centered(i==0 ? (muted ? "P1 MUTE" : "P1") : controllers[i]=="CPU" ? "P2 CPU" : "P2",left+188,24,color);
         const auto cooldown = [&](Tick until)
         {
             return until > world.tick()
@@ -486,11 +487,14 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
             caption = "AIM LOCKED";
         if (!caption.empty())
         {
-            const int width = textWidth(caption, scale);
+            const bool hit=notice.until>world.tick();
+            const int width=std::max(textWidth(caption,scale),hit ? textWidth(name,scale) : 0);
+            const int extra=hit ? 8*scale : 0;
             const int x = i == 0 ? left + 6 : left + 214 - width;
-            pixels.rect(x - 3, 58, width + 6, 7 * scale + 4, shadow);
-            pixels.rect(x - 3, 58, 2, 7 * scale + 4, color);
-            pixels.text(caption, x, 60, color, scale);
+            pixels.rect(x - 3, 58, width + 6, 7 * scale + 4 + extra, shadow);
+            pixels.rect(x - 3, 58, 2, 7 * scale + 4 + extra, color);
+            if (hit) pixels.text(name,x,60,color,scale);
+            pixels.text(caption,x,60+extra,color,scale);
         }
     }
     garland(pixels, decorationTick);

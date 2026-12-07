@@ -20,7 +20,7 @@ the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
 The original open arenas and three cover layouts are available; players can build
-temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Player customization remains planned. Networking is deferred;
+temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Players on the title or in F2 saves names, outfit colours and hats for both local slots. Networking is deferred;
 its optional server is only a scaffold.
 
 The title features copper-style sine ribbons, an ice/chrome logo and layered pixel
@@ -32,6 +32,10 @@ the title animation; snow pauses when the title is hidden or the window loses fo
 ## In-game screenshot
 
 ![Snowstorm PvP gameplay on Frosty Crossroads](screenshots/gameplay.png)
+
+The Players page previews the standing and walking outfits. Saving its draft
+preserves the current match. [Player editor](screenshots/players.png) ·
+[Customized match](screenshots/customized-match.png).
 
 ## First playable release
 
@@ -97,8 +101,8 @@ The client opens the shared-screen combat prototype:
 
 | Input | Action |
 | --- | --- |
-| WASD | Move blue P1 |
-| Arrow keys | Move orange P2 |
+| WASD | Move P1 |
+| Arrow keys | Move P2 |
 | Escape | Pause/resume both players |
 | F / K | P1 / P2 throw; hold to repeat at normal cooldown (configurable) |
 | Left Ctrl / Right Ctrl | P1 / P2 hold aim direction while moving |
@@ -114,7 +118,7 @@ Facing follows movement unless that player's Ctrl key is held; a reticle shows a
 Player labels, feet markers, and nearby health pips remain visible over cover.
 Characters use larger **28×36 native sprites** inspired by the originals, with
 floppy bobble hats, oversized heads and mittens, squat coats and stubby boots.
-Blue grins and orange smirks; rosy cheeks and wobbly pompoms give them a playful
+P1 grins and P2 smirks; rosy cheeks and wobbly pompoms give them a playful
 arcade look. Eight-frame waddling follows actual movement speed. Football-style slides extend one leg, tuck the trailing knee and
 brace a hand on the snow, with entry, glide and recovery poses. The northern edge
 has headroom to keep hats visible below the HUD. Optional motion follows match

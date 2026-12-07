@@ -1,4 +1,5 @@
 #include "snowstorm/data/Files.hpp"
+#include "PlayerSprite.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <nlohmann/json.hpp>
@@ -340,4 +341,77 @@ TEST_CASE("Map prop IDs do not collide with new snowball IDs", "[maps][obstacles
     world.step({}, {true,false});
     REQUIRE(world.snowballs().size()==1);
     REQUIRE(world.snowballs()[0].id>1000);
+}
+
+TEST_CASE("Player profiles recover per field and keep palette assignments distinct", "[settings][profiles]")
+{
+    auto root=J{{"version",1},{"opponent","computer"},{"score_limit",7}};
+    const auto legacy=parseSettings(root.dump());
+    REQUIRE(legacy.players[0].name=="P1");
+    REQUIRE(legacy.players[1].name=="CPU");
+    REQUIRE(legacy.players[0].colorId==0);
+    REQUIRE(legacy.players[1].colorId==1);
+    REQUIRE(legacy.players[1].hatId==0);
+    REQUIRE(parseSettings(R"({"version":1,"players":42})").players[1].name=="P2");
+
+    root["players"]={{{"name","a!b_12 Snowstorm"},{"colorId","slate"},{"hatId","stripe"}},
+                     {{"name"," !! "},{"colorId","slate"},{"hatId",false}}};
+    const auto value=parseSettings(root.dump());
+    REQUIRE(value.players[0].name=="AB12 SNOWS");
+    REQUIRE(value.players[0].colorId==5);
+    REQUIRE(value.players[0].hatId==1);
+    REQUIRE(value.players[1].name=="CPU");
+    REQUIRE(value.players[1].colorId==0);
+    REQUIRE(value.players[1].hatId==0);
+
+    root["players"]={nullptr,{{"name",45},{"colorId","missing"},{"hatId","contrast"}}};
+    const auto bad=parseSettings(root.dump());
+    REQUIRE(bad.players[0].name=="P1");
+    REQUIRE(bad.players[1].name=="CPU");
+    REQUIRE(bad.players[1].colorId==1);
+    REQUIRE(bad.players[1].hatId==2);
+    REQUIRE(bad.scoreLimit==7);
+    REQUIRE(sanitizePlayerName("a").size()==1);
+    REQUIRE(sanitizePlayerName("  ski-2. +  ")=="SKI-2. +");
+    REQUIRE(sanitizePlayerName("  :/  ")==":/");
+    REQUIRE(sanitizePlayerName("é⛄").empty());
+}
+
+TEST_CASE("Both named profiles survive save load and opponent changes", "[settings][profiles]")
+{
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"settings.json";
+    Settings settings;
+    settings.players={{{"PIXEL",3,1},{"NORTHSTAR9",2,2}}};
+    settings.opponent=Opponent::Computer;
+    saveSettings(path,settings);
+    const auto stored=J::parse(std::ifstream(path));
+    REQUIRE(stored.at("players").at(0).at("colorId")=="plum");
+    REQUIRE(stored.at("players").at(1).at("hatId")=="contrast");
+    auto loaded=loadSettings(path);
+    normalizeProfiles(loaded.players,Opponent::Human);
+    for (std::size_t i=0;i<2;++i)
+    {
+        REQUIRE(loaded.players[i].name==settings.players[i].name);
+        REQUIRE(loaded.players[i].colorId==settings.players[i].colorId);
+        REQUIRE(loaded.players[i].hatId==settings.players[i].hatId);
+    }
+    loaded.players[1].name="P2";
+    normalizeProfiles(loaded.players,Opponent::Computer);
+    REQUIRE(loaded.players[1].name=="CPU");
+    normalizeProfiles(loaded.players,Opponent::Human);
+    REQUIRE(loaded.players[1].name=="P2");
+}
+
+TEST_CASE("Sprite remapping preserves alpha and confines hat trims to source keys", "[profiles][sprites]")
+{
+    using namespace playerSprite;
+    REQUIRE(remapPixel(0x3984cfff,0,1,0)==0xe26f37ff);
+    REQUIRE(remapPixel(0xe26f37aa,1,0,0)==0x3984cfaa);
+    REQUIRE(remapPixel(0x1c2b41ff,0,3,2)==0x1c2b41ff);
+    REQUIRE(remapPixel(0xfbfeedff,1,4,2)==0xfbfeedff); // Ordinary white mitten.
+    REQUIRE(remapPixel(0xfafeedff,1,4,0)==0xfbfeedff); // Classic pompom.
+    REQUIRE(remapPixel(0xfafeedff,1,4,2)==0x5764a6ff); // Contrast pompom.
+    REQUIRE(remapPixel(0x3884cfff,0,0,0)==0x3984cfff);
+    REQUIRE(remapPixel(0x3884cfff,0,0,1)==0xf5c04cff);
 }

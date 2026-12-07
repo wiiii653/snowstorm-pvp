@@ -298,3 +298,18 @@ poses render at both UI sizes; disabling animation yields identical results acro
 presentation ticks. Visual inspection includes title, podium, themed maps and
 snow/rain/blizzard. These are rendering/state checks; real two-player play,
 physical pad handling, audio mix and subjective combat feel still need humans.
+
+## Local player profiles
+
+Headless tests cover version-1 defaults, field recovery, name filtering and
+length, duplicate colours, JSON round trips, menu routing and RGBA remapping.
+An atlas comparison restored all 600,192 original pixels with the default
+profiles and found both alternative hat treatments in all 472 directional poses.
+
+Xvfb client checks exercised title and active-match F2 profile saves, keyboard
+text entry and presets, draft cancellation, a held-fire resume gate and a static
+Large preview. A virtual Xbox controller selected P2, cycled its name, colour and
+hat, saved with Start and returned with B. A one-point CPU match displayed
+custom names and colours on countdown portraits, a hit notice, and the winner
+podium at Large UI size. Human two-player readability and physical controller
+use remain pending.
