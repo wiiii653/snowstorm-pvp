@@ -339,3 +339,14 @@ Names appear above players, on the HUD, in hit notices, and in the countdown and
 results. P1 keeps a cross reticle and one marker bar, P2 a diamond and two bars.
 Face, cap lean, slot number and filled/hollow health shapes also identify players.
 Two-person readability on a moving, snowy board remains pending.
+
+## Objective feedback
+
+The active hill uses a solid frosted ring with an accent for the capturing slot
+or a contested colour. A text badge gives the same state and capture meters flank
+the timer. The dashed preview ring and countdown appear two seconds before a
+relocation. Gifts use a ribbon silhouette and a temporary NEW label. Each power
+shows a letter badge at the player and a named HUD badge with seconds and
+remaining throws where applicable. Combat notices identify powered hits and
+Frost Shield blocks. Results identify capture points or eliminations. These cues
+remain visible with Animations Off. F1 explains the rules at both UI sizes.

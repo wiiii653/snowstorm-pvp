@@ -36,6 +36,9 @@ void CombatFeedback::observe(const World &world)
     {
         const auto kind = hit.outcome == HitOutcome::SlideBlock  ? NoticeKind::SlideBlock
                           : hit.outcome == HitOutcome::Protected ? NoticeKind::Protected
+                          : hit.outcome == HitOutcome::ShieldBlock ? NoticeKind::ShieldBlock
+                          : hit.power == PowerUp::GiantSnowball ? NoticeKind::GiantHit
+                          : hit.power == PowerUp::TripleShot ? NoticeKind::TripleHit
                           : hit.owner == World::environmentOwner ? NoticeKind::SnowmanHit
                                                                  : NoticeKind::Hit;
         notices_[hit.player] = {kind, world.tick() + 45};

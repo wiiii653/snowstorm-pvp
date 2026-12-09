@@ -56,6 +56,14 @@ use those defaults. `opponent` is
 settings without this field continue to select Human. Only `version: 1` is required;
 omitted fields use defaults. `level` is an optional LDtk level identifier.
 
+F2 **Mode** selects `free-for-all` (default) or `king-of-the-hill`. Settings save
+it in `match_mode`. The optional strict boolean `present_drops` overrides the
+mode default. When omitted, drops are on in King of the Hill and off in Free
+for All. Changing Mode in F2 restores that mode's default until toggled.
+`objective_seed` is an optional integer from 0 to 2147483647 (default 0).
+It seeds both objective sequences independently of `weather_seed`.
+Version 1 files without these fields retain Free for All with drops off.
+
 Additional optional fields are `ai_difficulty` (`easy`, `normal`, `hard`; default
 `normal`), `music_volume` (integer 0..100, default 25), `effects_volume` (0..100,
 default 35), and `ui_scale` (1 or 2; default 1). UI scale is independent of window
@@ -172,6 +180,24 @@ opponent, breaking ties by ID. All spawn footprints prohibit building.
 
 Validation runs without a display or controller initialization. Files larger
 than 2 MiB, unsupported versions and invalid geometry fail with an error.
+
+### Hill points and gift sites
+
+Native maps may include `"hill_points": [{"x": 8, "y": 12}, {"x": 16, "y": 12}]`.
+LDtk accepts optional `HillPoint` entities in the existing `Spawns` layer.
+They use cell centers and require no fields. LDtk-to-JSON export preserves them.
+Array/entity order is part of the seeded hill sequence. Duplicate coordinates
+are collapsed. A lone valid point is a fixed hill.
+
+For King of the Hill, each authored point needs room for a 1.6-unit circle free
+of the arena edge, permanent cover and holiday props, with a path from every
+spawn. If points are absent or empty, World generates valid sites. It searches
+swept half-unit grid links with player clearance and intersects the reachable
+sites from all spawns. The search is conservative on very narrow custom passages.
+Invalid authored sites or maps with no suitable hill fail King of the Hill setup.
+Gifts use the same common reachability search and a 0.45-unit footprint. Drops
+recheck routes when temporary walls are present and skip the interval if no valid
+site remains. Walls cannot overlap a current gift.
 
 ### Holiday props
 

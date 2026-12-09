@@ -81,6 +81,11 @@ void validateArena(Arena& a)
             if (std::hypot(p.center.x-a.props[j].center.x,p.center.y-a.props[j].center.y)<2*holidayPropRadius)
                 fail("holiday props overlap");
     }
+    if (a.hillPoints.size()>576) fail("expected <=576 hill points");
+    for (const auto point:a.hillPoints)
+        if (!std::isfinite(point.x) || !std::isfinite(point.y) ||
+            point.x<0 || point.x>a.width || point.y<0 || point.y>a.height)
+            fail("hill point must be finite and inside the arena");
     std::sort(a.props.begin(),a.props.end(),[](const auto& x,const auto& y) { return x.id<y.id; });
     std::sort(a.obstacles.begin(),a.obstacles.end(),[](const auto& x,const auto& y) { return x.id<y.id; });
     std::sort(a.spawns.begin(),a.spawns.end(),[](const auto& x,const auto& y) { return x.id<y.id; });

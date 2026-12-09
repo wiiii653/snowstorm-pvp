@@ -114,3 +114,10 @@ The title and F2 Players page save two local names, six outfit palettes and thre
 cap treatments. P1/P2 labels, cross/diamond reticles and distinct cap silhouettes
 identify slots. Profile saves preserve the live match and its input release gate.
 Human two-player readability and physical controller checks remain pending.
+
+F2 selects Free for All (default) or King of the Hill and toggles present drops.
+World owns seeded reachable hill locations, tick-based capture points, gifts and
+four timed powers. Drops default on for King of the Hill and off for Free for All.
+All three AI levels can win headless hill matches against an idle opponent on
+all five native maps. Both UI sizes show objective previews and power status.
+Human balance and live two-player readability remain pending.

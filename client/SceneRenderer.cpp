@@ -227,6 +227,55 @@ void wall(sf::RenderTarget& target, const snowstorm::SnowWall& w, snowstorm::Tic
     rect(target,{a.x,b.y+7},{std::floor(width*fraction),1},owner);
 }
 // Scanline silhouettes retain native pixels while avoiding box-shaped snow forms.
+void objectiveRing(sf::RenderTarget& target, snowstorm::Vector2 center, C accent, bool preview)
+{
+    using namespace snowstorm;
+    constexpr int segments=96;
+    for (int n=0;n<segments;++n)
+    {
+        if (preview && n%8>=4) continue;
+        const float angle=n*6.2831853F/segments;
+        const auto point=project(center.x+std::cos(angle)*World::hillRadius,
+                                 center.y+std::sin(angle)*World::hillRadius);
+        rect(target,point-V{2,1},{5,3},ink);
+    }
+    for (int n=0;n<segments;++n)
+    {
+        if (preview && n%8>=4) continue;
+        const float angle=n*6.2831853F/segments;
+        const auto point=project(center.x+std::cos(angle)*World::hillRadius,
+                                 center.y+std::sin(angle)*World::hillRadius);
+        rect(target,point-V{1,0},{4,1},n%12<4 ? white : accent);
+    }
+}
+
+void gift(sf::RenderTarget& target, const snowstorm::Present& present, snowstorm::Tick tick,
+          bool effects)
+{
+    const auto feet=project(present.center.x,present.center.y);
+    const auto p=feet-V{0,3};
+    rect(target,feet-V{11,0},{23,4},C(44,72,96,110));
+    rect(target,p-V{9,14},{19,17},ink);
+    rect(target,p-V{8,11},{17,13},C(171,43,72));
+    rect(target,p-V{9,12},{19,4},C(235,90,104));
+    rect(target,p-V{2,12},{4,14},C(255,215,119));
+    rect(target,p-V{6,16},{5,4},C(255,215,119));
+    rect(target,p+V{2,-16},{5,4},C(255,235,167));
+    const auto age=tick-present.spawnedAt;
+    if (age<30)
+    {
+        rect(target,p-V{10,26},{21,9},ink);
+        text(target,"NEW",p-V{8,25},C(255,235,167));
+    }
+    if (effects && age<30)
+        for (const float side:{-1.0F,1.0F})
+        {
+            const V glint=p+V{side*(13+age*.3F),-12-age*.2F};
+            rect(target,glint-V{2,0},{5,1},white);
+            rect(target,glint-V{0,2},{1,5},white);
+        }
+}
+
 void snowMass(sf::RenderTarget& target, V center, int radiusX, int radiusY)
 {
     for (int row=-radiusY;row<=radiusY;++row)
@@ -853,7 +902,15 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("ENTER OR A SELECTS / ESC OR B GOES BACK / START PAUSES");
     paragraphs.push_back("F4 ACCESSIBILITY REBINDS CONTROLS AND SETS VOLUME AND UI SIZE");
     paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
-    paragraphs.push_back("THREE HITS ELIMINATE / EACH OPPONENT ELIMINATION SCORES");
+    paragraphs.push_back("FREE FOR ALL SCORES ONE POINT PER OPPONENT ELIMINATION");
+    paragraphs.push_back("KING OF THE HILL / STAND ALONE IN THE RING FOR TWO SECONDS OF TOTAL CAPTURE PER POINT");
+    paragraphs.push_back("CONTESTED HILLS PAUSE CAPTURE / KNOCKOUTS DO NOT SCORE / FOLLOW THE DASHED NEXT RING");
+    paragraphs.push_back("PRESENTS DROP EVERY EIGHT SECONDS / WALK OVER ONE TO REPLACE YOUR POWER");
+    paragraphs.push_back("GIANT SNOWBALL / TWO WIDER THROWS DEAL TWO DAMAGE");
+    paragraphs.push_back("TRIPLE SHOT / YOUR NEXT THROW SPREADS THREE SNOWBALLS");
+    paragraphs.push_back("FROST SHIELD / ABSORBS ONE DAMAGING HIT");
+    paragraphs.push_back("QUICK BUILD / WALLS RECHARGE IN TWO AND A HALF SECONDS");
+    paragraphs.push_back("POWERS EXPIRE AFTER TWELVE SECONDS OR ON KNOCKOUT");
     paragraphs.push_back("WALLS BLOCK BOTH PLAYERS AND SHOTS / THREE HITS DESTROY THEM / CLEAR WEATHER MELTS WALLS IN TWENTY SECONDS");
     paragraphs.push_back("DYNAMIC WEATHER CHANGES EVERY TWENTY SECONDS / F2 ALSO SELECTS FIXED WEATHER");
     paragraphs.push_back("RAIN MELTS WALLS TWICE AS FAST AND LENGTHENS NEW SLIDES TO 1.8 SECONDS");
@@ -1029,6 +1086,14 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     rect(target,a,b-a,tint);
     drawWeatherGround(target,world,weather,effects);
     if (style) courtyardGround(target,world,style);
+    if (const auto& hill=world.hill())
+    {
+        if (hill->movesAt>world.tick() && hill->movesAt-world.tick()<=World::hillWarningTicks)
+            objectiveRing(target,hill->next,winterAccent(style),true);
+        const auto color=hill->occupants==3 ? C(239,93,112) : hill->occupants ?
+            playerAccent(overlay.players[hill->occupants-1]) : winterAccent(style);
+        objectiveRing(target,hill->center,color,false);
+    }
     drawPrecipitation(target,world,weather,false,effects);
     // Water is a ground decal: draw it before every wall, prop, and player.
     for (const auto& puddle:puddles)
@@ -1105,10 +1170,17 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         // One pip for P1 and two for P2 are readable independently of hue.
         rect(target,base-V{7,55},{i==0 ? 13.0F : 5.0F,3},ink);
         if (i==1) rect(target,base+V{2,-55},{5,3},ink);
+        if (p.power.kind!=PowerUp::None)
+        {
+            const auto marker=feet+V{10,-20};
+            rect(target,marker,{9,9},ink);
+            text(target,powerUpName(p.power.kind).substr(0,1),marker+V{2,1},C(255,225,137));
+        }
         // Feet markers locate a player even when a tall prop hides the sprite.
         rect(target, feet - V{15, 1}, {3, 1}, color);
         rect(target, feet + V{13, -1}, {3, 1}, color);
     }
+    if (world.present()) gift(target,*world.present(),world.tick(),effects);
     drawArcadeEffects(target, world, bursts, effects, {playerAccent(overlay.players[0]),playerAccent(overlay.players[1])});
     if (effects)
         for (const auto& burst : bursts)
@@ -1198,9 +1270,11 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             const float center=320+(i==0 ? -1 : 1)*width/4;
             text(target,label,{center-label.size()*3*overlay.uiScale,164},playerAccent(overlay.players[i]),overlay.uiScale);
         }
-        centered(target,world.remainingTicks()==0 ? "TIME LIMIT REACHED" : "SCORE LIMIT REACHED",180,snow,overlay.uiScale);
+        centered(target,world.hill() ? "KING OF THE HILL / CAPTURE POINTS" : "FREE FOR ALL / ELIMINATIONS",
+                 180,snow,overlay.uiScale);
+        centered(target,world.remainingTicks()==0 ? "TIME LIMIT REACHED" : "SCORE LIMIT REACHED",196,blue);
         constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
-        for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],202+static_cast<float>(i)*19,i==overlay.selected,overlay.uiScale);
+        for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],208+static_cast<float>(i)*19,i==overlay.selected,overlay.uiScale);
         centered(target,"A ENTER SELECT / B ESC TITLE",298,blue,overlay.uiScale);
     }
     if (!overlay.backgroundOnly && paused && world.result()==MatchResult::Playing)
@@ -1320,7 +1394,10 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
         std::string("SLIDE BALANCE  ")+(settings.slideBalance==SlideBalance::Tactical ? "TACTICAL / 1 SHOT / 5 SEC" : "CLASSIC / 3 SHOTS / 3 SEC"),
         "AI DIFFICULTY  "+std::string(difficultyName(settings.difficulty)),
-        "WEATHER  "+std::string(weatherModeName(settings.weather)), "PLAYERS / EDIT PROFILES"};
+        "WEATHER  "+std::string(weatherModeName(settings.weather)),
+        std::string("MODE  ")+(settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" : "FREE FOR ALL"),
+        std::string("PRESENT DROPS  ")+(settings.presentDrops.value_or(settings.mode==MatchMode::KingOfTheHill) ? "ON" : "OFF"),
+        "PLAYERS / EDIT PROFILES"};
     if (selected==1 && status=="CHANGES START A NEW MATCH")
     {
         const auto map=std::filesystem::path(settings.map).filename();

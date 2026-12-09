@@ -29,7 +29,7 @@ struct LocalMenu
     LocalScreen screen{LocalScreen::Title};
     int selected{0};
     int controlsPage{0};
-    static constexpr int settingsRows=14;
+    static constexpr int settingsRows=16;
     static constexpr int accessibilityRows=6;
     int controlsPages{2};
 

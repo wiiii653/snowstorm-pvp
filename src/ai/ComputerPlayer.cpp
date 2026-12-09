@@ -98,8 +98,9 @@ Vector2 cellCenter(int index)
 
 // Bounded breadth-first search finds a reachable firing position. Connections
 // are swept with player clearance, including between the spawn and first cell.
-std::vector<Vector2> routeToOpponent(const World& world, Vector2 start, Vector2 target)
+std::vector<Vector2> routeToOpponent(const World& world, Vector2 start, Vector2 target, bool objective = false)
 {
+    if (objective && clearPath(world,start,target,clearance)) return {target};
     std::array<int,cells> parent;
     parent.fill(-1);
     std::array<bool,cells> walkable{};
@@ -117,6 +118,7 @@ std::vector<Vector2> routeToOpponent(const World& world, Vector2 start, Vector2 
         }
     }
     int best=-1;
+    bool reachesTarget=false;
     float closest=std::numeric_limits<float>::max();
     constexpr std::array<std::array<int,2>,4> neighbors{{{{-1,0}},{{0,-1}},{{1,0}},{{0,1}}}};
     while (head<tail)
@@ -125,7 +127,13 @@ std::vector<Vector2> routeToOpponent(const World& world, Vector2 start, Vector2 
         const auto center=cellCenter(current);
         const float distance=length(difference(target,center));
         if (distance<closest) { closest=distance; best=current; }
-        if (distance>=4 && distance<=8 && clearPath(world,center,target,shotClearance))
+        if (objective && clearPath(world,center,target,clearance))
+        {
+            best=current;
+            reachesTarget=true;
+            break;
+        }
+        if (!objective && distance>=4 && distance<=8 && clearPath(world,center,target,shotClearance))
         {
             best=current;
             break;
@@ -148,6 +156,7 @@ std::vector<Vector2> routeToOpponent(const World& world, Vector2 start, Vector2 
         if (parent[node]==node) break;
     }
     std::reverse(route.begin(),route.end());
+    if (reachesTarget) route.push_back(target);
     return route;
 }
 Vector2 safeDirection(const World& world, Vector2 position, Vector2 preferred)
@@ -225,9 +234,9 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
         const bool sight=clearPath(world,self.position,target.position,shotClearance);
         if (target.health>0)
         {
-            if (distance>8 || !sight)
+            if (!world.hill() && (distance>8 || !sight))
                 route_=routeToOpponent(world,self.position,target.position);
-            else
+            else if (!world.hill())
             {
                 const auto forward=unit(toward);
                 const auto phase=difficulty_==ComputerDifficulty::Hard ? decisionNoise(world.tick()/45,slot) :
@@ -241,6 +250,22 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
                 clearPath(world,self.position,aimPoint,shotClearance) &&
                 world.tick()>=target.protectedUntil &&
                 (world.tick()>=self.throwReady || (world.tick()<self.slideUntil && self.slideShotsRemaining>0));
+        }
+        const bool chasePresent=world.present() && self.power.kind==PowerUp::None &&
+            (target.health==0 || distance>5) &&
+            length(difference(world.present()->center,self.position))<3 &&
+            clearPath(world,self.position,world.present()->center,clearance);
+        if (chasePresent)
+        {
+            command_.movement={};
+            route_={world.present()->center};
+        }
+        else if (world.hill())
+        {
+            const auto goal=world.hill()->center;
+            const float distanceToHill=length(difference(goal,self.position));
+            if (distanceToHill>World::hillRadius*.7F)
+                route_=routeToOpponent(world,self.position,goal,true);
         }
         // React to an approaching shot, not to the opponent's unissued input.
         for (const auto& ball : world.snowballs())

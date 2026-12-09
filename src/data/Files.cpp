@@ -92,6 +92,13 @@ Arena nativeArena(const J& root)
                 kind=="bulbed-tree" ? ObstacleKind::BulbedTree : ObstacleKind::Snowman});
         }
     }
+    if (root.contains("hill_points"))
+    {
+        const auto& points=root.at("hill_points");
+        if (!points.is_array()) fail("hill_points must be an array");
+        for (const auto& point:points)
+            a.hillPoints.push_back({number(point.at("x")),number(point.at("y"))});
+    }
     return a;
 }
 Arena ldtkArena(const J& root, std::string_view selected)
@@ -156,9 +163,15 @@ Arena ldtkArena(const J& root, std::string_view selected)
             spawnLayer=true;
             for (const auto& entity:layer.at("entityInstances"))
             {
-                if (entity.at("__identifier")!="PlayerSpawn") continue;
+                const auto kind=entity.at("__identifier");
+                if (kind!="PlayerSpawn" && kind!="HillPoint") continue;
                 const auto& gridPosition=entity.at("__grid");
-                if (!gridPosition.is_array() || gridPosition.size()!=2) fail("PlayerSpawn must have a grid position");
+                if (!gridPosition.is_array() || gridPosition.size()!=2) fail("PlayerSpawn and HillPoint need a grid position");
+                if (kind=="HillPoint")
+                {
+                    a.hillPoints.push_back({integer(gridPosition[0])+0.5F,integer(gridPosition[1])+0.5F});
+                    continue;
+                }
                 const J* spawnId=nullptr;
                 for (const auto& field:entity.at("fieldInstances"))
                     if (field.at("__identifier")=="SpawnId") spawnId=&field.at("__value");
@@ -202,6 +215,8 @@ void saveArena(const std::filesystem::path& path, Arena a)
     for (const auto& p:a.props)
         root["props"].push_back({{"id",p.id},{"x",p.center.x},{"y",p.center.y},
             {"kind",p.kind==ObstacleKind::Tree ? "tree" : p.kind==ObstacleKind::BulbedTree ? "bulbed-tree" : "snowman"}});
+    if (!a.hillPoints.empty())
+        for (const auto point:a.hillPoints) root["hill_points"].push_back({{"x",point.x},{"y",point.y}});
     write(path,root);
 }
 char playerNameCharacter(char32_t c)
@@ -241,13 +256,17 @@ void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent)
 MatchRules Settings::matchRules() const
 {
     validateSettings(*this);
-    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed};
+    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed,mode,
+        presentDrops.value_or(mode==MatchMode::KingOfTheHill),objectiveSeed};
 }
 void validateSettings(const Settings& s)
 {
     (void)computerTuning(s.difficulty);
     if (!validWeatherMode(s.weather) || s.weatherSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Weather mode must be dynamic, clear, rain, snow or blizzard; seed must be 0..2147483647");
+    if ((s.mode!=MatchMode::FreeForAll && s.mode!=MatchMode::KingOfTheHill) ||
+        s.objectiveSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
+        fail("Invalid match mode or objective seed");
     validateBindings(s.keyboardBindings);
     validateBindings(s.padBindings);
     if ((s.uiScale!=1 && s.uiScale!=2) || s.musicVolume<0 || s.musicVolume>100 || s.effectsVolume<0 || s.effectsVolume>100)
@@ -269,6 +288,11 @@ Settings parseSettings(std::string_view source)
         const auto root=J::parse(source);
         if (integer(root.at("version"))!=1) fail("unsupported settings version");
         Settings s;
+        const auto mode=root.value("match_mode",std::string("free-for-all"));
+        if (mode!="free-for-all" && mode!="king-of-the-hill") fail("Unknown match_mode");
+        s.mode=mode=="king-of-the-hill" ? MatchMode::KingOfTheHill : MatchMode::FreeForAll;
+        if (root.contains("present_drops")) s.presentDrops=root.at("present_drops").get<bool>();
+        if (root.contains("objective_seed")) s.objectiveSeed=static_cast<std::uint32_t>(integer(root.at("objective_seed")));
         if (root.contains("weather"))
         {
             const auto value=root.at("weather").get<std::string>();
@@ -415,7 +439,7 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
     for (const auto& profile:profiles)
         players.push_back({{"name",profile.name},{"colorId",playerColorIds[profile.colorId]},
                            {"hatId",playerHatIds[profile.hatId]}});
-    write(path,{{"version",1},{"players",std::move(players)},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
+    J root={{"version",1},{"players",std::move(players)},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
         {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},
@@ -424,6 +448,10 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},
         {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
-        {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)}});
+        {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)},
+        {"match_mode",s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" : "free-for-all"},
+        {"objective_seed",s.objectiveSeed}};
+    if (s.presentDrops) root["present_drops"]=*s.presentDrops;
+    write(path,root);
 }
 }

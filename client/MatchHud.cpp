@@ -211,6 +211,12 @@ std::string_view noticeText(snowstorm::NoticeKind kind)
         return "BULBS HIT / DUCKING";
     case N::TreeBump:
         return "TREE BUMP / STUNNED";
+    case N::ShieldBlock:
+        return "FROST SHIELD BLOCK";
+    case N::GiantHit:
+        return "GIANT SNOWBALL HIT";
+    case N::TripleHit:
+        return "TRIPLE SHOT HIT";
     case N::None:
         return {};
     }
@@ -417,20 +423,40 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     const std::string timer = std::to_string(seconds / 60) + ":" + (seconds % 60 < 10 ? "0" : "") +
                               std::to_string(seconds % 60);
     const bool hurry = seconds <= 30;
-    if (scale == 1)
+    if (world.hill())
+        pixels.centered("KING OF THE HILL",320,8,gold);
+    else if (scale == 1)
         pixels.centered("SNOWBALL DUEL", 320, 9, gold);
-    pixels.centered(timer, 320, scale == 2 ? 11 : 19, hurry ? orange : ice, 3, !hurry);
+    const bool compactTimer=world.hill() && scale==2;
+    const int timerY=compactTimer ? 19 : world.hill() ? 17 : scale==2 ? 11 : 19;
+    pixels.centered(timer,320,timerY,hurry ? orange : ice,compactTimer ? 2 : 3,!hurry);
     holly(pixels, 255, scale == 2 ? 16 : 24, false);
     holly(pixels, 374, scale == 2 ? 16 : 24, true);
     const std::string goal =
         std::string(scale == 2 ? "TO " : "FIRST TO ") + std::to_string(world.rules().scoreLimit);
-    pixels.centered(goal, 320, scale == 2 ? 35 : 42, gold, scale);
+    pixels.centered(goal, 320, scale==2 ? 35 : 42, gold, scale);
     if (hurry)
     {
         pixels.rect(247, 18, 2, 18, orange);
         pixels.rect(391, 18, 2, 18, orange);
     }
 
+    if (const auto& hill=world.hill())
+    {
+        const std::string_view state=hill->occupants==3 ? "CONTESTED" : hill->occupants==1 ? "P1 CAPTURING" :
+            hill->occupants==2 ? "P2 CAPTURING" : "HILL OPEN";
+        const int half=textWidth(state,scale)/2+5;
+        pixels.rect(320-half,56,half*2,8*scale+4,shadow);
+        pixels.centered(state,320,58,hill->occupants==3 ? orange : gold,scale);
+        if (hill->movesAt>world.tick() && hill->movesAt-world.tick()<=World::hillWarningTicks)
+        {
+            const auto next="NEXT HILL "+std::to_string((hill->movesAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S";
+            const int nextHalf=textWidth(next,scale)/2+5;
+            const int y=60+8*scale;
+            pixels.rect(320-nextHalf,y,2*nextHalf,8*scale+4,shadow);
+            pixels.centered(next,320,y+2,gold,scale);
+        }
+    }
     for (std::size_t i = 0; i < 2; ++i)
     {
         const auto &p = world.players()[i];
@@ -474,9 +500,33 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         const bool disabled = p.health == 0 || world.tick() < p.stunnedUntil;
         meter(pixels, left + 10, 94,
               disabled ? 0 : progress(p.slideReady, world.rules().slideCooldownTicks()), color);
-        meter(pixels, left + 118, 92, disabled ? 0 : progress(p.buildReady, World::buildCooldown),
+        meter(pixels, left + 118, 92, disabled ? 0 : progress(p.buildReady,p.buildReady-p.buildStartedAt),
               gold);
 
+        int captionY=58;
+        if (p.power.kind!=PowerUp::None)
+        {
+            const auto title=powerUpName(p.power.kind);
+            const auto compact=p.power.kind==PowerUp::GiantSnowball ? "GIANT" : title;
+            const auto label=std::string(scale==2 ? compact : title)+" "+
+                std::to_string(cooldown(p.power.expiresAt))+"S"+
+                (p.power.throwsRemaining ? " "+std::to_string(p.power.throwsRemaining)+"X" : "");
+            const int width=textWidth(label,scale);
+            const int x=i==0 ? left+5 : left+215-width-13;
+            pixels.rect(x-3,58,width+19,7*scale+4,shadow);
+            pixels.rect(x,60,10,7*scale,C(145,65,57));
+            pixels.text(title.substr(0,1),x+2,61,gold);
+            pixels.text(label,x+13,60,gold,scale);
+            captionY+=7*scale+5;
+        }
+        if (const auto& hill=world.hill())
+        {
+            const float capture=static_cast<float>(hill->progress[i])/World::hillPointTicks;
+            const int leftEdge=i==0 ? 231 : 403;
+            pixels.rect(leftEdge,9,6,40,shadow);
+            const int filled=static_cast<int>(capture*38);
+            pixels.rect(leftEdge+1,48-filled,4,filled,color);
+        }
         const auto &notice = overlay.notices[i];
         std::string_view caption;
         if (notice.until > world.tick())
@@ -491,10 +541,10 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
             const int width=std::max(textWidth(caption,scale),hit ? textWidth(name,scale) : 0);
             const int extra=hit ? 8*scale : 0;
             const int x = i == 0 ? left + 6 : left + 214 - width;
-            pixels.rect(x - 3, 58, width + 6, 7 * scale + 4 + extra, shadow);
-            pixels.rect(x - 3, 58, 2, 7 * scale + 4 + extra, color);
-            if (hit) pixels.text(name,x,60,color,scale);
-            pixels.text(caption,x,60+extra,color,scale);
+            pixels.rect(x - 3, captionY, width + 6, 7 * scale + 4 + extra, shadow);
+            pixels.rect(x - 3, captionY, 2, 7 * scale + 4 + extra, color);
+            if (hit) pixels.text(name,x,captionY+2,color,scale);
+            pixels.text(caption,x,captionY+2+extra,color,scale);
         }
     }
     garland(pixels, decorationTick);

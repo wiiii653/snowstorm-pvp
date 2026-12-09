@@ -40,6 +40,9 @@ struct Settings
     SlideBalance slideBalance{SlideBalance::Classic};
     WeatherMode weather{WeatherMode::Dynamic};
     std::uint32_t weatherSeed{0};
+    MatchMode mode{MatchMode::FreeForAll};
+    std::optional<bool> presentDrops; // Absent uses the selected mode default.
+    std::uint32_t objectiveSeed{0};
     int pixelScale{2};
     int uiScale{1};
     int musicVolume{25};

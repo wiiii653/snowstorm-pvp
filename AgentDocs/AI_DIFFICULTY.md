@@ -35,3 +35,13 @@ Weather does not grant extra movement, damage or firing privileges.
 Automated checks cover all three levels on all bundled JSON/LDtk maps, fixed
 combat limits, invalid settings and reset/replay behavior. Human comparisons are
 still needed to establish how difficult or enjoyable each level feels.
+
+## King of the Hill
+
+At every difficulty, the computer prioritizes getting into the active ring and
+holds position inside it. The same swept grid planner finds paths around cover
+toward the objective. Targeting, threat reactions and defensive building still
+use each difficulty's ordinary command logic. An unpowered computer may divert
+to a visible gift within three units when the opponent is farther than five units
+or knocked out. Incoming-shot reactions can interrupt the route. Default Free
+for All retains its existing combat and navigation priorities.

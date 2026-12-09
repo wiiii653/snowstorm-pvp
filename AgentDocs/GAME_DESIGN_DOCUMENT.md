@@ -6,7 +6,7 @@ A readable isometric snowball arena where positioning, aiming, and temporary cov
 create short competitive matches. Simulation uses a flat 2D world; orthographic
 projection affects presentation only.
 
-The playable prototype offers selectable maps, one free-for-all mode, two local players
+The playable prototype offers selectable maps, Free for All and King of the Hill, two local players
 on one computer and one shared screen, one snowball weapon, and one buildable snow
 wall. Play is simultaneous, not turn-based. Use placeholder art initially.
 P1 may face a human or computer-controlled P2, chosen on the title screen or F2
@@ -205,9 +205,44 @@ repeat. Holding does not bypass cooldown to spend rapid shots. Left/Right Ctrl
 locks P1/P2 facing while moving. Physical keyboard rollover limitations should be
 listed as a known limitation until tested on representative hardware.
 
+## King of the Hill and presents
+
+F2 selects Free for All (default) or King of the Hill. A hill is a circle with a
+1.6-unit radius. After movement and combat resolve, the living player alone
+inside the ring banks one capture tick. Each player's progress carries through
+contests, being outside the ring, knockouts and relocations. Every 60 accumulated
+ticks (two seconds) earns one capture point. Knockouts award no points in this
+mode. Quick (5 points/180 seconds), Standard (10 points/300 seconds) and custom
+score/time settings work in either mode. A tied score at timeout is a draw.
+
+The hill moves every 450 ticks (15 seconds), with the next location previewed
+for the last 60 ticks. The match seed selects from reachable, cover-free sites
+without repeating the immediately previous site. Maps with one valid hill
+keep it in place. Custom maps can author sites or use generated sites.
+
+The F2 Present Drops toggle defaults on in King of the Hill and off in Free for
+All. One wrapped gift spawns every 240 ticks (eight seconds), replacing any
+uncollected gift. Walking within 0.8 units of its center picks it up. P1 wins
+a simultaneous pickup. A gift replaces the player's existing power and lasts
+up to 360 ticks (12 seconds). Knockout clears it. Rematch and applied setup
+restart both objective sequences and clear all progress, gifts and powers.
+
+| Power | Effect |
+| --- | --- |
+| Giant Snowball | Next two throws use a 0.22-unit radius and deal two damage to players or walls. |
+| Triple Shot | The next throw fires three ordinary snowballs at the aim angle and 12 degrees to each side. Each projectile resolves independently. |
+| Frost Shield | Absorbs the next damaging projectile, including a snowman shot. Slide and spawn protection take precedence. |
+| Quick Build | Accepted walls recharge in 75 ticks (2.5 seconds) while powered. On pickup, the remaining build wait is capped at 75 ticks. Already assigned cooldowns keep their deadlines. |
+
+Throws still use the ordinary throw and slide cooldown rules. Powers consume
+charges only on accepted throws or damaging contact as applicable. Powered
+snowballs already in flight retain their effects. Wall health, lifetime and
+the wall limit are unchanged. Both objective sequences are fixed-tick and use
+independent streams derived from the same seed. Human balance testing is pending.
+
 ## Deferred scope
 
-Networking/dedicated servers, additional local players, team deathmatch, capture the flag, king of the hill, last snowman standing, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
+Networking/dedicated servers, additional local players, team deathmatch, capture the flag, last snowman standing, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.
 

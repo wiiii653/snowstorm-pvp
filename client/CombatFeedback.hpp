@@ -31,7 +31,10 @@ enum class NoticeKind
     SlideBlock,
     Protected,
     TreeShot,
-    TreeBump
+    TreeBump,
+    ShieldBlock,
+    GiantHit,
+    TripleHit
 };
 struct CombatNotice
 {

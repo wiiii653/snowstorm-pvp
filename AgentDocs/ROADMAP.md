@@ -26,7 +26,7 @@ walls, hazards, slides, feedback, and replay consistency within the same build.
 The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD,
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
-LDtk import/export supports the documented subset. Additional modes remain future work. Gameplay rebinding is implemented below.
+LDtk import/export supports the documented subset. King of the Hill is described below. Gameplay rebinding is implemented below.
 
 ## Local player profiles — implemented
 
@@ -69,6 +69,17 @@ Each condition has distinct tick-driven graphics, ground cues and readable HUD
 status. The headless sampler uses a saved seed; no dependencies or networking
 are added. Permanent map cover and holiday props remain solid. See
 [weather mechanics, settings and validation](WEATHER.md). Human balance is pending.
+
+## King of the Hill and present drops — implemented, balance testing pending
+
+F2 offers King of the Hill alongside the default Free for All and a mode-defaulted
+Present Drops toggle. The headless world owns seeded hill placement, accumulated
+capture, gift pickups and timed power effects. Optional JSON and LDtk hill points
+support custom maps. All three AI levels can capture and win against an idle
+opponent on each of the five native arenas. The client shows the active hill,
+next-ring warning, gift spawn, power status and score type at both UI sizes.
+Headless checks exercise rules and replay consistency. Human balance, live
+two-player readability and physical-controller testing remain pending.
 
 ## Remaining validation and later work
 
