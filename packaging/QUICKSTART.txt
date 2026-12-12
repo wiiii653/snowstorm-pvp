@@ -18,6 +18,7 @@ Lock aim         Left Ctrl         Right Ctrl
 Controllers: left stick moves, right stick aims and fires, R2/RT builds,
 L2/LT slides. Release controls after starting or resuming to clear input gating.
 F1: full controls/rules. F2: maps and match setup. F4: accessibility/rebinding.
+F5: player style (outfit colours).
 Escape: pause. F11: fullscreen. Results offer Rematch.
 
 Hit an opponent three times to eliminate them and score. First to the score

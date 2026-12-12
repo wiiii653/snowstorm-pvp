@@ -7,12 +7,13 @@
 namespace snowstorm
 {
 enum class LocalScreen { Title, Playing, Paused, Results, Settings, Controls, ControllerTest,
-                         Accessibility, KeyBindings, PadBindings };
+                         Accessibility, KeyBindings, PadBindings, PlayerStyle };
 enum class MenuAction
 {
     None, Start, Pause, Resume, Restart, Settings, Controls, Title, Quit,
     Apply, Cancel, SwapControllers, Opponent, PreviousValue, NextValue,
-    Accessibility, KeyboardBindings, ControllerBindings, CaptureBinding, ResetBindings
+    Accessibility, KeyboardBindings, ControllerBindings, CaptureBinding, ResetBindings,
+    PlayerStyle
 };
 struct MenuCommand
 {
@@ -31,6 +32,8 @@ struct LocalMenu
     int controlsPage{0};
     static constexpr int settingsRows=13;
     static constexpr int accessibilityRows=6;
+    static constexpr int playerStyleRows=2;
+    static constexpr int titleRows=6;
     int controlsPages{2};
 
     void show(LocalScreen next)
@@ -59,10 +62,11 @@ struct LocalMenu
         }
         const int count=screen==LocalScreen::Settings ? settingsRows :
                         screen==LocalScreen::Accessibility ? accessibilityRows :
+                        screen==LocalScreen::PlayerStyle ? playerStyleRows :
                         screen==LocalScreen::KeyBindings ? 17 : screen==LocalScreen::PadBindings ? 7 :
-                        screen==LocalScreen::Paused ? 7 : 5;
+                        screen==LocalScreen::Paused ? 7 : screen==LocalScreen::Title ? titleRows : 5;
         selected=(selected+std::clamp(command.vertical,-1,1)+count)%count;
-        if (screen==LocalScreen::Settings)
+        if (screen==LocalScreen::Settings || screen==LocalScreen::PlayerStyle)
         {
             if (command.confirm || command.start) return MenuAction::Apply;
             if (command.horizontal) return command.horizontal<0 ? MenuAction::PreviousValue : MenuAction::NextValue;
@@ -83,7 +87,8 @@ struct LocalMenu
             return screen==LocalScreen::Title ? MenuAction::Start :
                    screen==LocalScreen::Paused ? MenuAction::Resume : MenuAction::Restart;
         if (!command.confirm) return MenuAction::None;
-        constexpr std::array title{MenuAction::Start,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Quit};
+        constexpr std::array title{MenuAction::Start,MenuAction::Settings,MenuAction::PlayerStyle,
+                                  MenuAction::Accessibility,MenuAction::Controls,MenuAction::Quit};
         constexpr std::array paused{MenuAction::Resume,MenuAction::Restart,MenuAction::Settings,
                                    MenuAction::Accessibility,MenuAction::Controls,MenuAction::SwapControllers,MenuAction::Title};
         constexpr std::array results{MenuAction::Restart,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Title};
@@ -116,7 +121,8 @@ inline bool heldThrowRequested(bool held, Tick nextTick, Tick throwReady) noexce
 }
 // Nested options/help screens pause the same music stream as their originating screen.
 inline bool titleMusicContext(LocalScreen screen, LocalScreen settingsReturn, LocalScreen controlsReturn,
-                              LocalScreen accessibilityReturn, LocalScreen diagnosticsReturn) noexcept
+                              LocalScreen accessibilityReturn, LocalScreen diagnosticsReturn,
+                              LocalScreen styleReturn=LocalScreen::Title) noexcept
 {
     for (int depth=0;depth<8;++depth)
     {
@@ -129,6 +135,7 @@ inline bool titleMusicContext(LocalScreen screen, LocalScreen settingsReturn, Lo
         case LocalScreen::KeyBindings:
         case LocalScreen::PadBindings: screen=accessibilityReturn; break;
         case LocalScreen::ControllerTest: screen=diagnosticsReturn; break;
+        case LocalScreen::PlayerStyle: screen=styleReturn; break;
         default: return false;
         }
     }

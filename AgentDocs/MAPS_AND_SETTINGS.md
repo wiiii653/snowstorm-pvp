@@ -61,6 +61,10 @@ pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus
 it saves presentation/input preferences without starting a fresh match.
 Difficulty remains an F2 match choice and is also shown on the Computer title entry.
 
+`outfits` is an optional object with `p1`/`p2` strings `blue`, `orange`, `green`,
+`red`, `purple` or `pink` (defaults `blue`/`orange`). The two outfits must differ.
+[Player Style](PLAYER_STYLE.md) saves them without starting a fresh match.
+
 `weather` accepts `dynamic` (default), `clear`, `rain`, `snow`, or `blizzard`.
 `weather_seed` is an integer 0..2147483647, default 0. F2 selects the mode; JSON
 can set the reproducible phase/wind seed. Missing fields enable Dynamic in local
@@ -90,7 +94,8 @@ bindings are fixed. Example overrides with no default conflicts:
   "effects_volume": 40,
   "ui_scale": 2,
   "keyboard_bindings": {"p1": {"throw": "SPACE"}},
-  "controller_bindings": {"p2": {"throw": ["Y"]}}
+  "controller_bindings": {"p2": {"throw": ["Y"]}},
+  "outfits": {"p1": "green", "p2": "purple"}
 }
 ```
 

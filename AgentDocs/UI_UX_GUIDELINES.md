@@ -23,8 +23,8 @@ Do not make gameplay speed or aiming depend on viewport size or render frame rat
 
 F/K throwing, health pips, scores, timer, respawn countdowns, protection outlines,
 results, R rematch, and G/L building are implemented. Title, pause, results, and
-F2 setup support keyboard and controller navigation; player customization remains
-planned. Arrows or D-pad/left stick select, Enter/Cross/A confirms, Escape/Circle/B
+F2 setup support keyboard and controller navigation. Player Style (title or F5)
+chooses distinct outfit palettes; see [player style](PLAYER_STYLE.md). Arrows or D-pad/left stick select, Enter/Cross/A confirms, Escape/Circle/B
 goes back. Pad Start plays/resumes/rematches directly. Q returns to title from pause/results.
 See [maps and settings](MAPS_AND_SETTINGS.md) for setup controls and persistence.
 Show a player-colored placement outline when valid and a muted red outline when

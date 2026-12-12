@@ -310,3 +310,14 @@ underlines for P1, P2, CPU and both contenders, including Large UI in the final
 the score and match-point state. The smoke test uses simulated keys and the
 OpenAL null driver. Physical pads, two-person balance and audible mix still
 require playtesting.
+
+The player-style pass builds Release and Debug with all 149 CTest cases passing
+in each; the 133 headless cases pass under ASan/UBSan, and the server-only
+build runs `--help`. New cases cover outfit parsing, defaults, round trips,
+duplicate rejection, merges that preserve match/accessibility choices, menu
+routing, distinct cycling, exact-colour atlas recolouring and palette identity.
+An Xvfb smoke test (XTest keys, `--no-audio`) navigated title/F5/pause, saved
+Red/Blue outfits to disk, and captured Standard and Large UI style screens,
+recoloured Green/Purple and Pink/Red-CPU matches, dashed blocked build outlines
+and a `GREEN WINS` results podium. Real-display colour readability remains a
+human playtest item.

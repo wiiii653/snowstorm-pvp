@@ -20,6 +20,9 @@ The original pixel patterns and palettes are editable in
 point and legacy pine); running the latter regenerates PNGs using only
 the Python standard library. Bitmap lettering and remaining pixel geometry are
 in `client/SceneRenderer.cpp`. Legacy DejaVu font files are retained but unused.
+Outfit recolouring matches the seven exact team colours of the shipped P1 Blue
+and P2 Orange palettes. If `palette()` in `player_sprite_art.py` changes, update
+`client/PlayerStyle.hpp` to match, or those pixels will no longer recolour.
 
 ## Map contract
 

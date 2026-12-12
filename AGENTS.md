@@ -25,7 +25,7 @@ explain the blocker. Report changed behavior, validation, and remaining limitati
 
 The build foundation and shared-screen combat prototype are implemented, including
 health, respawns, scoring, match results, and buildable snow walls. F2 match setup, JSON maps/settings, LDtk import, and tick-based combat effects
-are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Player customization and networking remain planned. PS4/PS5/Xbox input and independent proportional
+are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
 remain outstanding.
 P2 can be a human or computer opponent, selected on the title screen or in F2.
@@ -110,6 +110,11 @@ with slow parallax, and a copper footrail behind its existing chrome snow logo.
 Triumph uses four raised-mitten poses on a client-only results clock that freezes
 in nested menus/on focus loss; Animations Off is static. All five native maps
 have themed snow tints and prop-footing accents; cover maps retain decorated ice.
+
+Player Style (title menu or F5) gives P1 and P2 distinct outfit palettes from
+Blue, Orange, Green, Red, Purple and Pink; defaults stay Blue/Orange. The client
+recolours the existing atlases and identity colours; gameplay ignores outfits.
+Saving preserves an active match. See [player style](AgentDocs/PLAYER_STYLE.md).
 
 The HUD names the contender when P1, P2, CPU or both are one elimination from
 the score limit and underlines each contender's score. Both UI sizes show the

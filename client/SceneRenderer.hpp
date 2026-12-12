@@ -26,14 +26,16 @@ struct PlayOverlay
     int uiScale{1};
     KeyboardBindings keyboardBindings{defaultKeyboardBindings};
     PadBindings padBindings{defaultPadBindings};
+    std::array<Outfit,2> outfits{Outfit::Blue,Outfit::Orange};
 };
 
 class ResourceManager
 {
 public:
     explicit ResourceManager(const std::filesystem::path& root);
-    sf::Texture players;
-    sf::Texture slides;
+    // One recoloured standing and slide atlas per outfit; rows still select the player.
+    std::array<sf::Texture,outfitCount> players;
+    std::array<sf::Texture,outfitCount> slides;
     sf::Texture snowfield;
 };
 
@@ -47,7 +49,10 @@ public:
                    Opponent opponent = Opponent::Human, int selected = 0,
                    const std::array<std::string,2>& controllers = {},
                    int uiScale = 1, ComputerDifficulty difficulty = ComputerDifficulty::Normal,
-                   bool animated = true) const;
+                   bool animated = true,
+                   const std::array<Outfit,2>& outfits = {Outfit::Blue,Outfit::Orange}) const;
+    void drawPlayerStyle(sf::RenderTarget& target, const Settings& settings, int selected,
+                         std::string_view status, bool preserveBackground = false) const;
     // preserveBackground requires the caller to draw a fresh backdrop first.
     void drawControls(sf::RenderTarget& target, const Settings& settings, int page,
                       bool preserveBackground = false) const;
@@ -73,7 +78,7 @@ public:
 
 private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,
-                Tick tick, const PlayerFeedback& feedback) const;
+                Tick tick, const PlayerFeedback& feedback, Outfit outfit) const;
     const ResourceManager& resources_;
 };
 } // namespace snowstorm

@@ -218,6 +218,8 @@ void validateSettings(const Settings& s)
     validateBindings(s.padBindings);
     if ((s.uiScale!=1 && s.uiScale!=2) || s.musicVolume<0 || s.musicVolume>100 || s.effectsVolume<0 || s.effectsVolume>100)
         fail("UI scale must be 1 or 2; music/effects volume must be 0..100");
+    if (!validOutfit(s.outfits[0]) || !validOutfit(s.outfits[1]) || s.outfits[0]==s.outfits[1])
+        fail("Outfits must be two different choices of blue, orange, green, red, purple or pink");
     if (s.opponent!=Opponent::Human && s.opponent!=Opponent::Computer)
         fail("Invalid opponent: expected human or computer");
     if (s.slideBalance!=SlideBalance::Classic && s.slideBalance!=SlideBalance::Tactical)
@@ -297,6 +299,19 @@ Settings parseSettings(std::string_view source)
                 }
             }
         }
+        if (root.contains("outfits"))
+        {
+            const auto& outfits=root.at("outfits");
+            if (!outfits.is_object()) fail("outfits must be an object");
+            for (const auto& player:outfits.items())
+            {
+                if (player.key()!="p1" && player.key()!="p2") fail("Invalid outfit player");
+                const auto value=player.value().get<std::string>();
+                const auto found=std::find(outfitNames.begin(),outfitNames.end(),value);
+                if (found==outfitNames.end()) fail("outfit must be blue, orange, green, red, purple or pink");
+                s.outfits[player.key()=="p1" ? 0 : 1]=static_cast<Outfit>(found-outfitNames.begin());
+            }
+        }
         if (root.contains("opponent"))
         {
             const auto opponent=root.at("opponent").get<std::string>();
@@ -335,6 +350,12 @@ Settings accessibilitySettings(Settings active, const Settings& edited)
     validateSettings(active);
     return active;
 }
+Settings playerStyleSettings(Settings active, const Settings& edited)
+{
+    active.outfits=edited.outfits;
+    validateSettings(active);
+    return active;
+}
 void saveSettings(const std::filesystem::path& path, const Settings& s)
 {
     validateSettings(s);
@@ -363,6 +384,8 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},
         {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
-        {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)}});
+        {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)},
+        {"outfits",{{"p1",outfitNames[static_cast<std::size_t>(s.outfits[0])]},
+                    {"p2",outfitNames[static_cast<std::size_t>(s.outfits[1])]}}}});
 }
 }

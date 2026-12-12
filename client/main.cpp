@@ -78,6 +78,7 @@ int run(int argc, char* argv[])
                          "Pads: LS walk / RS aim and shoot / R2 or RT build / R1 or RB alternate throw / L2 or LT slide / Start pause / A rematch.\n"
                          "F1 how to play. F2 setup includes Quick Match, weather, keyboard fire, and Classic/Tactical slides.\n"
                          "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI.\n"
+                         "F5 player style: distinct P1/P2 outfit colours, saved without restarting a match.\n"
                          "F3 tests pads. Tab swaps pad slots. Default: first to 10 points or 5 minutes.\n";
             std::cout << "Title: Left/Right or pad left stick/D-pad chooses Human/Computer opponent;\n"
                          "Up/Down or pad D-pad/left stick selects; Enter/A confirms; Escape/B goes back.\n"
@@ -177,6 +178,7 @@ int run(int argc, char* argv[])
             overlay.keyboardAutoFire=settings.keyboardAutoFire;
             overlay.keyboardBindings=settings.keyboardBindings;
             overlay.padBindings=settings.padBindings;
+            overlay.outfits=settings.outfits;
             const snowstorm::World initialWorld(settings.matchRules(),selectedArena);
             snowstorm::WeatherFeedback initialWeather;
             initialWeather.reset(initialWorld);
@@ -216,6 +218,10 @@ int run(int argc, char* argv[])
     auto accessDraft=settings;
     Screen accessReturn=Screen::Title;
     int accessReturnSelection=0;
+    auto styleDraft=settings;
+    Screen styleReturn=Screen::Title;
+    int styleReturnSelection=0;
+    std::string styleStatus="CHANGES APPLY WHEN SAVED";
     bool capturingBinding=false;
     std::string accessStatus="CHANGES APPLY WHEN SAVED";
     std::string bindingStatus="SELECT AN ACTION AND PRESS ENTER OR A";
@@ -262,6 +268,13 @@ int run(int argc, char* argv[])
         show(Screen::Settings);
     };
     const auto changeSetting=[&](int direction) {
+        if (menu.screen==Screen::PlayerStyle)
+        {
+            const auto slot=static_cast<std::size_t>(menu.selected);
+            styleDraft.outfits[slot]=snowstorm::cycleOutfit(styleDraft.outfits[slot],styleDraft.outfits[1-slot],direction);
+            styleStatus="CHANGES APPLY WHEN SAVED";
+            return;
+        }
         if (menu.screen==Screen::Accessibility)
         {
             if (menu.selected==0) accessDraft.musicVolume=std::clamp(accessDraft.musicVolume+direction*5,0,100);
@@ -315,6 +328,13 @@ int run(int argc, char* argv[])
             accessStatus="CHANGES APPLY WHEN SAVED";
             show(Screen::Accessibility);
             break;
+        case Action::PlayerStyle:
+            styleReturn=menu.screen==Screen::Playing ? Screen::Paused : menu.screen;
+            styleReturnSelection=menu.selected;
+            styleDraft=settings;
+            styleStatus="CHANGES APPLY WHEN SAVED";
+            show(Screen::PlayerStyle);
+            break;
         case Action::KeyboardBindings:
             show(Screen::KeyBindings);
             bindingStatus="CONFLICTING KEYS SWAP AUTOMATICALLY";
@@ -357,12 +377,32 @@ int run(int argc, char* argv[])
             { const bool pad=menu.screen==Screen::PadBindings; show(Screen::Accessibility); menu.selected=pad ? 5 : 4; }
             else if (menu.screen==Screen::Accessibility)
             { show(accessReturn); menu.selected=accessReturnSelection; }
+            else if (menu.screen==Screen::PlayerStyle)
+            { show(styleReturn); menu.selected=styleReturnSelection; }
             else if (menu.screen==Screen::Controls)
             { show(controlsReturn); menu.selected=controlsReturnSelection; }
             else if (menu.screen==Screen::Settings)
             { show(settingsReturn); menu.selected=settingsReturnSelection; }
             break;
         case Action::Apply:
+            if (menu.screen==Screen::PlayerStyle)
+            {
+                try
+                {
+                    auto next=snowstorm::playerStyleSettings(settings,styleDraft);
+                    snowstorm::saveSettings(settingsPath,next);
+                    settings=std::move(next);
+                    draft.outfits=settings.outfits;
+                    show(styleReturn);
+                    menu.selected=styleReturnSelection;
+                }
+                catch (const std::exception& e)
+                {
+                    std::cerr << "Cannot save player style: " << e.what() << '\n';
+                    styleStatus="CANNOT SAVE / CHECK SETTINGS PATH";
+                }
+                break;
+            }
             if (menu.screen==Screen::Accessibility)
             {
                 try
@@ -486,6 +526,16 @@ int run(int argc, char* argv[])
                     if (key->code==Key::Escape) show(diagnosticsReturn);
                     continue;
                 }
+                if (key->code==Key::F5)
+                {
+                    if (menu.screen==Screen::PlayerStyle) act(Action::Cancel);
+                    else if (menu.screen==Screen::Title || menu.screen==Screen::Playing ||
+                             menu.screen==Screen::Paused || menu.screen==Screen::Results)
+                        act(Action::PlayerStyle);
+                    continue;
+                }
+                if (menu.screen==Screen::PlayerStyle && (key->code==Key::F1 || key->code==Key::F2 || key->code==Key::F4))
+                    continue;
                 if (key->code==Key::F4)
                 {
                     if (menu.screen==Screen::Accessibility) act(Action::Cancel);
@@ -666,7 +716,8 @@ int run(int argc, char* argv[])
                 if (audio) audio->play(feedback.events());
             }
         }
-        const bool titleMusic=snowstorm::titleMusicContext(menu.screen,settingsReturn,controlsReturn,accessReturn,diagnosticsReturn);
+        const bool titleMusic=snowstorm::titleMusicContext(menu.screen,settingsReturn,controlsReturn,accessReturn,
+                                                           diagnosticsReturn,styleReturn);
         if (audio) audio->updateMusic(titleMusic ? snowstorm::MusicTrack::Title : snowstorm::MusicTrack::Gameplay,
             !window.hasFocus() || (menu.screen!=Screen::Title && menu.screen!=Screen::Playing && menu.screen!=Screen::Results));
         window.setTitle(menu.screen==Screen::Title ? "Snowstorm PvP | Local snowball showdown" :
@@ -687,13 +738,14 @@ int run(int argc, char* argv[])
             overlay.uiScale=settings.uiScale;
             overlay.keyboardBindings=settings.keyboardBindings;
             overlay.padBindings=settings.padBindings;
+            overlay.outfits=settings.outfits;
             renderer.draw(pixelFrame,world,paused,labels,
                           settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,2>{},
                           feedback.bursts(),settings.animations,!audio || audio->muted(),
                           feedback.puddles(),overlay,feedback.weather());
         };
         const bool menuWindow=menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
-            menu.screen==Screen::PadBindings || menu.screen==Screen::Settings ||
+            menu.screen==Screen::PadBindings || menu.screen==Screen::Settings || menu.screen==Screen::PlayerStyle ||
             menu.screen==Screen::Controls || menu.screen==Screen::ControllerTest;
         if (menuWindow)
         {
@@ -709,6 +761,8 @@ int run(int argc, char* argv[])
         else if (menu.screen==Screen::KeyBindings || menu.screen==Screen::PadBindings)
             renderer.drawBindings(pixelFrame,accessDraft,menu.screen==Screen::PadBindings,
                                   menu.selected,capturingBinding,bindingStatus,true);
+        else if (menu.screen==Screen::PlayerStyle)
+            renderer.drawPlayerStyle(pixelFrame,styleDraft,menu.selected,styleStatus,true);
         else if (menu.screen==Screen::Settings)
             renderer.drawSettings(pixelFrame,draft,menu.selected,setupStatus,true);
         else if (menu.screen==Screen::Controls)
@@ -718,7 +772,7 @@ int run(int argc, char* argv[])
         else if (menu.screen==Screen::Title)
             renderer.drawTitle(pixelFrame,titleEffects,!audio || audio->muted(),settings.opponent,
                                menu.selected,controllers.labels(),settings.uiScale,
-                               settings.difficulty,settings.animations);
+                               settings.difficulty,settings.animations,settings.outfits);
         else drawMatchFrame(menu.screen==Screen::Paused);
         pixelFrame.display();
         present(window,pixelFrame.getTexture());

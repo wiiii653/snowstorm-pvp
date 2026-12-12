@@ -26,13 +26,22 @@ walls, hazards, slides, feedback, and replay consistency within the same build.
 The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD,
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
-LDtk import/export supports the documented subset. Player customization,
-and additional modes remain future work. Gameplay rebinding is implemented below.
+LDtk import/export supports the documented subset. Additional modes remain
+future work. Gameplay rebinding is implemented below.
 
 The local match flow includes the 3/2/1 introduction, neutral-input gating,
 match-point indicators in both HUD sizes, and a results podium with immediate
 rematch selection. Match-point labels and score underlines remain readable with
 Animations Off. The title and native arenas have winter-themed presentation.
+
+## Player style — implemented, readability playtesting pending
+
+The title menu and F5 open Player Style. P1 and P2 (or CPU) choose distinct
+Blue, Orange, Green, Red, Purple or Pink outfits; Blue/Orange stay default. The
+client recolours the existing standing/slide atlases at load and tints identity
+markers, HUD cards, podium and results text. Saving does not restart a match and
+gameplay never reads outfits. Unlocks, hats/accessories and per-player names are
+not included. See [player style](PLAYER_STYLE.md).
 
 ## Controller extension — implemented, hardware validation pending
 

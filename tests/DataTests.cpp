@@ -250,6 +250,58 @@ TEST_CASE("Accessibility saves preserve match setup choices", "[settings][access
     REQUIRE_THROWS(accessibilitySettings(active,edited));
     REQUIRE(active.uiScale==1);
 }
+TEST_CASE("Outfit settings default, round trip and reject duplicates", "[settings][style]")
+{
+    const auto defaults=parseSettings(R"({"version":1})");
+    REQUIRE(defaults.outfits==std::array<Outfit,2>{Outfit::Blue,Outfit::Orange});
+    const auto custom=parseSettings(R"({"version":1,"outfits":{"p1":"green","p2":"pink"}})");
+    REQUIRE(custom.outfits==std::array<Outfit,2>{Outfit::Green,Outfit::Pink});
+    REQUIRE(parseSettings(R"({"version":1,"outfits":{"p2":"blue","p1":"purple"}})").outfits[0]==Outfit::Purple);
+    for (const auto* invalid:{
+        R"({"version":1,"outfits":{"p1":"orange"}})",
+        R"({"version":1,"outfits":{"p1":"red","p2":"red"}})",
+        R"({"version":1,"outfits":{"p1":"teal"}})",
+        R"({"version":1,"outfits":{"p3":"red"}})",
+        R"({"version":1,"outfits":{"p1":2}})",
+        R"({"version":1,"outfits":"red"})"})
+        REQUIRE_THROWS(parseSettings(invalid));
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"style.json";
+    auto saved=custom;
+    saved.outfits={Outfit::Red,Outfit::Blue};
+    saveSettings(path,saved);
+    REQUIRE(loadSettings(path).outfits==saved.outfits);
+    saved.outfits={Outfit::Red,Outfit::Red};
+    REQUIRE_THROWS(saveSettings(path,saved));
+    REQUIRE(loadSettings(path).outfits[0]==Outfit::Red);
+    saved.outfits={static_cast<Outfit>(outfitCount),Outfit::Blue};
+    REQUIRE_THROWS(validateSettings(saved));
+}
+
+TEST_CASE("Player style saves preserve match and accessibility choices", "[settings][style]")
+{
+    Settings active;
+    active.map="split-ridge.json";
+    active.scoreLimit=4;
+    active.opponent=Opponent::Computer;
+    active.uiScale=2;
+    active.musicVolume=10;
+    Settings edited;
+    edited.outfits={Outfit::Purple,Outfit::Green};
+    edited.uiScale=1;
+    edited.scoreLimit=9;
+    const auto merged=playerStyleSettings(active,edited);
+    REQUIRE(merged.outfits==edited.outfits);
+    REQUIRE(merged.map==active.map);
+    REQUIRE(merged.scoreLimit==4);
+    REQUIRE(merged.opponent==Opponent::Computer);
+    REQUIRE(merged.uiScale==2);
+    REQUIRE(merged.musicVolume==10);
+    REQUIRE(accessibilitySettings(merged,Settings{}).outfits==edited.outfits);
+    edited.outfits={Outfit::Green,Outfit::Green};
+    REQUIRE_THROWS(playerStyleSettings(active,edited));
+}
+
 TEST_CASE("Malformed oversized and missing maps fail without entering simulation", "[maps]")
 {
     REQUIRE_THROWS(parseArena("{"));

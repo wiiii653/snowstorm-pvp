@@ -71,5 +71,7 @@ Both triggers retain the 55-percent activation / 35-percent release hysteresis.
 
 Settings use version-1 optional fields `music_volume`, `effects_volume`, `ui_scale`,
 `keyboard_bindings`, and `controller_bindings`; omitted fields retain defaults.
-See [settings format](MAPS_AND_SETTINGS.md). Hardware controller comfort and
+See [settings format](MAPS_AND_SETTINGS.md). Outfit colours are chosen separately
+in [Player Style](PLAYER_STYLE.md); the default Blue/Orange pair is the most
+colour-vision-friendly choice. Hardware controller comfort and
 human readability still require [physical playtests](CONTROLLER_PLAYTEST.md).

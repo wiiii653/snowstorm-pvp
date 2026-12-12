@@ -8,6 +8,7 @@
 #include "MenuStyle.hpp"
 #include "WeatherRenderer.hpp"
 #include "PlayerSprite.hpp"
+#include "PlayerStyle.hpp"
 
 #include <algorithm>
 #include <array>
@@ -26,6 +27,28 @@ constexpr C snow{222, 240, 235};
 constexpr C white{245, 253, 244};
 constexpr C blue{104, 188, 233};
 constexpr C orange{255, 170, 82};
+C marker(snowstorm::Outfit outfit)
+{
+    const auto& c=snowstorm::playerStyle::palette(outfit).marker;
+    return {c[0],c[1],c[2]};
+}
+std::array<sf::Texture,snowstorm::outfitCount> outfitAtlases(const std::filesystem::path& path)
+{
+    const sf::Image source(path);
+    const auto size=source.getSize();
+    const std::size_t bytes=static_cast<std::size_t>(size.x)*size.y*4;
+    std::array<sf::Texture,snowstorm::outfitCount> atlases;
+    for (int i=0;i<snowstorm::outfitCount;++i)
+    {
+        std::vector<std::uint8_t> pixels(source.getPixelsPtr(),source.getPixelsPtr()+bytes);
+        snowstorm::playerStyle::recolor(pixels.data(),size.x,size.y,static_cast<snowstorm::Outfit>(i));
+        auto& atlas=atlases[static_cast<std::size_t>(i)];
+        if (!atlas.loadFromImage(sf::Image(size,pixels.data())))
+            throw std::runtime_error("Cannot create outfit atlas from "+path.string());
+        atlas.setSmooth(false);
+    }
+    return atlases;
+}
 
 V project(float x, float y, float height = 0)
 {
@@ -153,12 +176,12 @@ void meltwater(sf::RenderTarget& target, snowstorm::Vector2 center, float amount
     rect(target,p+V{width/4-2,depth/2},{3,1},C(109,164,190));
 }
 void wall(sf::RenderTarget& target, const snowstorm::SnowWall& w, snowstorm::Tick tick, bool effects,
-          const snowstorm::WeatherFeedback& weather)
+          const snowstorm::WeatherFeedback& weather, const std::array<C,2>& team)
 {
     const auto a = project(w.center.x-0.5F,w.center.y-0.5F);
     const auto b = project(w.center.x+0.5F,w.center.y+0.5F);
     const float width=b.x-a.x;
-    const auto owner=w.owner==0 ? blue : orange;
+    const auto owner=team[w.owner==0 ? 0 : 1];
     const C ice{146,190,207}, shade{98,146,172}, seam{116,166,187};
     const float fraction=wallRemaining(w,tick);
     const float height=0.12F+0.88F*fraction;
@@ -591,19 +614,20 @@ void fort(sf::RenderTarget& target, const snowstorm::Obstacle& obstacle,
 namespace snowstorm
 {
 ResourceManager::ResourceManager(const std::filesystem::path& root)
-    : players(root / "sprites/players.png"), slides(root / "sprites/players_slide.png"),
+    : players(outfitAtlases(root / "sprites/players.png")),
+      slides(outfitAtlases(root / "sprites/players_slide.png")),
       snowfield(root / "terrain/snowfield.png")
 {
-    players.setSmooth(false);
-    slides.setSmooth(false);
     snowfield.setSmooth(false);
 }
 SceneRenderer::SceneRenderer(const ResourceManager& resources) : resources_(resources)
 {
 }
 void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_t index, Tick tick,
-                           const PlayerFeedback &feedback) const
+                           const PlayerFeedback &feedback, Outfit outfit) const
 {
+    const auto& atlas = resources_.players[static_cast<std::size_t>(outfit)];
+    const C identity = marker(outfit);
     const auto base = project(p.position.x, p.position.y);
     const V facing{p.facing.x * camera::xPixelsPerUnit, p.facing.y * camera::yPixelsPerUnit};
     const float length = std::hypot(facing.x, facing.y);
@@ -615,7 +639,7 @@ void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_
         const Tick elapsed = World::respawnDelay-std::min(World::respawnDelay,remaining);
         const int pose = playerSprite::knockoutPose(elapsed,feedback.animationTick>0);
         const int direction = p.facing.x < 0 ? 3 : 0;
-        sf::Sprite fallen(resources_.players,
+        sf::Sprite fallen(atlas,
             sf::IntRect({direction*playerSprite::width,
                          (static_cast<int>(index)*playerSprite::frames+playerSprite::knockoutFirst+pose)*playerSprite::height},
                         {playerSprite::width,playerSprite::height}));
@@ -667,7 +691,7 @@ void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_
         const auto depth = std::min<Tick>(2, std::min(elapsed, p.duckUntil - tick - 1) / 2);
         frame = playerSprite::crouchFirst + static_cast<int>(depth);
     }
-    sf::Sprite sprite(resources_.players,
+    sf::Sprite sprite(atlas,
                       sf::IntRect({direction * playerSprite::width,
                                    (static_cast<int>(index) * playerSprite::frames + frame) *
                                        playerSprite::height},
@@ -694,7 +718,7 @@ void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_
                                                   : (travel.x < 0 ? 6 : 7);
         const int slideFrame = playerSprite::slidePose(feedback.slideTicks,p.slideUntil-tick,
                                                        feedback.animationTick>0);
-        sprite.setTexture(resources_.slides);
+        sprite.setTexture(resources_.slides[static_cast<std::size_t>(outfit)]);
         sprite.setTextureRect(
             sf::IntRect({slideDirection * playerSprite::slideSize,
                          (static_cast<int>(index) * playerSprite::slideFrames + slideFrame) *
@@ -735,7 +759,7 @@ void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_
     }
     if (feedback.scorePop > 0)
     {
-        auto color = index == 0 ? blue : orange;
+        auto color = identity;
         color.a = static_cast<std::uint8_t>(255 * std::clamp(feedback.scorePop, 0.0F, 1.0F));
         text(target, "+1", base - V{6, 52 + (1 - feedback.scorePop) * 15}, color, 2);
     }
@@ -745,7 +769,7 @@ void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_
     {
         const V point = base + facing / length * 47.0F - V{0, 8};
         const V aim{std::round(point.x), std::round(point.y)};
-        const auto color = index == 0 ? blue : orange;
+        const auto color = identity;
         rect(target, aim - V{4, 0}, {9, 1}, ink);
         rect(target, aim - V{0, 3}, {1, 7}, ink);
         rect(target, aim - V{3, 0}, {7, 1}, color);
@@ -814,6 +838,7 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("PAD A/B/X/Y MEANS CROSS/CIRCLE/SQUARE/TRIANGLE ON PLAYSTATION");
     paragraphs.push_back("ENTER OR A SELECTS / ESC OR B GOES BACK / START PAUSES");
     paragraphs.push_back("F4 ACCESSIBILITY REBINDS CONTROLS AND SETS VOLUME AND UI SIZE");
+    paragraphs.push_back("F5 PLAYER STYLE GIVES EACH PLAYER A DIFFERENT OUTFIT COLOUR");
     paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
     paragraphs.push_back("THREE HITS ELIMINATE / EACH OPPONENT ELIMINATION SCORES");
     paragraphs.push_back("WALLS BLOCK BOTH PLAYERS AND SHOTS / THREE HITS DESTROY THEM / CLEAR WEATHER MELTS WALLS IN TWENTY SECONDS");
@@ -848,7 +873,8 @@ std::vector<std::string> helpLines(const Settings& settings)
 }
 void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effects, bool muted,
                               Opponent opponent, int selected, const std::array<std::string,2>& controllers,
-                              int scale, ComputerDifficulty difficulty, bool animated) const
+                              int scale, ComputerDifficulty difficulty, bool animated,
+                              const std::array<Outfit,2>& outfits) const
 {
     target.clear(C(18,27,49));
     effects.drawBackdrop(target,animated);
@@ -858,14 +884,14 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
     const std::string choice=opponent==Opponent::Computer ? "COMPUTER / "+std::string(difficultyName(difficulty)) : "HUMAN OPPONENT";
     centered(target,choice,112,orange,scale);
     centered(target,"LEFT RIGHT CHANGES OPPONENT",133,snow,scale);
-    constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","QUIT"};
-    for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],156+static_cast<float>(i)*23,i==selected,scale);
+    constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","PLAYER STYLE","ACCESSIBILITY","HOW TO PLAY","QUIT"};
+    for (int i=0;i<6;++i) menuRow(target,rows[static_cast<std::size_t>(i)],154+static_cast<float>(i)*19,i==selected,scale);
     const std::string p1="P1 "+(controllers[0].empty() ? std::string("KEYBOARD") : controllers[0]);
     const std::string p2="P2 "+(opponent==Opponent::Computer ? std::string("CPU") : controllers[1].empty() ? std::string("KEYBOARD") : controllers[1]);
-    text(target,p1,{105,270},blue,scale);
-    text(target,p2,{365,270},orange,scale);
+    text(target,p1,{105,270},marker(outfits[0]),scale);
+    text(target,p2,{365,270},marker(outfits[1]),scale);
     centered(target,"UP DOWN SELECT / ENTER A CONFIRM",294,snow,scale);
-    centered(target,"F1 HELP / F2 SETUP / F4 OPTIONS",318,snow,scale);
+    centered(target,scale==2 ? "F1 HELP / F2 SETUP / F4 F5" : "F1 HELP / F2 SETUP / F4 OPTIONS / F5 STYLE",318,snow,scale);
     centered(target,muted ? "M SOUND OFF" : "M SOUND ON",346,blue);
     if (animated) effects.drawSnow(target);
 }
@@ -901,6 +927,36 @@ void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& 
         "KEYBOARD BINDINGS / ENTER TO EDIT","CONTROLLER BINDINGS / ENTER TO EDIT"};
     optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground);
 }
+void SceneRenderer::drawPlayerStyle(sf::RenderTarget& target, const Settings& settings, int selected,
+                                    std::string_view status, bool preserveBackground) const
+{
+    const bool computer=settings.opponent==Opponent::Computer;
+    const std::array<std::string,2> names{"P1",computer ? "CPU" : "P2"};
+    std::vector<std::string> rows;
+    for (std::size_t slot=0;slot<2;++slot)
+        rows.push_back(names[slot]+" OUTFIT  "+std::string(playerStyle::palette(settings.outfits[slot]).label));
+    optionsList(target,"PLAYER STYLE",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground);
+    // Idle portraits preview the exact recoloured atlas cells used in matches.
+    const float top=settings.uiScale==2 ? 126.0F : 116.0F;
+    for (std::size_t slot=0;slot<2;++slot)
+    {
+        const float center=slot==0 ? 214.0F : 426.0F;
+        const C color=marker(settings.outfits[slot]);
+        if (static_cast<int>(slot)==selected) snowstorm::drawMenuSelection(target,{center-52,top-6},{104,128});
+        rect(target,{center-50,top-4},{100,124},C(16,28,47,204));
+        rect(target,{center-50,top-4},{100,1},color);
+        rect(target,{center-50,top+119},{100,1},color);
+        sf::Sprite portrait(resources_.players[static_cast<std::size_t>(settings.outfits[slot])],
+            sf::IntRect({0,(static_cast<int>(slot)*playerSprite::frames+playerSprite::idle)*playerSprite::height},
+                        {playerSprite::width,playerSprite::height}));
+        portrait.setScale({2,2});
+        portrait.setPosition({center-28,top+4});
+        target.draw(portrait);
+        text(target,names[slot],{center-static_cast<float>(names[slot].size())*3,top+82},color);
+        const std::string_view label=playerStyle::palette(settings.outfits[slot]).label;
+        text(target,label,{center-static_cast<float>(label.size())*3,top+96},white);
+    }
+}
 void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
                                  bool capturing, std::string_view status, bool preserveBackground) const
 {
@@ -923,6 +979,10 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
 {
     const int style=winterStyle(world.arena().id);
     const auto condition=world.weather().kind;
+    const std::array<C,2> team{marker(overlay.outfits[0]),marker(overlay.outfits[1])};
+    const auto outfitAtlas=[&](std::size_t slot) -> const sf::Texture& {
+        return resources_.players[static_cast<std::size_t>(overlay.outfits[slot])];
+    };
     target.clear(condition==WeatherKind::Rain ? C(18,30,45) : condition==WeatherKind::Snow ? C(30,46,62) :
                  condition==WeatherKind::Blizzard ? C(19,35,61) : C(18,27,49));
     const V a{camera::boardLeft, camera::boardTop};
@@ -955,11 +1015,22 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         const auto placement = world.buildPlacement(i);
         const auto a = project(placement.center.x-0.5F,placement.center.y-0.5F);
         const auto b = project(placement.center.x+0.5F,placement.center.y+0.5F);
-        const C color = placement.status == BuildStatus::Ready ? (i == 0 ? blue : orange) : C(189,100,104);
-        rect(target, a, {b.x-a.x,1}, color);
-        rect(target, a, {1,b.y-a.y}, color);
-        rect(target, {a.x,b.y-1}, {b.x-a.x,1}, color);
-        rect(target, {b.x-1,a.y}, {1,b.y-a.y}, color);
+        const bool ready = placement.status == BuildStatus::Ready;
+        const C color = ready ? team[i] : C(189,100,104);
+        // Blocked placements are dashed, so a red outfit's solid outline stays distinct.
+        const float dash = ready ? 1000.0F : 3.0F;
+        for (float x=0; x<b.x-a.x; x+=dash*2)
+        {
+            const float length=std::min(dash,b.x-a.x-x);
+            rect(target, {a.x+x,a.y}, {length,1}, color);
+            rect(target, {a.x+x,b.y-1}, {length,1}, color);
+        }
+        for (float y=0; y<b.y-a.y; y+=dash*2)
+        {
+            const float length=std::min(dash,b.y-a.y-y);
+            rect(target, {a.x,a.y+y}, {1,length}, color);
+            rect(target, {b.x-1,a.y+y}, {1,length}, color);
+        }
     }
     struct Item { float y; int kind; std::size_t index; V position; };
     std::vector<Item> items;
@@ -975,14 +1046,15 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     for (const auto& item : items)
     {
         if (item.kind == 0) fort(target,world.arena().obstacles[item.index],weather,world.tick(),effects,style);
-        else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick(), effects,weather);
+        else if (item.kind == 3) wall(target, world.walls()[item.index], world.tick(), effects,weather,team);
         else if (item.kind == 4) arenaProp(target, world.obstacles()[item.index], world.tick(), effects,weather);
-        else player(target, world.players()[item.index], item.index, world.tick(),feedback[item.index]);
+        else player(target, world.players()[item.index], item.index, world.tick(),feedback[item.index],
+                    overlay.outfits[item.index]);
     }
     // Keep the brief face-covering reaction readable when a tall tree occludes it.
     for (std::size_t i=0; i<world.players().size(); ++i)
         if (world.players()[i].health > 0 && world.tick() < world.players()[i].stunnedUntil)
-            player(target, world.players()[i], i, world.tick(),feedback[i]);
+            player(target, world.players()[i], i, world.tick(),feedback[i],overlay.outfits[i]);
     // Player identity and health remain visible over foreground cover.
     for (std::size_t i = 0; i < world.players().size(); ++i)
     {
@@ -995,14 +1067,14 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             const V label{std::clamp(feet.x-26,2.0F,574.0F),
                           std::clamp(feet.y+8,58.0F,326.0F)};
             rect(target,label-V{2,1},{58,9},ink);
-            text(target,"BACK IN "+std::to_string(seconds),label,i==0 ? blue : orange);
+            text(target,"BACK IN "+std::to_string(seconds),label,team[i]);
             continue;
         }
         const auto feet = project(p.position.x, p.position.y);
         const bool beside = world.tick() < p.stunnedUntil || feet.y < 108;
         const float side = beside ? (feet.x < 580 ? 29.0F : -29.0F) : 0.0F;
         const V base{std::clamp(feet.x + side, 10.0F, 630.0F), std::max(108.0F, feet.y)};
-        const auto color = i == 0 ? blue : orange;
+        const auto color = team[i];
         rect(target, base - V{8, 50}, {17, 8}, ink);
         text(target, i == 0 ? "P1" : "P2", base - V{5, 49}, color);
         rect(target, base - V{8, 41}, {17, 4}, ink);
@@ -1042,7 +1114,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 const float y=80+static_cast<float>(slot)*15;
                 rect(target,{270,y},{100,12},ink);
                 text(target,slot==0 ? "P1 SCORES +1" : "P2 SCORES +1",
-                     {284,y+2},slot==0 ? blue : orange);
+                     {284,y+2},team[slot]);
             }
     if (!overlay.backgroundOnly && !paused && !overlay.waitingForRelease && overlay.introCount>0)
     {
@@ -1050,14 +1122,14 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         drawMenuHeading(target,"SNOWBALL SHOWDOWN",{224,116},2);
         for (int slot=0;slot<2;++slot)
         {
-            sf::Sprite portrait(resources_.players,sf::IntRect({0,
+            sf::Sprite portrait(outfitAtlas(static_cast<std::size_t>(slot)),sf::IntRect({0,
                 (slot*playerSprite::frames+playerSprite::idle)*playerSprite::height},
                 {playerSprite::width,playerSprite::height}));
             portrait.setScale({2,2});
             portrait.setPosition({slot==0 ? 148.0F : 436.0F,146});
             target.draw(portrait);
             text(target,slot==0 ? "P1" : controllers[1]=="CPU" ? "CPU" : "P2",
-                 {slot==0 ? 160.0F : 442.0F,224},slot==0 ? blue : orange,2);
+                 {slot==0 ? 160.0F : 442.0F,224},team[static_cast<std::size_t>(slot)],2);
         }
         centered(target,std::to_string(overlay.introCount),156,white,6);
         centered(target,"GET READY",224,snow,2);
@@ -1070,12 +1142,16 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         panel(target,{left,60},{width,256});
         drawMenuHeading(target,"MATCH COMPLETE",{320-14*3.0F*overlay.uiScale,74},overlay.uiScale);
         const auto result=world.result();
-        centered(target,result==MatchResult::Draw ? "MATCH DRAW" : result==MatchResult::Player1 ? "BLUE WINS" : "ORANGE WINS",98,white,2);
+        const auto outfitLabel=[&](std::size_t slot) {
+            return std::string(playerStyle::palette(overlay.outfits[slot]).label);
+        };
+        centered(target,result==MatchResult::Draw ? "MATCH DRAW" :
+                 outfitLabel(result==MatchResult::Player1 ? 0 : 1)+" WINS",98,white,2);
         // A compact winner podium fits above the immediately available rematch.
         const int winner = result==MatchResult::Player2 ? 1 : 0;
         rect(target,{294,153},{52,6},C(163,112,57));
         rect(target,{297,151},{46,3},C(255,222,139));
-        sf::Sprite champion(resources_.players,sf::IntRect({0,
+        sf::Sprite champion(outfitAtlas(static_cast<std::size_t>(winner)),sf::IntRect({0,
             (winner*playerSprite::frames+playerSprite::victoryFirst+
              playerSprite::victoryPose(overlay.victoryTick,effects))*playerSprite::height},
             {playerSprite::width,playerSprite::height}));
@@ -1089,7 +1165,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             rect(target,{x+5,140},{3,6},C(255,218,117));
             rect(target,{x+1,146},{11,2},C(255,236,162));
         }
-        centered(target,"BLUE "+std::to_string(world.players()[0].score)+" / ORANGE "+std::to_string(world.players()[1].score),164,blue,overlay.uiScale);
+        centered(target,outfitLabel(0)+" "+std::to_string(world.players()[0].score)+" / "+outfitLabel(1)+" "+
+                 std::to_string(world.players()[1].score),164,blue,overlay.uiScale);
         centered(target,world.remainingTicks()==0 ? "TIME LIMIT REACHED" : "SCORE LIMIT REACHED",180,snow,overlay.uiScale);
         constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
         for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],202+static_cast<float>(i)*19,i==overlay.selected,overlay.uiScale);

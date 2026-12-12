@@ -1,6 +1,7 @@
 #include "MatchHud.hpp"
 #include "BitmapFont.hpp"
 #include "MatchPoint.hpp"
+#include "PlayerStyle.hpp"
 #include "MenuStyle.hpp"
 #include "SceneRenderer.hpp"
 #include "TitleEffects.hpp"
@@ -443,7 +444,8 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     {
         const auto &p = world.players()[i];
         const int left = i == 0 ? 8 : 412;
-        const C color = i == 0 ? blue : orange;
+        const auto &tone = playerStyle::palette(overlay.outfits[i]).hud;
+        const C color{tone[0], tone[1], tone[2]};
         festiveFrame(pixels, left, 5, 220, 45, color, decorationTick);
         const std::string name = controllers[i] == "CPU" ? "CPU" : i == 0 ? "P1" : "P2";
         pixels.text(name, left + 11, 13, color, 2);

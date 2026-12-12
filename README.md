@@ -116,8 +116,8 @@ The client opens the shared-screen combat prototype:
 
 | Input | Action |
 | --- | --- |
-| WASD | Move blue P1 |
-| Arrow keys | Move orange P2 |
+| WASD | Move P1 (blue by default) |
+| Arrow keys | Move P2 (orange by default) |
 | Escape | Pause/resume both players |
 | F / K | P1 / P2 throw; hold to repeat at normal cooldown (configurable) |
 | Left Ctrl / Right Ctrl | P1 / P2 hold aim direction while moving |
@@ -126,6 +126,7 @@ The client opens the shared-screen combat prototype:
 | R | Start a fresh match, clearing scores, health, and projectiles |
 | F1 | Controls and combat rules, paginated for the selected UI size |
 | F4 | Accessibility: rebinding, separate volumes, UI size |
+| F5 | Player Style: choose distinct P1/P2 outfit colours |
 | F2 | Match setup, Quick/Standard presets, keyboard fire, slide balance |
 | F3 | Open/close the live controller check; pauses an active match |
 
@@ -210,6 +211,11 @@ The new arenas offer different routes: **Snowfort Courtyard** has L-shaped bunke
 and an open center; **Split Ridge** has broken ridges with a central crossing and
 edge flanks; **Polar Loop** has central cover, a shortcut and outer routes. All
 preserve four spawns and rotationally symmetric cover. Existing maps remain available.
+
+Open **Player Style** from the title or press **F5** to give each player a
+different outfit: Blue, Orange, Green, Red, Purple or Pink. Markers, HUD cards and
+results follow the choice; saving never restarts a match and gameplay is unchanged.
+See [player style](AgentDocs/PLAYER_STYLE.md).
 
 Open **Accessibility** from the menus or **F4** to rebind either player's keyboard
 actions and controller throw/build/slide, adjust music and effects separately,
