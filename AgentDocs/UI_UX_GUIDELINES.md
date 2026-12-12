@@ -11,7 +11,7 @@ Project the flat world with an axis-aligned orthographic ground plane so the are
 fills almost the full window, leaving narrow margins for the HUD. Keep horizontal
 and vertical board edges straight, with no shear or cross-axis drift. Object height
 uses a vertical screen offset for a pixel-art 2.5D look. Keep the whole arena visible on one shared
-camera; both players must remain visible. Collision and facing use world coordinates.
+camera; all players must remain visible. Collision and facing use world coordinates.
 Do not make gameplay speed or aiming depend on viewport size or render frame rate.
 
 ## MVP controls and screens
@@ -60,11 +60,11 @@ are edge-triggered; held keyboard and right-stick fire use the normal cooldown.
 - Main menu: play local, match setup, how to play, and quit; show assigned devices.
 - Title opponent choice: Left/Right or P1 pad left stick/D-pad toggles Human and
   Computer for P2. Enter/Start/A starts with that choice. F2 also offers a saved
-  P2 Opponent row. In Computer mode the HUD labels P2 as CPU, shows its slide
+  slot configuration. In Computer mode the HUD labels the slot as CPU, shows its slide
   readiness.
 - Local setup: show both control sets and player identities, then start the match.
 - Playing: separate labeled health/score/cooldown displays and a shared match timer.
-- Escape: pause both players; offer resume, restart, setup, help, pad swap, and title.
+- Escape: pause all players; offer resume, restart, setup, help, pad swap, and title.
 - Results: scores, winner/draw reason, rematch, setup, help, and return to title.
 - F1/help: paginated controls and combat, current bindings, and hazard exceptions.
 - Show a release-controls prompt while start/resume is gated; simulation stays frozen.
@@ -328,7 +328,7 @@ Choose Players on the title or the last F2 setup row. Up/Down selects a field.
 On Player, Left/Right switches between the P1 and P2 pages. Name accepts
 keyboard text via Enter and cycles presets with Left/Right or the D-pad.
 Color cycles through available swatches. The outlined swatch is selected,
-and the crossed swatch belongs to the other slot. Hat selects a classic cap,
+and a crossed swatch belongs to another slot. Hat selects a classic cap,
 scarf-coloured stripe or contrasting pompom and cuff. The preview alternates
 standing and walking on a menu clock. Animations Off holds the idle portrait.
 
@@ -350,3 +350,18 @@ shows a letter badge at the player and a named HUD badge with seconds and
 remaining throws where applicable. Combat notices identify powered hits and
 Frost Shield blocks. Results identify capture points or eliminations. These cues
 remain visible with Animations Off. F1 explains the rules at both UI sizes.
+
+
+## Three and four local slots
+
+F2 groups the player count and active slot choices together. Unassigned controller
+slots show a Start-to-join cue. The Players editor covers P1 through P4 on separate
+pages. P1 uses a cross, P2 a diamond, P3 a square, and P4 a triangle. Slot labels
+and marker counts identify players without color.
+
+Three and four players use compact scoreboard panels within the existing HUD
+rail at both UI sizes. Score, health, wall status, capture progress, power and
+hit notices follow each slot. A contested hill turns red regardless of which
+slots occupy it. The countdown shows all portraits and results show the ranked
+scores beside the winner. Tied scores share a rank. The arena uses the same full
+shared projection. Human readability and controller validation remain pending.

@@ -13,12 +13,12 @@ preferences while preserving any unsaved match-setup choices.
 
 ## Player identity
 
-Players on the title or in F2 offers two one-slot pages at either UI size.
+Players on the title or in F2 offers four one-slot pages at either UI size.
 Left/Right on Name cycles presets using the keyboard, D-pad or left stick.
 Enter/A opens text entry, Backspace deletes, Enter/A accepts and Escape/B
-cancels the edit. Save Players or Start saves both slots. A paused match keeps
+cancels the edit. Save Players or Start saves all four slots. A paused match keeps
 its timer and score. Resume requires released gameplay inputs.
-Names, numbered badges, a cross or diamond reticle, and one or two marker bars
+Names, numbered badges, cross, diamond, square, and triangle reticles, and one to four marker bars
 supplement colour. Gold, plum, mint and slate extend the original blue/orange
 pair. Duplicate colours are skipped. Animations Off keeps the preview still.
 Human readability under colour-vision differences remains to be tested.
@@ -71,7 +71,7 @@ Select Controller Bindings and a player/action, then press Enter/A to capture
 one face button, shoulder, trigger or stick-click. Capture can use either
 connected pad. Start or keyboard Escape cancels capture. B is bindable during
 pad capture; outside capture it goes back. Throw, build and slide are configurable
-per player slot. Movement/aim stick axes and menu navigation stay fixed.
+per player slot (P1–P4). Movement/aim stick axes and menu navigation stay fixed.
 
 Defaults are A/RB for throw, X/LB/RT for build, and LT for slide.
 PlayStation equivalents are Cross/R1, Square/L1/R2 and L2. Rebinding an

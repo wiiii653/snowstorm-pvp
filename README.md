@@ -4,7 +4,10 @@ An isometric snowball arena game, working title **Izometryczna Śnieżna Zadymka
 
 ## Current status
 
-The build foundation and first local combat prototype are implemented: two
+F2 selects the local player count (two by default) and each slot's keyboard,
+controller, or AI setup. Human P3/P4 use controllers.
+
+The build foundation and first local combat prototype are implemented: two to four
 players share a screen-filling orthographic arena with fixed-step movement, boundary/obstacle
 collision, facing indicators, pause, and reset. Headless simulation tests cover
 movement, combat, respawn/protection, scoring, and match outcomes. The retro pixel-art scene includes directional winter sprites, snow tiles, ice
@@ -20,7 +23,7 @@ the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
 The original open arenas and three cover layouts are available; players can build
-temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Players on the title or in F2 saves names, outfit colours and hats for both local slots. Networking is deferred;
+temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Players on the title or in F2 saves names, outfit colours and hats for all four local slots. Networking is deferred;
 its optional server is only a scaffold.
 
 The title features copper-style sine ribbons, an ice/chrome logo and layered pixel
@@ -44,7 +47,7 @@ screen, then press Enter to play. A pad's left stick or D-pad also changes the
 choice; Start/A begins the match. P1 is human; P2 uses the selected control type.
 The computer navigates around cover, aims ahead of movement, strafes, dodges
 incoming shots, and builds defensively using normal gameplay rules. There are three selectable AI levels: Easy, Normal (default), and Hard. F2 selects
-the level; all use the same combat rules as humans. F2's **P2 Opponent** row also changes this choice and saves it
+the level; all use the same combat rules as humans. F2's per-slot choices also change player inputs and save them
 with the match settings. Title-screen changes last for the session unless saved
 through F2. Rematches retain the choice.
 
@@ -242,7 +245,7 @@ rematches directly. L1/LB and Square/X also build. R1/RB and
 Cross/A throw once per press. Stick fire keeps
 the normal cooldown during slides; fresh throw-button presses can spend the rapid shots.
 
-The first two connected mapped pads become P1/P2. Tab swaps pad slots and pauses;
+The default two-player setup assigns the first two mapped pads to P1/P2. For three or four players, F2 assigns pads to controller slots. Press Start/Options on an idle pad to join a vacant controller slot. Tab rotates eligible pad slots and pauses;
 keyboard fallback remains available. Disconnecting pauses play. Return sticks to
 center and release buttons before resuming. Shots retain fixed speed/damage.
 

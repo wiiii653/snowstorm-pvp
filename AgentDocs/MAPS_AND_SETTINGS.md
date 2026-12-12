@@ -20,15 +20,17 @@ bundled native JSON maps contain six holiday props with different layouts.
 The bundled LDtk map also has an empty Collision layer. Custom map collision
 rectangles remain supported; temporary player-built snow walls are unchanged.
 
-The **P2 Opponent** row selects Human (default) or Computer. Enter saves
-the choice and starts a fresh match. The title screen also changes the opponent
-with Left/Right or P1 pad left stick/D-pad; those changes are session choices
-until saved through F2. Human P2 movement/combat input is ignored in Computer mode.
+**Player Count** selects two (default), three or four participants. P1 and P2
+choose Human/Keyboard, Human/Controller or CPU Easy/Normal/Hard. P3 and P4
+choose Human/Controller or a CPU level. F2 shows unassigned controller slots.
+Press Start/Options on an idle mapped controller to fill a vacancy, then release
+the controls. Required pads must be assigned to start. Two-player title
+Left/Right still toggles P2 Human/Computer for the session.
 
 The first row offers Quick (5 points/180 seconds) and Standard (10/300) match
 presets, changing score/time only. Custom limits display Custom. Other rows
 select keyboard firing (Hold or Press by default, or Press Only), slide
-balance (Classic by default, or Tactical), AI difficulty and weather. Classic uses three rapid shots and
+balance (Classic by default, or Tactical), and weather. Classic uses three rapid shots and
 a 90-tick cooldown; Tactical uses one rapid shot and a 150-tick cooldown. Both
 use the same weather-dependent duration, speed, immunity, and collision rules;
 the clear-weather baseline is 36 ticks.
@@ -69,9 +71,17 @@ Additional optional fields are `ai_difficulty` (`easy`, `normal`, `hard`; defaul
 default 35), and `ui_scale` (1 or 2; default 1). UI scale is independent of window
 pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus;
 it saves presentation/input preferences without starting a fresh match.
-Difficulty remains an F2 match choice and is also shown on the Computer title entry.
+Difficulty is a per-slot F2 match choice and P2's level also appears on the two-player Computer title entry.
 
-The optional `players` array uses slot order P1, P2.
+The optional integer `player_count` is 2..4. The optional `slots` array uses
+P1 through P4 order. Each supplied entry has a `type` (`"human"` or
+`"computer"`), a `difficulty` (`"easy"`, `"normal"`, or `"hard"`), and an
+optional `controller_only` boolean. That flag defaults false for P1/P2 and is
+always true for human P3/P4. Omitted entries use defaults and any available
+legacy P2 `opponent` and `ai_difficulty` values. A supplied P2 slot takes
+precedence over the legacy fields. Saving writes both forms.
+
+The optional `players` array uses slot order P1 through P4.
 
 ```json
 {
@@ -90,9 +100,10 @@ spaces are trimmed. An empty result uses the slot default. P2's role names
 Colour IDs in cycle order are `blue`, `orange`, `mint`, `plum`, `gold`, `slate`.
 Hat IDs are `classic`, `stripe`, `contrast`. Missing or malformed profiles and
 unknown field values fall back per field. Defaults are P1/blue/classic and
-P2 (CPU for computer)/orange/classic. Duplicate colours advance P2 by one in
-cycle order, wrapping after slate. Extra entries are ignored. Saving writes
-both slots and retains version 1 compatibility.
+P2 (CPU for computer)/orange/classic, P3/mint/stripe, and P4/plum/contrast.
+A duplicate colour advances to the next unused palette in cycle order, wrapping
+after slate. Extra profile entries are ignored. Saving writes four slots and
+retains version 1 compatibility.
 
 `weather` accepts `dynamic` (default), `clear`, `rain`, `snow`, or `blizzard`.
 `weather_seed` is an integer 0..2147483647, default 0. F2 selects the mode; JSON
@@ -169,9 +180,17 @@ fit a nonnegative signed 32-bit integer. The arena ID uses 1..64 lowercase lette
 digits, hyphens or underscores; names use 1..40 printable ASCII characters.
 At most 576 finite, positive, nonoverlapping cover rectangles fit inside the arena.
 There must be 2..16 spawns, with nonoverlapping 0.35-radius footprints clear of
-cover and arena edges. Validation sorts entries by stable ID. The two lowest
-spawn IDs start P1/P2; respawns choose the farthest valid point from the living
-opponent, breaking ties by ID. All spawn footprints prohibit building.
+cover and arena edges. Validation sorts authored spawns by stable ID. The
+first two to four start the active slots and any additional authored positions
+remain valid respawn candidates. The five native arenas provide four symmetric
+spawns. Legacy JSON/LDtk maps with fewer positions generate missing starts
+in memory. A half-unit swept grid finds cells reachable from all authored
+spawns with clearance. Each added spawn maximizes distance to its nearest
+existing spawn, with stable grid order for ties and at least two units of
+spacing. If there is too little connected space, F2 keeps the draft open and
+reports the map error. Two-player maps keep their original spawn set.
+Respawns maximize the distance to the nearest living opponent, breaking ties
+by spawn ID. All spawn footprints prohibit building.
 
 ```sh
 ./build-debug/snowstorm_client --validate-map data/maps/frosty-crossroads.json

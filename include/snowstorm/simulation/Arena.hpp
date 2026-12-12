@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/core/Movement.hpp"
+#include "snowstorm/core/PlayerSlot.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>

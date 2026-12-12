@@ -245,23 +245,33 @@ void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent)
         auto& p=profiles[slot];
         p.name=sanitizePlayerName(p.name);
         if (p.name.empty() || (slot==1 && (p.name=="P2" || p.name=="CPU")))
-            p.name=slot==0 ? "P1" : opponent==Opponent::Computer ? "CPU" : "P2";
+            p.name=slot==1 && opponent==Opponent::Computer ? "CPU" : defaultPlayerProfiles[slot].name;
         if (p.colorId>=playerColorIds.size()) p.colorId=slot;
-        if (p.hatId>=playerHatIds.size()) p.hatId=0;
+        if (p.hatId>=playerHatIds.size()) p.hatId=defaultPlayerProfiles[slot].hatId;
     }
-    if (profiles[1].colorId==profiles[0].colorId)
-        profiles[1].colorId=(profiles[1].colorId+1)%playerColorIds.size();
+    std::array<bool,playerColorIds.size()> used{};
+    for (auto& profile:profiles)
+    {
+        while (used[profile.colorId]) profile.colorId=(profile.colorId+1)%used.size();
+        used[profile.colorId]=true;
+    }
 }
 
 MatchRules Settings::matchRules() const
 {
     validateSettings(*this);
     return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed,mode,
-        presentDrops.value_or(mode==MatchMode::KingOfTheHill),objectiveSeed};
+        presentDrops.value_or(mode==MatchMode::KingOfTheHill),objectiveSeed,playerCount};
 }
 void validateSettings(const Settings& s)
 {
-    (void)computerTuning(s.difficulty);
+    if (s.playerCount<2 || s.playerCount>maxPlayers) fail("player_count must be 2..4");
+    for (std::size_t slot=0;slot<maxPlayers;++slot)
+    {
+        (void)computerTuning(s.aiLevel(slot));
+        if (s.type(slot)!=Opponent::Human && s.type(slot)!=Opponent::Computer)
+            fail("Invalid slot type");
+    }
     if (!validWeatherMode(s.weather) || s.weatherSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Weather mode must be dynamic, clear, rain, snow or blizzard; seed must be 0..2147483647");
     if ((s.mode!=MatchMode::FreeForAll && s.mode!=MatchMode::KingOfTheHill) ||
@@ -335,8 +345,9 @@ Settings parseSettings(std::string_view source)
             if (!bindings.is_object()) fail("controller_bindings must be an object");
             for (const auto& player:bindings.items())
             {
-                if ((player.key()!="p1" && player.key()!="p2") || !player.value().is_object()) fail("Invalid controller player bindings");
-                const std::size_t slot=player.key()=="p1" ? 0 : 1;
+                if (player.key().size()!=2 || player.key()[0]!='p' || player.key()[1]<'1' ||
+                    player.key()[1]>'4' || !player.value().is_object()) fail("Invalid controller player bindings");
+                const std::size_t slot=player.key()[1]-'1';
                 for (const auto& action:player.value().items())
                 {
                     const auto found=std::find(actionNames.begin()+4,actionNames.begin()+7,action.key());
@@ -376,6 +387,27 @@ Settings parseSettings(std::string_view source)
         if (root.contains("pixel_scale")) s.pixelScale=integer(root.at("pixel_scale"));
         if (root.contains("map")) s.map=root.at("map").get<std::string>();
         if (root.contains("level")) s.level=root.at("level").get<std::string>();
+        if (root.contains("player_count")) s.playerCount=integer(root.at("player_count"));
+        if (root.contains("slots"))
+        {
+            const auto& slots=root.at("slots");
+            if (!slots.is_array() || slots.size()>maxPlayers) fail("slots must be an array of up to four entries");
+            for (std::size_t slot=0;slot<slots.size();++slot)
+            {
+                const auto& entry=slots.at(slot);
+                const auto type=entry.at("type").get<std::string>();
+                const auto level=entry.at("difficulty").get<std::string>();
+                if (type!="human" && type!="computer") fail("Invalid slot type");
+                if (level!="easy" && level!="normal" && level!="hard") fail("Invalid slot difficulty");
+                const auto opponent=type=="human" ? Opponent::Human : Opponent::Computer;
+                const auto difficulty=level=="easy" ? ComputerDifficulty::Easy :
+                    level=="hard" ? ComputerDifficulty::Hard : ComputerDifficulty::Normal;
+                if (slot==1) { s.opponent=opponent; s.difficulty=difficulty; }
+                else { s.slotTypes[slot]=opponent; s.slotDifficulties[slot]=difficulty; }
+                const bool onPad=entry.value("controller_only",false);
+                s.controllerOnly[slot]=slot>=2 || onPad;
+            }
+        }
         const auto profiles=root.find("players");
         if (profiles!=root.end() && profiles->is_array())
         {
@@ -393,7 +425,7 @@ Settings parseSettings(std::string_view source)
                     return found==values.end() ? fallback : static_cast<std::size_t>(found-values.begin());
                 };
                 p.colorId=id("colorId",playerColorIds,i);
-                p.hatId=id("hatId",playerHatIds,0);
+                p.hatId=id("hatId",playerHatIds,defaultPlayerProfiles[i].hatId);
             }
         }
         normalizeProfiles(s.players,s.opponent);
@@ -420,10 +452,10 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
     auto weather=std::string(weatherModeName(s.weather));
     std::transform(weather.begin(),weather.end(),weather.begin(),[](char c) { return static_cast<char>(c-'A'+'a'); });
     J keyboard=J::object(), pads=J::object();
-    for (std::size_t slot=0;slot<2;++slot)
+    for (std::size_t slot=0;slot<maxPlayers;++slot)
     {
-        const auto player=slot==0 ? "p1" : "p2";
-        for (std::size_t action=0;action<actionNames.size();++action)
+        const auto player="p"+std::to_string(slot+1);
+        for (std::size_t action=0;slot<2 && action<actionNames.size();++action)
             keyboard[player][std::string(actionNames[action])]=keyName(s.keyboardBindings[slot][action]);
         for (std::size_t action=0;action<3;++action)
         {
@@ -439,7 +471,15 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
     for (const auto& profile:profiles)
         players.push_back({{"name",profile.name},{"colorId",playerColorIds[profile.colorId]},
                            {"hatId",playerHatIds[profile.hatId]}});
-    J root={{"version",1},{"players",std::move(players)},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
+    J slots=J::array();
+    for (std::size_t slot=0;slot<maxPlayers;++slot)
+    {
+        const auto level=s.aiLevel(slot);
+        slots.push_back({{"type",s.type(slot)==Opponent::Computer ? "computer" : "human"},
+            {"difficulty",level==ComputerDifficulty::Easy ? "easy" : level==ComputerDifficulty::Hard ? "hard" : "normal"},
+            {"controller_only",slot>=2 || s.controllerOnly[slot]}});
+    }
+    J root={{"version",1},{"players",std::move(players)},{"slots",std::move(slots)},{"player_count",s.playerCount},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
         {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},

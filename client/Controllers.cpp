@@ -49,7 +49,8 @@ Controllers::Controllers(const std::filesystem::path& mappings, ControllerDevice
     if (!mappings.empty() && SDL_GameControllerAddMappingsFromFile(mappings.string().c_str()) < 0)
     {
         const std::string error = SDL_GetError();
-        SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS);
+        idle_.clear();
+    SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS);
         throw std::runtime_error("Cannot load controller mappings: "+error);
     }
 }
@@ -58,7 +59,22 @@ Controllers::~Controllers()
     for (auto& slot : slots_) slot.pad.reset();
     SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS);
 }
-ControllerFrame Controllers::poll()
+void Controllers::configureSlots(std::array<bool,maxPlayers> eligible, bool legacy)
+{
+    if (eligible==eligible_ && legacy==legacy_) return;
+    eligible_=eligible;
+    legacy_=legacy;
+    fillSlots_=true;
+    for (std::size_t i=0;i<slots_.size();++i)
+        if (!eligible_[i] && slots_[i].pad)
+        {
+            SDL_GameControllerSetPlayerIndex(slots_[i].pad.get(),-1);
+            slots_[i].armed=false;
+            idle_.push_back(std::move(slots_[i]));
+            slots_[i]=Slot{};
+        }
+}
+ControllerFrame Controllers::poll(bool allowJoin)
 {
     SDL_PumpEvents();
     SDL_Event event;
@@ -73,24 +89,42 @@ ControllerFrame Controllers::poll()
             frame.disconnected = true;
         }
     }
-    for (int device=0; device<SDL_NumJoysticks(); ++device)
+    idle_.erase(std::remove_if(idle_.begin(),idle_.end(),[](const Slot& slot) {
+        return !SDL_GameControllerGetAttached(slot.pad.get());
+    }),idle_.end());
+    for (int device=0;device<SDL_NumJoysticks();++device)
     {
-        if (devices_ == ControllerDevices::VirtualOnly && !SDL_JoystickIsVirtual(device)) continue;
-        const auto id = SDL_JoystickGetDeviceInstanceID(device);
-        const bool assigned = std::any_of(slots_.begin(), slots_.end(),
-            [id](const auto& slot) { return slot.pad && slot.id == id; });
-        if (assigned || !SDL_IsGameController(device)) continue;
-        auto free = std::find_if(slots_.begin(), slots_.end(), [](const auto& slot) { return !slot.pad; });
-        if (free == slots_.end()) break;
-        free->pad.reset(SDL_GameControllerOpen(device));
-        if (free->pad)
+        if (devices_==ControllerDevices::VirtualOnly && !SDL_JoystickIsVirtual(device)) continue;
+        const auto id=SDL_JoystickGetDeviceInstanceID(device);
+        const auto assigned=[id](const Slot& slot) { return slot.pad && slot.id==id; };
+        if (!SDL_IsGameController(device) || std::any_of(slots_.begin(),slots_.end(),assigned) ||
+            std::any_of(idle_.begin(),idle_.end(),assigned)) continue;
+        Slot slot;
+        slot.pad.reset(SDL_GameControllerOpen(device));
+        if (slot.pad)
         {
-            free->id = id;
-            SDL_GameControllerSetPlayerIndex(free->pad.get(), static_cast<int>(free-slots_.begin()));
-            std::cout << "P" << (free-slots_.begin()+1) << " controller: "
-                      << SDL_GameControllerName(free->pad.get()) << '\n';
+            slot.id=id;
+            idle_.push_back(std::move(slot));
         }
     }
+    for (auto idle=idle_.begin();idle!=idle_.end();)
+    {
+        const bool start=button(idle->pad.get(),SDL_CONTROLLER_BUTTON_START);
+        const bool joining=idle->armed && edge(start,idle->pausing);
+        if (!start) idle->armed=true;
+        std::size_t slot=0;
+        while (slot<slots_.size() && (!eligible_[slot] || slots_[slot].pad)) ++slot;
+        if (slot<slots_.size() && (legacy_ || fillSlots_ || (allowJoin && joining)))
+        {
+            slots_[slot]=std::move(*idle);
+            slots_[slot].armed=false;
+            SDL_GameControllerSetPlayerIndex(slots_[slot].pad.get(),static_cast<int>(slot));
+            frame.joined=frame.joined || !legacy_;
+            idle=idle_.erase(idle);
+        }
+        else ++idle;
+    }
+    fillSlots_=false;
     for (std::size_t i=0; i<slots_.size(); ++i)
     {
         auto& slot = slots_[i];
@@ -180,9 +214,9 @@ ControllerFrame Controllers::poll()
     }
     return frame;
 }
-std::array<std::string, 2> Controllers::labels() const
+std::array<std::string, maxPlayers> Controllers::labels() const
 {
-    std::array<std::string, 2> result;
+    std::array<std::string, maxPlayers> result;
     for (std::size_t i=0; i<slots_.size(); ++i)
     {
         if (!slots_[i].pad) continue;
@@ -197,9 +231,9 @@ std::array<std::string, 2> Controllers::labels() const
     }
     return result;
 }
-std::array<std::string, 2> Controllers::names() const
+std::array<std::string, maxPlayers> Controllers::names() const
 {
-    std::array<std::string, 2> result;
+    std::array<std::string, maxPlayers> result;
     for (std::size_t i=0; i<slots_.size(); ++i)
         if (slots_[i].pad)
         {
@@ -214,7 +248,13 @@ void Controllers::blockUntilNeutral()
 }
 void Controllers::swapPlayers()
 {
-    std::swap(slots_[0], slots_[1]);
+    std::array<std::size_t,maxPlayers> eligible{};
+    std::size_t count=0;
+    for (std::size_t slot=0;slot<slots_.size();++slot)
+        if (eligible_[slot]) eligible[count++]=slot;
+    if (count<2) return;
+    std::rotate(eligible.begin(),eligible.begin()+1,eligible.begin()+count);
+    for (std::size_t i=0;i+1<count;++i) std::swap(slots_[eligible[i]],slots_[eligible[i+1]]);
     for (std::size_t i=0; i<slots_.size(); ++i)
         if (slots_[i].pad) SDL_GameControllerSetPlayerIndex(slots_[i].pad.get(), static_cast<int>(i));
     blockUntilNeutral();

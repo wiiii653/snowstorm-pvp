@@ -6,7 +6,7 @@ A readable isometric snowball arena where positioning, aiming, and temporary cov
 create short competitive matches. Simulation uses a flat 2D world; orthographic
 projection affects presentation only.
 
-The playable prototype offers selectable maps, Free for All and King of the Hill, two local players
+The playable prototype offers selectable maps, Free for All and King of the Hill, two to four local players
 on one computer and one shared screen, one snowball weapon, and one buildable snow
 wall. Play is simultaneous, not turn-based. Use placeholder art initially.
 P1 may face a human or computer-controlled P2, chosen on the title screen or F2
@@ -21,7 +21,7 @@ it. F/K can be held to repeat at the normal cooldown (configurable in F2).
 Controller left sticks provide
 proportional movement; right sticks aim and shoot independently in any direction,
 repeating at the normal cooldown while deflected. Centering stops fire and
-retains the last aim. Throw-button shots remain one per press. Three/four-player local play follows the MVP. Networking
+retains the last aim. Throw-button shots remain one per press. Networking
 is deferred; no server or internet connection is required.
 
 ## Implemented combat slice
@@ -37,7 +37,7 @@ The default
 Frosty Crossroads and Frosty Clearing have no permanent rectangular ice cover.
 JSON/LDtk maps can define custom static cover and spawns; see [maps and settings](MAPS_AND_SETTINGS.md). Players currently pass through
 one another. Native bundled maps start at (4,4) and (20,20); respawns also use
-(20,4)/(4,20), farthest from the living opponent, breaking ties by stable spawn ID.
+(20,4)/(4,20), farthest from the nearest living opponent, breaking ties by stable spawn ID. P3 and P4 start at the additional two corners.
 Both bundled native JSON layouts also contain six solid holiday props:
 two snowmen, two plain trees, and two bulbed trees.
 
@@ -59,7 +59,7 @@ two snowmen, two plain trees, and two bulbed trees.
 | Building | 5-second cooldown; maximum 3 active walls per player |
 
 Spawn selection chooses the valid predefined location farthest from living players;
-break equal-distance ties by spawn ID. If no location is valid, retry next tick.
+Maximize the distance to the nearest living opponent and break exact ties by spawn ID. If no location is valid, retry next tick.
 Eliminated players cannot move, throw, build, or slide. Protected players cannot take
 damage; throwing or building ends protection immediately.
 
@@ -192,11 +192,11 @@ Keyboard/controller menus offer setup, help, restart and title return. F1 opens
 paginated help explaining controls and combat/hazards with current bindings. Cancel returns to the originating
 menu or paused match. Simulation waits for neutral controls on start/resume;
 a prompt explains the wait rather than silently ignoring movement.
-Both local slots must be assigned before starting. No mid-match joins are required.
+All active slots must have a keyboard, assigned controller, or computer before starting. No mid-match joins are required.
 A rematch resets entities, scores, timers, and inputs. Escape or focus loss pauses
 the entire local simulation and clears held inputs/actions. Resume requires an
 explicit menu action; do not advance paused gameplay time.
-Leaving a running local match returns both players to the menu.
+Leaving a running local match returns all players to the menu.
 
 Initial facing is toward the arena center at each spawn, with a fixed +X fallback
 if spawned at the center. Build/slide and fresh throw presses are edge-triggered.
@@ -209,7 +209,7 @@ listed as a known limitation until tested on representative hardware.
 
 F2 selects Free for All (default) or King of the Hill. A hill is a circle with a
 1.6-unit radius. After movement and combat resolve, the living player alone
-inside the ring banks one capture tick. Each player's progress carries through
+inside the ring banks one capture tick. Two or more occupants contest the ring and bank no progress. Each player's progress carries through
 contests, being outside the ring, knockouts and relocations. Every 60 accumulated
 ticks (two seconds) earns one capture point. Knockouts award no points in this
 mode. Quick (5 points/180 seconds), Standard (10 points/300 seconds) and custom
@@ -240,9 +240,20 @@ snowballs already in flight retain their effects. Wall health, lifetime and
 the wall limit are unchanged. Both objective sequences are fixed-tick and use
 independent streams derived from the same seed. Human balance testing is pending.
 
+## Three and four local players
+
+F2 sets the player count and each slot's input or Easy, Normal, or Hard computer
+difficulty. Two players remains the default. P1 uses WASD and P2 uses arrows
+when assigned a keyboard. P3 and P4 humans use controllers. Both modes are
+individual competition. Elimination points go to the last hitting player in Free
+for All. In three- and four-player matches, the first knockout that reaches the
+target, in projectile order, ends the match. At timeout the highest score wins
+and a tie for the highest score draws. King of the Hill uses the same score and
+time limits for capture points.
+
 ## Deferred scope
 
-Networking/dedicated servers, additional local players, team deathmatch, capture the flag, last snowman standing, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
+Networking/dedicated servers, team deathmatch, capture the flag, last snowman standing, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.
 

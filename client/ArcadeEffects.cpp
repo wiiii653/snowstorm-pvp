@@ -59,7 +59,7 @@ C faded(C color, float opacity)
 namespace snowstorm
 {
 void drawArcadeEffects(sf::RenderTarget& target, const World& world,
-                       const std::vector<SnowBurst>& bursts, bool animated, const std::array<sf::Color,2>& colors)
+                       const std::vector<SnowBurst>& bursts, bool animated, const std::array<sf::Color,maxPlayers>& colors)
 {
     Pixels pixels;
     if (animated)

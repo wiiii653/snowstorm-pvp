@@ -520,3 +520,44 @@ TEST_CASE("Rebound pad actions preserve fixed menu buttons and neutral gating", 
     auto invalid=bindings; invalid[0][0]=0;
     REQUIRE_THROWS(controllers.setBindings(invalid));
 }
+
+TEST_CASE("Multiplayer pads fill controller slots and late Start joins require release", "[controllers]")
+{
+    using namespace snowstorm;
+    Controllers controllers({},ControllerDevices::VirtualOnly);
+    VirtualPad first("Virtual P3",0x045e,0x0b13,"XboxOne");
+    controllers.configureSlots({false,false,true,true},false);
+    auto frame=controllers.poll(true);
+    REQUIRE(frame.joined);
+    REQUIRE_FALSE(frame.players[0].connected);
+    REQUIRE_FALSE(frame.players[1].connected);
+    REQUIRE(frame.players[2].connected);
+    REQUIRE_FALSE(frame.players[3].connected);
+
+    VirtualPad late("Virtual P4",0x054c,0x0ce6,"PS5");
+    frame=controllers.poll(true);
+    REQUIRE_FALSE(frame.players[3].connected);
+    late.axis(2,24000);
+    late.button(6,true);
+    frame=controllers.poll(false);
+    REQUIRE_FALSE(frame.players[3].connected);
+    late.button(6,false);
+    (void)controllers.poll(true);
+    late.button(6,true);
+    frame=controllers.poll(true);
+    REQUIRE(frame.joined);
+    REQUIRE(frame.players[3].connected);
+    REQUIRE_FALSE(frame.players[3].pausePressed);
+    REQUIRE_FALSE(frame.players[3].telemetry.ready);
+    late.button(6,false);
+    frame=controllers.poll(true);
+    REQUIRE_FALSE(frame.players[3].telemetry.ready);
+    late.axis(2,0);
+    REQUIRE(controllers.poll().players[3].telemetry.ready);
+    late.axis(2,24000);
+    frame=controllers.poll();
+    REQUIRE(frame.players[3].aim.x>0);
+    REQUIRE(frame.players[2].aim.x==0);
+    late.disconnect();
+    REQUIRE(controllers.poll().disconnected);
+}

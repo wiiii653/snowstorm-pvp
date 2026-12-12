@@ -110,7 +110,7 @@ Triumph uses four raised-mitten poses on a client-only results clock that freeze
 in nested menus/on focus loss; Animations Off is static. All five native maps
 have themed snow tints and prop-footing accents; cover maps retain decorated ice.
 
-The title and F2 Players page save two local names, six outfit palettes and three
+The title and F2 Players page save local names, six outfit palettes and three
 cap treatments. P1/P2 labels, cross/diamond reticles and distinct cap silhouettes
 identify slots. Profile saves preserve the live match and its input release gate.
 Human two-player readability and physical controller checks remain pending.
@@ -121,3 +121,12 @@ four timed powers. Drops default on for King of the Hill and off for Free for Al
 All three AI levels can win headless hill matches against an idle opponent on
 all five native maps. Both UI sizes show objective previews and power status.
 Human balance and live two-player readability remain pending.
+
+F2 supports two to four local slots in Free for All and King of the Hill.
+P1/P2 retain keyboard schemes and the default two-player pad behavior.
+Controller slots accept Start/Options joins and each active slot can choose its
+own AI difficulty. Profiles, reticles, countdown, HUD and results cover all four
+slots. Legacy maps can generate deterministic extra spawns. Headless checks
+cover both modes, settings migration, virtual pad assignment and four-bot
+matches. Human three/four-player balance, readability and physical pads remain
+pending.

@@ -28,8 +28,8 @@ struct PlayOverlay
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
     bool backgroundOnly{false}; // Render the frozen arena beneath another menu window.
-    std::array<bool,2> aimLocked{};
-    std::array<CombatNotice,2> notices{};
+    std::array<bool,maxPlayers> aimLocked{};
+    std::array<CombatNotice,maxPlayers> notices{};
     int uiScale{1};
     KeyboardBindings keyboardBindings{defaultKeyboardBindings};
     PadBindings padBindings{defaultPadBindings};
@@ -59,10 +59,8 @@ public:
     static constexpr unsigned pixelHeight = 360;
     explicit SceneRenderer(const ResourceManager& resources);
     void drawTitle(sf::RenderTarget& target, const TitleEffects& effects, bool muted,
-                   Opponent opponent = Opponent::Human, int selected = 0,
-                   const std::array<std::string,2>& controllers = {},
-                   int uiScale = 1, ComputerDifficulty difficulty = ComputerDifficulty::Normal,
-                   bool animated = true, const PlayerProfiles& players=defaultPlayerProfiles) const;
+                   const Settings& settings, int selected,
+                   const std::array<std::string,maxPlayers>& controllers) const;
     // preserveBackground requires the caller to draw a fresh backdrop first.
     void drawControls(sf::RenderTarget& target, const Settings& settings, int page,
                       bool preserveBackground = false) const;
@@ -75,18 +73,19 @@ public:
                       bool capturing, std::string_view status,
                       bool preserveBackground = false) const;
     void draw(sf::RenderTarget& target, const World& world, bool paused,
-              const std::array<std::string, 2>& controllers = {},
-              const std::array<PlayerFeedback,2>& feedback = {},
+              const std::array<std::string, maxPlayers>& controllers = {},
+              const std::array<PlayerFeedback,maxPlayers>& feedback = {},
               const std::vector<SnowBurst>& bursts = {}, bool effects = true,
               bool muted = false, const std::vector<WallPuddle>& puddles = {},
               const PlayOverlay& overlay = {}, const WeatherFeedback& weather = {}) const;
 
     void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
-                      std::string_view status, bool preserveBackground = false) const;
+                      std::string_view status, bool preserveBackground,
+                      const std::array<std::string,maxPlayers>& controllers) const;
     void drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
-                            const std::array<std::string, 2>& labels,
-                            const std::array<std::string, 2>& names,
-                            bool preserveBackground = false) const;
+                            const std::array<std::string, maxPlayers>& labels,
+                            const std::array<std::string, maxPlayers>& names,
+                            bool preserveBackground = false, std::size_t firstSlot = 0) const;
 
 private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,

@@ -20,14 +20,23 @@ struct PlayerProfile
     std::size_t colorId{};
     std::size_t hatId{};
 };
-using PlayerProfiles=std::array<PlayerProfile,2>;
-inline const PlayerProfiles defaultPlayerProfiles{{{"P1",0,0},{"P2",1,0}}};
+using PlayerProfiles=std::array<PlayerProfile,maxPlayers>;
+inline const PlayerProfiles defaultPlayerProfiles{{{"P1",0,0},{"P2",1,0},{"P3",2,1},{"P4",3,2}}};
 [[nodiscard]] char playerNameCharacter(char32_t c); // Zero for unsupported glyphs.
 [[nodiscard]] std::string sanitizePlayerName(std::string_view name);
 void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent);
 
 struct Settings
 {
+    std::size_t playerCount{2};
+    // P2 retains the legacy opponent/difficulty fields.
+    std::array<Opponent,maxPlayers> slotTypes{};
+    std::array<ComputerDifficulty,maxPlayers> slotDifficulties{
+        ComputerDifficulty::Normal,ComputerDifficulty::Normal,ComputerDifficulty::Normal,ComputerDifficulty::Normal};
+    std::array<bool,maxPlayers> controllerOnly{false,false,true,true};
+    [[nodiscard]] Opponent type(std::size_t slot) const { return slot==1 ? opponent : slotTypes.at(slot); }
+    [[nodiscard]] ComputerDifficulty aiLevel(std::size_t slot) const { return slot==1 ? difficulty : slotDifficulties.at(slot); }
+    [[nodiscard]] bool keyboard(std::size_t slot) const { return slot<2 && !controllerOnly[slot] && type(slot)==Opponent::Human; }
     Opponent opponent{Opponent::Human};
     PlayerProfiles players{defaultPlayerProfiles};
     ComputerDifficulty difficulty{ComputerDifficulty::Normal};

@@ -29,7 +29,7 @@ struct LocalMenu
     LocalScreen screen{LocalScreen::Title};
     int selected{0};
     int controlsPage{0};
-    static constexpr int settingsRows=16;
+    static constexpr int settingsRows=19;
     static constexpr int accessibilityRows=6;
     int controlsPages{2};
 
@@ -59,7 +59,7 @@ struct LocalMenu
         }
         const int count=screen==LocalScreen::Settings ? settingsRows :
                         screen==LocalScreen::Accessibility ? accessibilityRows :
-                        screen==LocalScreen::KeyBindings ? 17 : screen==LocalScreen::PadBindings ? 7 :
+                        screen==LocalScreen::KeyBindings ? 17 : screen==LocalScreen::PadBindings ? 13 :
                         screen==LocalScreen::Title ? 6 : screen==LocalScreen::Paused ? 7 : 5;
         selected=(selected+std::clamp(command.vertical,-1,1)+count)%count;
         if (screen==LocalScreen::Settings)

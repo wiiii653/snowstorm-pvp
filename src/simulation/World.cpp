@@ -150,6 +150,34 @@ World::World(MatchRules rules, Arena arena)
     : arena_(std::move(arena)), players_{}, rules_(rules)
 {
     validateArena(arena_);
+    if (rules.playerCount<2 || rules.playerCount>maxPlayers)
+        throw std::invalid_argument("Match requires 2 to 4 players");
+    if (arena_.spawns.size()<rules.playerCount)
+    {
+        const auto reachable=ObjectiveGrid{arena_,walls_}.reachableFromSpawns();
+        const auto originalCount=arena_.spawns.size();
+        while (arena_.spawns.size()<rules.playerCount)
+        {
+            float best=2.0F;
+            std::optional<Vector2> selected;
+            for (int cell=0;cell<ObjectiveGrid::cells;++cell)
+            {
+                if (reachable[cell]!=originalCount) continue;
+                const auto point=ObjectiveGrid::center(cell);
+                float distance=arenaSize*2;
+                for (const auto& spawn:arena_.spawns)
+                    distance=std::min(distance,std::hypot(point.x-spawn.position.x,point.y-spawn.position.y));
+                if (distance>best) { best=distance; selected=point; }
+            }
+            if (!selected) throw std::invalid_argument("Map has too little connected space for this player count");
+            std::uint32_t id=0;
+            while (std::any_of(arena_.spawns.begin(),arena_.spawns.end(),[&](const auto& spawn) {
+                return spawn.id==id;
+            })) ++id;
+            arena_.spawns.push_back({id,*selected});
+        }
+    }
+    players_.resize(rules.playerCount);
     obstacles_.reserve(arena_.props.size());
     for (const auto& prop : arena_.props)
     {
@@ -173,8 +201,8 @@ World::World(MatchRules rules, Arena arena)
     snowballs_.reserve(16);
     impacts_.reserve(16);
     playerHits_.reserve(16);
-    walls_.reserve(4);
-    meltedWalls_.reserve(2*maxWallsPerPlayer);
+    walls_.reserve(players_.size()*maxWallsPerPlayer);
+    meltedWalls_.reserve(players_.size()*maxWallsPerPlayer);
 }
 std::uint32_t World::objectiveRandom(std::uint32_t& state) const noexcept
 {
@@ -262,13 +290,12 @@ void World::updateHill()
         if (player.health>0 && std::hypot(player.position.x-hill.center.x,player.position.y-hill.center.y)<=hillRadius)
             hill.occupants|=1U<<i;
     }
-    if (hill.occupants==1 || hill.occupants==2)
+    if (const auto slot=hill.capturer())
     {
-        const std::size_t slot=hill.occupants-1;
-        if (++hill.progress[slot]==hillPointTicks)
+        if (++hill.progress[*slot]==hillPointTicks)
         {
-            hill.progress[slot]=0;
-            ++players_[slot].score;
+            hill.progress[*slot]=0;
+            ++players_[*slot].score;
         }
     }
 }
@@ -361,22 +388,28 @@ BuildPlacement World::buildPlacement(std::size_t index) const
 
 void World::respawn(std::size_t index)
 {
-    const auto& other = players_[1-index];
     float best = -1;
-    Vector2 selected = arena_.spawns[0].position;
+    const Spawn* selected=nullptr;
     for (const auto& spawn : arena_.spawns)
     {
         const auto point=spawn.position;
         if (!canOccupy(point)) continue;
-        const float dx = point.x-other.position.x, dy = point.y-other.position.y;
-        const float distance = other.health > 0 ? dx*dx+dy*dy : 0;
-        if (other.health > 0 && distance < 4*playerRadius*playerRadius) continue;
-        if (distance > best) { best = distance; selected = point; }
+        float distance=arenaSize*arenaSize*2;
+        for (std::size_t slot=0;slot<players_.size();++slot)
+        {
+            const auto& other=players_[slot];
+            if (slot==index || other.health==0) continue;
+            const float dx=point.x-other.position.x, dy=point.y-other.position.y;
+            distance=std::min(distance,dx*dx+dy*dy);
+        }
+        if (distance<4*playerRadius*playerRadius) continue;
+        if (distance>best || (selected && distance==best && spawn.id<selected->id))
+        { best=distance; selected=&spawn; }
     }
-    if (best < 0) return; // Retry on the next tick if no valid spawn is available.
+    if (!selected) return; // Retry on the next tick if no valid spawn is available.
     auto& p = players_[index];
-    p.position = selected;
-    const double dx=arena_.width/2-selected.x, dy=arena_.height/2-selected.y;
+    p.position = selected->position;
+    const double dx=arena_.width/2-p.position.x, dy=arena_.height/2-p.position.y;
     const double length=std::hypot(dx,dy);
     p.facing=length>0 ? Vector2{static_cast<float>(dx/length),static_cast<float>(dy/length)} : Vector2{1,0};
     p.health = 3;
@@ -499,7 +532,13 @@ void World::advanceSnowballs()
                         p.slideShotsRemaining = 0;
                         p.power={};
                         if (rules_.mode==MatchMode::FreeForAll && ball.owner < players_.size())
-                            ++players_[ball.owner].score;
+                        {
+                            if (++players_[ball.owner].score==rules_.scoreLimit && players_.size()>2)
+                            {
+                                result_=slotResult(ball.owner);
+                                break;
+                            }
+                        }
                     }
                 }
             }
@@ -509,9 +548,9 @@ void World::advanceSnowballs()
     snowballs_.erase(std::remove_if(snowballs_.begin(), snowballs_.end(),
         [this](const auto& b) { return tick_ >= b.expiresAt; }), snowballs_.end());
 }
-void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 2>& throws,
-                 const std::array<bool, 2>& builds, const std::array<Vector2, 2>& aim,
-                 const std::array<bool, 2>& twinStick, const std::array<bool, 2>& slides)
+void World::step(const std::array<Vector2, maxPlayers>& movement, const std::array<bool, maxPlayers>& throws,
+                 const std::array<bool, maxPlayers>& builds, const std::array<Vector2, maxPlayers>& aim,
+                 const std::array<bool, maxPlayers>& twinStick, const std::array<bool, maxPlayers>& slides)
 {
     if (result_ != MatchResult::Playing) return;
     playerHits_.clear();
@@ -625,13 +664,22 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
     updateHill();
     walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
         [](const auto& w) { return w.health == 0; }), walls_.end());
-    if (tick_ >= rules_.duration || players_[0].score >= rules_.scoreLimit || players_[1].score >= rules_.scoreLimit)
+    if (result_!=MatchResult::Playing) return;
+    int high=-1;
+    auto leader=MatchResult::Draw;
+    for (std::size_t slot=0;slot<players_.size();++slot)
     {
-        result_ = players_[0].score == players_[1].score ? MatchResult::Draw :
-                  players_[0].score > players_[1].score ? MatchResult::Player1 : MatchResult::Player2;
+        const int score=players_[slot].score;
+        if (score==high) leader=MatchResult::Draw;
+        if (score>high)
+        {
+            high=score;
+            leader=slotResult(slot);
+        }
     }
+    if (tick_>=rules_.duration || high>=rules_.scoreLimit) result_=leader;
 }
-const std::array<Player, 2>& World::players() const noexcept { return players_; }
+const std::vector<Player>& World::players() const noexcept { return players_; }
 const std::vector<Snowball>& World::snowballs() const noexcept { return snowballs_; }
 const std::vector<SnowWall>& World::walls() const noexcept { return walls_; }
 const std::vector<ArenaObstacle>& World::obstacles() const noexcept { return obstacles_; }

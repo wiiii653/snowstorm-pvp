@@ -4,10 +4,12 @@
 #include "snowstorm/simulation/Arena.hpp"
 #include "snowstorm/simulation/Weather.hpp"
 #include "snowstorm/core/Tick.hpp"
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace snowstorm
@@ -55,8 +57,15 @@ struct Hill
     Vector2 center;
     Vector2 next;
     Tick movesAt;
-    std::array<Tick, 2> progress{};
-    unsigned occupants{}; // Bit 0 is P1, bit 1 is P2.
+    std::array<Tick, maxPlayers> progress{};
+    unsigned occupants{}; // One bit per player slot.
+    [[nodiscard]] bool contested() const noexcept { return (occupants & (occupants-1))!=0; }
+    [[nodiscard]] std::optional<std::size_t> capturer() const noexcept
+    {
+        for (std::size_t slot=0;slot<maxPlayers;++slot)
+            if (occupants==(1U<<slot)) return slot;
+        return std::nullopt;
+    }
 };
 struct Present
 {
@@ -120,6 +129,7 @@ struct MatchRules
     MatchMode mode{MatchMode::FreeForAll};
     bool presentDrops{mode==MatchMode::KingOfTheHill};
     std::uint32_t objectiveSeed{0};
+    std::size_t playerCount{2};
     [[nodiscard]] constexpr Tick slideCooldownTicks() const noexcept
     {
         return slideBalance==SlideBalance::Tactical ? 150 : 90;
@@ -129,7 +139,19 @@ struct MatchRules
         return slideBalance==SlideBalance::Tactical ? 1 : 3;
     }
 };
-enum class MatchResult { Playing, Draw, Player1, Player2 };
+enum class MatchResult { Playing, Draw, Player1, Player2, Player3, Player4 };
+[[nodiscard]] constexpr MatchResult slotResult(std::size_t slot) noexcept
+{
+    return static_cast<MatchResult>(static_cast<int>(MatchResult::Player1)+slot);
+}
+[[nodiscard]] constexpr bool hasWinner(MatchResult result) noexcept
+{
+    return result>=MatchResult::Player1;
+}
+[[nodiscard]] constexpr std::size_t winnerSlot(MatchResult result) noexcept
+{
+    return static_cast<std::size_t>(static_cast<int>(result)-static_cast<int>(MatchResult::Player1));
+}
 enum class HitOutcome { Damage, SlideBlock, Protected, ShieldBlock };
 struct PlayerHit
 {
@@ -174,17 +196,34 @@ public:
     static constexpr unsigned slideShotAllowance = MatchRules{}.slideRapidShots();
     static constexpr float slideSpeed = playerSpeed * (2.0F / 3.0F);
     // Environment projectiles damage players but award no elimination points.
-    static constexpr std::size_t environmentOwner = 2;
+    static constexpr std::size_t environmentOwner = maxPlayers;
 
     explicit World(MatchRules rules = {}, Arena arena = defaultArena());
     // Each true throw/build/slide flag is a single press, consumed on this tick only.
-    void step(const std::array<Vector2, 2>& movement,
-              const std::array<bool, 2>& throws = {},
-              const std::array<bool, 2>& builds = {},
-              const std::array<Vector2, 2>& aim = {},
-              const std::array<bool, 2>& twinStick = {},
-              const std::array<bool, 2>& slides = {});
-    [[nodiscard]] const std::array<Player, 2>& players() const noexcept;
+    void step(const std::array<Vector2, maxPlayers>& movement,
+              const std::array<bool, maxPlayers>& throws = {},
+              const std::array<bool, maxPlayers>& builds = {},
+              const std::array<Vector2, maxPlayers>& aim = {},
+              const std::array<bool, maxPlayers>& twinStick = {},
+              const std::array<bool, maxPlayers>& slides = {});
+    // Expand fixed-size inputs from callers that only command a subset of slots.
+    template<std::size_t N>
+    void step(const std::array<Vector2, N>& movement,
+              const std::array<bool, N>& throws = {},
+              const std::array<bool, N>& builds = {},
+              const std::array<Vector2, N>& aim = {},
+              const std::array<bool, N>& twinStick = {},
+              const std::array<bool, N>& slides = {})
+    {
+        static_assert(N <= maxPlayers);
+        const auto expand=[](const auto& source) {
+            std::array<typename std::decay_t<decltype(source)>::value_type, maxPlayers> result{};
+            std::copy(source.begin(),source.end(),result.begin());
+            return result;
+        };
+        step(expand(movement),expand(throws),expand(builds),expand(aim),expand(twinStick),expand(slides));
+    }
+    [[nodiscard]] const std::vector<Player>& players() const noexcept;
     [[nodiscard]] const std::vector<Snowball>& snowballs() const noexcept;
     [[nodiscard]] const std::vector<SnowWall>& walls() const noexcept;
     // Natural melts accepted on the latest tick; destroyed walls never enter this list.
@@ -221,7 +260,7 @@ private:
     std::uint32_t hillRandom_{};
     std::uint32_t giftRandom_{};
     Arena arena_;
-    std::array<Player, 2> players_;
+    std::vector<Player> players_;
     std::vector<Snowball> snowballs_;
     std::vector<SnowWall> walls_;
     std::vector<Vector2> meltedWalls_;

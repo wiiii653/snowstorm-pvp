@@ -1,6 +1,6 @@
 # Roadmap
 
-The implemented product is a two-player shared-screen local game. The client
+The implemented product is a two-to-four-player shared-screen local game. The client
 runs the authoritative simulation; a server is not required. Physical controller
 coverage and two-person tuning remain manual validation work.
 
@@ -30,7 +30,7 @@ LDtk import/export supports the documented subset. King of the Hill is described
 
 ## Local player profiles — implemented
 
-Two local profiles persist a bitmap name, one of six distinct outfit palettes,
+Four local profiles persist a bitmap name, one of six distinct outfit palettes,
 and one of three cap treatments. Players opens from the title and F2 setup.
 Keyboard typing and pad presets share a preview page per slot. Saving profiles
 preserves the current match and pending setup choices. Two-person readability,
@@ -46,8 +46,7 @@ see the [playtest checklist](CONTROLLER_PLAYTEST.md).
 
 ## Computer opponent — implemented, balance testing pending
 
-Title and F2 setup select Human or Computer for P2. F2 persists the choice;
-existing settings default to Human. The separate headless AI adapter navigates
+Title selects Human or Computer for P2 in a two-player match. F2 persists each slot's input and difficulty. Existing settings default to Human. The separate headless AI adapter navigates
 around cover, leads shots, strafes, dodges, and builds defensively through normal
 player inputs. Its state resets on rematch/setup and freezes with simulation.
 Easy, Normal and Hard difficulties are implemented; see [their rules](AI_DIFFICULTY.md).
@@ -81,6 +80,18 @@ next-ring warning, gift spawn, power status and score type at both UI sizes.
 Headless checks exercise rules and replay consistency. Human balance, live
 two-player readability and physical-controller testing remain pending.
 
+## Three and four local players — implemented, human playtest pending
+
+Both modes support two to four players with independent keyboard, controller, or
+computer slots. Bundled maps have four symmetric start locations. Legacy maps
+generate extra spawns when reachable space permits. All four players have saved
+profiles, distinct reticles and numbered markers. The HUD, countdown and ranked
+results fit the shared-screen layout at both UI sizes. Headless checks exercise
+scoring, contests, spawn generation, respawn, wall/power independence, settings
+compatibility and four-computer matches on all five arenas at every difficulty.
+Virtual SDL tests exercise assignment and Start joins. Human balance,
+readability, and physical controller playtests are pending.
+
 ## Remaining validation and later work
 
 ### Cover maps, AI difficulty and accessibility — implemented
@@ -91,7 +102,7 @@ connectivity and outer paths; all three AI levels can complete matches against
 an idle target on every bundled map. Firing-position clearance fixes a prop-edge
 navigation/shooting loop found on Polar Loop. Human map balance remains pending.
 
-F2 selects Easy/Normal/Hard AI levels without changing World rules. F4 and menus
+F2 selects Easy/Normal/Hard per computer slot without changing World rules. F4 and menus
 open a separate accessibility draft: independent music/effects volume, 100/200
 percent UI size and keyboard/controller gameplay rebinding. Preference saves
 preserve active match progress. Large UI keeps the full arena/projection and
@@ -110,7 +121,6 @@ milestone adds maps, AI levels and accessibility as described below.
 
 Manual two-person playtesting should check combat/build balance, keyboard rollover,
 audio mix, and overall match flow. Validate physical controller families and
-platform/display behavior. Later design work may cover more local players,
-additional modes, further map/AI tuning, and dedicated-server networking.
+platform/display behavior. Later design work may cover additional modes, further map/AI tuning, and dedicated-server networking.
 Rankings, accounts, matchmaking, and seasonal content are outside the current
 release scope.

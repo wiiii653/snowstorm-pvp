@@ -647,6 +647,7 @@ ResourceManager::ResourceManager(const std::filesystem::path& root)
 
 const sf::Texture& ResourceManager::playerTexture(std::size_t slot, const PlayerProfile& profile, bool sliding) const
 {
+    slot%=2; // The source atlas has two banks; outfits are recolored independently.
     const auto& atlas=sliding ? sliding_ : standing_;
     const auto key=(slot*playerColorIds.size()+profile.colorId)*playerHatIds.size()+profile.hatId;
     auto& texture=atlas.variants.at(key);
@@ -821,7 +822,7 @@ void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_
             rect(target,aim-V{3,0},{7,1},color);
             rect(target,aim-V{0,3},{1,7},color);
         }
-        else
+        else if (index==1)
         {
             for (int y=-3;y<=3;++y)
             {
@@ -832,6 +833,23 @@ void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_
                     rect(target,aim+V{x,static_cast<float>(y)},{1,1},color);
             }
         }
+        else
+        {
+            // Square and triangle silhouettes for P3/P4.
+            for (int y=-4;y<=4;++y)
+            {
+                const float extent=index==2 ? 4.0F : (y+4)*.5F;
+                for (const float x:{-extent,extent})
+                    rect(target,aim+V{x-1,static_cast<float>(y)},{3,1},ink);
+                for (const float x:{-extent,extent})
+                    rect(target,aim+V{x,static_cast<float>(y)},{1,1},color);
+                if (y==4 || (index==2 && y==-4))
+                {
+                    rect(target,aim+V{-extent-1,static_cast<float>(y)},{2*extent+3,2},ink);
+                    rect(target,aim+V{-extent,static_cast<float>(y)},{2*extent+1,1},color);
+                }
+            }
+        }
     }
 }
 
@@ -839,7 +857,7 @@ namespace
 {
 std::string playerLabel(std::size_t slot, const PlayerProfile& profile)
 {
-    const std::string role=slot==0 ? "P1" : "P2";
+    const std::string role="P"+std::to_string(slot+1);
     return profile.name==role ? role : role+" "+profile.name;
 }
 std::string padNames(PadMask mask)
@@ -884,16 +902,23 @@ void optionsList(sf::RenderTarget& target, std::string_view title, const std::ve
 std::vector<std::string> helpLines(const Settings& settings)
 {
     std::vector<std::string> paragraphs;
-    for (std::size_t p=0;p<2;++p)
+    for (std::size_t slot=0;slot<settings.playerCount;++slot)
     {
-        const auto& keys=settings.keyboardBindings[p];
-        const auto name=[&](std::size_t a) { return std::string(keyName(keys[a])); };
-        const auto player=p==0 ? "P1 " : "P2 ";
-        paragraphs.push_back(std::string(player)+"MOVE "+name(0)+"/"+name(1)+"/"+name(2)+"/"+name(3));
-        paragraphs.push_back(std::string(player)+"THROW "+name(4)+" / BUILD "+name(5)+" / SLIDE "+name(6));
-        paragraphs.push_back(std::string(player)+"HOLD "+name(7)+" TO LOCK AIM WHILE MOVING");
-        paragraphs.push_back(std::string(player)+"PAD THROW "+padNames(settings.padBindings[p][0])+" / BUILD "+
-                             padNames(settings.padBindings[p][1])+" / SLIDE "+padNames(settings.padBindings[p][2]));
+        const auto player="P"+std::to_string(slot+1)+" ";
+        if (settings.keyboard(slot))
+        {
+            const auto& keys=settings.keyboardBindings[slot];
+            const auto name=[&](std::size_t action) { return std::string(keyName(keys[action])); };
+            paragraphs.push_back(player+"MOVE "+name(0)+"/"+name(1)+"/"+name(2)+"/"+name(3));
+            paragraphs.push_back(player+"THROW "+name(4)+" / BUILD "+name(5)+" / SLIDE "+name(6));
+            paragraphs.push_back(player+"HOLD "+name(7)+" TO LOCK AIM WHILE MOVING");
+        }
+        if (settings.type(slot)==Opponent::Human)
+        {
+            const auto& actions=settings.padBindings[slot];
+            paragraphs.push_back(player+"PAD THROW "+padNames(actions[0])+" / BUILD "+padNames(actions[1])+
+                                 " / SLIDE "+padNames(actions[2]));
+        }
     }
     paragraphs.push_back(settings.keyboardAutoFire ? "HOLD THROW TO FIRE EVERY HALF SECOND" : "KEYBOARD THROW IS PRESS ONLY");
     paragraphs.push_back("FRESH PRESSES CAN SPEND RAPID SLIDE SHOTS");
@@ -923,7 +948,9 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("SHOOT LIT BULBS TO DUCK / OPPONENT SHOTS PASS OVER YOU");
     paragraphs.push_back("PROVOKED SNOWMEN AIM AT YOUR OLD POSITION / MOVE AWAY");
     paragraphs.push_back("RESPAWN SHIELD LASTS ONE SECOND / THROW OR BUILD ENDS IT");
-    paragraphs.push_back("F2 SELECTS MAPS AND EASY NORMAL OR HARD COMPUTER OPPONENTS");
+    paragraphs.push_back("F2 MATCH SETUP: CHOOSE TWO TO FOUR PLAYERS AND EACH SLOT INPUT OR AI LEVEL");
+    paragraphs.push_back("P3 AND P4 HUMANS USE PADS / START OR OPTIONS ON AN IDLE PAD JOINS AN OPEN SLOT");
+    paragraphs.push_back("RETICLES: P1 CROSS / P2 DIAMOND / P3 SQUARE / P4 TRIANGLE");
     std::vector<std::string> lines;
     const std::size_t width=static_cast<std::size_t>(86/settings.uiScale);
     for (const auto& paragraph:paragraphs)
@@ -942,23 +969,39 @@ std::vector<std::string> helpLines(const Settings& settings)
 }
 }
 void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effects, bool muted,
-                              Opponent opponent, int selected, const std::array<std::string,2>& controllers,
-                              int scale, ComputerDifficulty difficulty, bool animated, const PlayerProfiles& players) const
+                              const Settings& settings, int selected,
+                              const std::array<std::string,maxPlayers>& controllers) const
 {
+    const int scale=settings.uiScale;
+    const bool animated=settings.animations;
     target.clear(C(18,27,49));
     effects.drawBackdrop(target,animated);
     panel(target,{60,104},{520,234});
     effects.drawLogo(target,animated);
     centered(target,"LOCAL SNOWBALL SHOWDOWN",85,blue,2);
-    const std::string choice=opponent==Opponent::Computer ? "COMPUTER / "+std::string(difficultyName(difficulty)) : "HUMAN OPPONENT";
-    centered(target,choice,112,orange,scale);
-    centered(target,"LEFT RIGHT CHANGES OPPONENT",133,snow,scale);
+    if (settings.playerCount==2)
+    {
+        const std::string choice=settings.opponent==Opponent::Computer ?
+            "COMPUTER / "+std::string(difficultyName(settings.difficulty)) : "HUMAN OPPONENT";
+        centered(target,choice,112,orange,scale);
+        centered(target,"LEFT RIGHT CHANGES OPPONENT",133,snow,scale);
+    }
+    else
+    {
+        centered(target,std::to_string(settings.playerCount)+" LOCAL PLAYERS",112,orange,scale);
+        centered(target,"F2 CHANGES PLAYER SLOTS",133,snow,scale);
+    }
     constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","PLAYERS","QUIT"};
     for (int i=0;i<6;++i) menuRow(target,rows[static_cast<std::size_t>(i)],150+static_cast<float>(i)*20,i==selected,scale);
-    const std::string p1="P1 "+(controllers[0].empty() ? std::string("KEYBOARD") : controllers[0]);
-    const std::string p2="P2 "+(opponent==Opponent::Computer ? std::string("CPU") : controllers[1].empty() ? std::string("KEYBOARD") : controllers[1]);
-    text(target,p1,{105,270},playerAccent(players[0]),scale);
-    text(target,p2,{365,270},playerAccent(players[1]),scale);
+    for (std::size_t slot=0;slot<settings.playerCount;++slot)
+    {
+        const auto input=settings.type(slot)==Opponent::Computer ? "CPU" :
+            !controllers[slot].empty() ? controllers[slot] : settings.keyboard(slot) ? "KEYBOARD" : "NO PAD";
+        const auto label="P"+std::to_string(slot+1)+" "+input;
+        const float spacing=520.0F/static_cast<float>(settings.playerCount);
+        const float x=60+(static_cast<float>(slot)+.5F)*spacing-label.size()*3*scale;
+        text(target,label,{x,270},playerAccent(settings.players[slot]),scale);
+    }
     centered(target,"UP DOWN SELECT / ENTER A CONFIRM",294,snow,scale);
     centered(target,"F1 HELP / F2 SETUP / F4 OPTIONS",318,snow,scale);
     centered(target,muted ? "M SOUND OFF" : "M SOUND ON",346,blue);
@@ -992,10 +1035,10 @@ void SceneRenderer::drawPlayers(sf::RenderTarget& target, const Settings& draft,
     const int scale=draft.uiScale;
     panel(target,{28,18},{584,324});
     drawMenuHeading(target,"PLAYERS",{54,34});
-    text(target,slot==0 ? "1/2" : "2/2",{540,35},blue,scale);
+    text(target,std::to_string(slot+1)+"/4",{540,35},blue,scale);
     const auto& profile=draft.players[slot];
     const auto accent=playerAccent(profile);
-    const std::string role=slot==0 ? "P1" : draft.opponent==Opponent::Computer ? "P2 CPU" : "P2";
+    const std::string role="P"+std::to_string(slot+1)+(draft.type(slot)==Opponent::Computer ? " CPU" : "");
     const auto upper=[](std::string_view id) { return sanitizePlayerName(id); };
     const std::array<std::string,5> rows{
         "PLAYER  "+role, "NAME  "+(entry ? *entry : profile.name),
@@ -1015,7 +1058,9 @@ void SceneRenderer::drawPlayers(sf::RenderTarget& target, const Settings& draft,
                 if (n==profile.colorId) rect(target,{x-2,y-2},{14,14},white);
                 const C swatch((playerSprite::palettes[n][0]<<8)|255);
                 rect(target,{x,y},{10,10},swatch);
-                if (n==draft.players[1-slot].colorId) rect(target,{x+1,y+4},{8,2},ink);
+                if (std::any_of(draft.players.begin(),draft.players.end(),[&](const auto& other) {
+                    return &other!=&profile && n==other.colorId;
+                })) rect(target,{x+1,y+4},{8,2},ink);
             }
     }
 
@@ -1052,7 +1097,7 @@ void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& setti
                                  bool capturing, std::string_view status, bool preserveBackground) const
 {
     std::vector<std::string> rows;
-    for (std::size_t p=0;p<2;++p)
+    for (std::size_t p=0;p<(pad ? maxPlayers : 2);++p)
         for (std::size_t a=0;a<(pad ? 3U : 8U);++a)
             rows.push_back("P"+std::to_string(p+1)+" "+std::string(actionLabels[pad ? a+4 : a])+"  "+
                 (pad ? padNames(settings.padBindings[p][a]) : std::string(keyName(settings.keyboardBindings[p][a]))));
@@ -1062,8 +1107,8 @@ void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& setti
 }
 
 void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
-                         const std::array<std::string, 2>& controllers,
-                         const std::array<PlayerFeedback,2>& feedback,
+                         const std::array<std::string, maxPlayers>& controllers,
+                         const std::array<PlayerFeedback,maxPlayers>& feedback,
                          const std::vector<SnowBurst>& bursts, bool effects, bool muted,
                          const std::vector<WallPuddle>& puddles, const PlayOverlay& overlay,
                          const WeatherFeedback& weather) const
@@ -1090,8 +1135,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     {
         if (hill->movesAt>world.tick() && hill->movesAt-world.tick()<=World::hillWarningTicks)
             objectiveRing(target,hill->next,winterAccent(style),true);
-        const auto color=hill->occupants==3 ? C(239,93,112) : hill->occupants ?
-            playerAccent(overlay.players[hill->occupants-1]) : winterAccent(style);
+        const auto capturer=hill->capturer();
+        const auto color=hill->contested() ? C(239,93,112) :
+            capturer ? playerAccent(overlay.players[*capturer]) : winterAccent(style);
         objectiveRing(target,hill->center,color,false);
     }
     drawPrecipitation(target,world,weather,false,effects);
@@ -1147,10 +1193,13 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             const auto feet = project(p.position.x,p.position.y);
             const auto seconds = p.respawnAt>world.tick()
                 ? (p.respawnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
-            const V label{std::clamp(feet.x-26,2.0F,574.0F),
+            const bool duel=world.players().size()==2;
+            const auto caption=(duel ? "BACK IN " : "P"+std::to_string(i+1)+" BACK ")+std::to_string(seconds);
+            const float width=caption.size()*6+4;
+            const V label{std::clamp(feet.x-width/2,2.0F,638-width),
                           std::clamp(feet.y+8,58.0F,326.0F)};
-            rect(target,label-V{2,1},{58,9},ink);
-            text(target,"BACK IN "+std::to_string(seconds),label,playerAccent(overlay.players[i]));
+            rect(target,label-V{2,1},{width,9},ink);
+            text(target,caption,label,playerAccent(overlay.players[i]));
             continue;
         }
         const auto feet = project(p.position.x, p.position.y);
@@ -1167,9 +1216,11 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         rect(target, base - V{8, 41}, {17, 4}, ink);
         for (int hp = 0; hp < p.health; ++hp)
             rect(target, base + V{-7 + static_cast<float>(hp * 5), -40}, {4, 2}, color);
-        // One pip for P1 and two for P2 are readable independently of hue.
-        rect(target,base-V{7,55},{i==0 ? 13.0F : 5.0F,3},ink);
-        if (i==1) rect(target,base+V{2,-55},{5,3},ink);
+        // Distinct marker counts are readable independently of hue.
+        if (i==0) rect(target,base-V{7,55},{13,3},ink);
+        else
+            for (std::size_t pip=0;pip<=i;++pip)
+                rect(target,base+V{static_cast<float>(pip)*8-static_cast<float>(i)*4-2,-55},{5,3},ink);
         if (p.power.kind!=PowerUp::None)
         {
             const auto marker=feet+V{10,-20};
@@ -1181,7 +1232,10 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         rect(target, feet + V{13, -1}, {3, 1}, color);
     }
     if (world.present()) gift(target,*world.present(),world.tick(),effects);
-    drawArcadeEffects(target, world, bursts, effects, {playerAccent(overlay.players[0]),playerAccent(overlay.players[1])});
+    std::array<C,maxPlayers> accents{};
+    for (std::size_t slot=0;slot<world.players().size();++slot)
+        accents[slot]=playerAccent(overlay.players[slot]);
+    drawArcadeEffects(target, world, bursts, effects, accents);
     if (effects)
         for (const auto& burst : bursts)
         {
@@ -1205,31 +1259,38 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     drawMatchHud(target,world,controllers,overlay,effects,muted);
     if (!overlay.backgroundOnly && !paused && world.result()==MatchResult::Playing &&
         overlay.introCount==0 && !overlay.waitingForRelease)
-        for (std::size_t slot=0;slot<2;++slot)
+        for (std::size_t slot=0;slot<world.players().size();++slot)
             if (feedback[slot].scorePop>0)
             {
-                const float y=80+static_cast<float>(slot)*15;
-                const auto label=overlay.players[slot].name+" SCORES +1";
+                constexpr std::array<float,maxPlayers> compactCenters{61,178,462,579};
+                const bool duel=world.players().size()==2;
+                const float center=duel ? 320.0F : compactCenters[slot];
+                const float y=duel ? 80+static_cast<float>(slot)*15 : 78.0F;
+                const auto label=duel ? overlay.players[slot].name+" SCORES +1" :
+                    "P"+std::to_string(slot+1)+" +1";
                 const float width=static_cast<float>(label.size()*6+8);
-                rect(target,{320-width/2,y},{width,12},ink);
-                centered(target,label,y+2,playerAccent(overlay.players[slot]));
+                rect(target,{center-width/2,y},{width,12},ink);
+                text(target,label,{center-width/2+4,y+2},accents[slot]);
             }
     if (!overlay.backgroundOnly && !paused && !overlay.waitingForRelease && overlay.introCount>0)
     {
         panel(target,{80,105},{480,150});
         drawMenuHeading(target,"SNOWBALL SHOWDOWN",{224,116},2);
-        for (std::size_t slot=0;slot<2;++slot)
+        for (std::size_t slot=0;slot<world.players().size();++slot)
         {
             const auto& profile=overlay.players[slot];
             sf::Sprite portrait(resources_.playerTexture(slot,profile),sf::IntRect({0,
                 playerSprite::idle*playerSprite::height},
                 {playerSprite::width,playerSprite::height}));
             portrait.setScale({2,2});
-            portrait.setPosition({slot==0 ? 148.0F : 436.0F,146});
+            constexpr std::array<float,maxPlayers> centers{132,223,417,508};
+            const bool duel=world.players().size()==2;
+            const float x=duel ? (slot==0 ? 176.0F : 464.0F) : centers[slot];
+            const int scale=duel ? 2 : 1;
+            portrait.setPosition({x-28,146});
             target.draw(portrait);
-            const float center=slot==0 ? 176.0F : 464.0F;
             const auto label=playerLabel(slot,profile);
-            text(target,label,{center-label.size()*6,224},playerAccent(profile),2);
+            text(target,label,{x-label.size()*3*scale,224},playerAccent(profile),scale);
         }
         centered(target,std::to_string(overlay.introCount),156,white,6);
         centered(target,"GET READY",224,snow,2);
@@ -1237,14 +1298,15 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     if (!overlay.backgroundOnly && world.result()!=MatchResult::Playing)
     {
         drawMenuScrim(target);
-        const float left=overlay.uiScale==2 ? 80.0F : 174.0F;
-        const float width=overlay.uiScale==2 ? 480.0F : 292.0F;
+        const bool duel=world.players().size()==2;
+        const float width=overlay.uiScale==2 || !duel ? 480.0F : 292.0F;
+        const float left=320-width/2;
         panel(target,{left,60},{width,256});
         drawMenuHeading(target,"MATCH COMPLETE",{320-14*3.0F*overlay.uiScale,74},overlay.uiScale);
         const auto result=world.result();
 
         // A compact winner podium fits above the immediately available rematch.
-        const std::size_t winner=result==MatchResult::Player2 ? 1 : 0;
+        const std::size_t winner=hasWinner(result) ? winnerSlot(result) : 0;
         const auto& championProfile=overlay.players[winner];
         centered(target,result==MatchResult::Draw ? "MATCH DRAW" : playerLabel(winner,championProfile)+" WINS",
                  98,result==MatchResult::Draw ? white : playerAccent(championProfile),2);
@@ -1264,25 +1326,50 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             rect(target,{x+5,140},{3,6},C(255,218,117));
             rect(target,{x+1,146},{11,2},C(255,236,162));
         }
-        for (std::size_t i=0;i<2;++i)
+        if (duel)
         {
-            const auto label=playerLabel(i,overlay.players[i])+" "+std::to_string(world.players()[i].score);
-            const float center=320+(i==0 ? -1 : 1)*width/4;
-            text(target,label,{center-label.size()*3*overlay.uiScale,164},playerAccent(overlay.players[i]),overlay.uiScale);
+            for (std::size_t i=0;i<2;++i)
+            {
+                const auto label=playerLabel(i,overlay.players[i])+" "+std::to_string(world.players()[i].score);
+                const float center=320+(i==0 ? -1 : 1)*width/4;
+                text(target,label,{center-label.size()*3*overlay.uiScale,164},accents[i],overlay.uiScale);
+            }
+        }
+        else
+        {
+            std::array<std::size_t,maxPlayers> order{0,1,2,3};
+            const auto count=world.players().size();
+            std::stable_sort(order.begin(),order.begin()+count,[&](auto a,auto b) {
+                if (hasWinner(result) && (a==winner || b==winner)) return a==winner && b!=winner;
+                return world.players()[a].score>world.players()[b].score;
+            });
+            std::size_t rank=1;
+            for (std::size_t row=0;row<count;++row)
+            {
+                const auto slot=order[row];
+                const auto score=world.players()[slot].score;
+                const float x=row%2==0 ? 102.0F : 382.0F;
+                const float y=row<2 ? 123.0F : 148.0F;
+                const auto label=playerLabel(slot,overlay.players[slot])+" "+std::to_string(score);
+                const int scale=overlay.uiScale==2 && label.size()<=13 ? 2 : 1;
+                if (row && score!=world.players()[order[row-1]].score) rank=row+1;
+                text(target,std::to_string(rank),{x-10,y+2},C(255,222,139));
+                text(target,label,{x+4,y},accents[slot],scale);
+            }
         }
         centered(target,world.hill() ? "KING OF THE HILL / CAPTURE POINTS" : "FREE FOR ALL / ELIMINATIONS",
                  180,snow,overlay.uiScale);
         centered(target,world.remainingTicks()==0 ? "TIME LIMIT REACHED" : "SCORE LIMIT REACHED",196,blue);
         constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
         for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],208+static_cast<float>(i)*19,i==overlay.selected,overlay.uiScale);
-        centered(target,"A ENTER SELECT / B ESC TITLE",298,blue,overlay.uiScale);
+        centered(target,"A ENTER SELECT / B ESC TITLE",duel ? 298 : 301,blue,overlay.uiScale);
     }
     if (!overlay.backgroundOnly && paused && world.result()==MatchResult::Playing)
     {
         drawMenuScrim(target);
         panel(target,{overlay.uiScale==2 ? 80.0F : 174.0F,64},{overlay.uiScale==2 ? 480.0F : 292.0F,266});
         drawMenuHeading(target,"SNOW BREAK",{260,78});
-        centered(target,"BOTH PLAYERS PAUSED",101,blue,overlay.uiScale);
+        centered(target,world.players().size()==2 ? "BOTH PLAYERS PAUSED" : "ALL PLAYERS PAUSED",101,blue,overlay.uiScale);
         constexpr std::array rows{"RESUME","RESTART MATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","SWAP CONTROLLERS","TITLE SCREEN"};
         for (int i=0;i<7;++i) menuRow(target,rows[static_cast<std::size_t>(i)],127+static_cast<float>(i)*23,i==overlay.selected,overlay.uiScale);
         centered(target,overlay.uiScale==2 ? "A ENTER SELECT / B RESUME" : "UP DOWN / D-PAD SELECT / A ENTER CONFIRM",292,white,overlay.uiScale);
@@ -1298,18 +1385,19 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
 }
 
 void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
-                                      const std::array<std::string, 2>& labels,
-                                      const std::array<std::string, 2>& names, bool preserveBackground) const
+                                      const std::array<std::string, maxPlayers>& labels,
+                                      const std::array<std::string, maxPlayers>& names, bool preserveBackground,
+                                      std::size_t firstSlot) const
 {
     prepareMenuBackground(target,preserveBackground);
     panel(target, {8,5}, {624,32});
     drawMenuHeading(target,"CONTROLLER CHECK",{18,13});
     text(target, "MATCH IS PAUSED", {524,18}, blue);
     const auto percent = [](float value) { return std::to_string(static_cast<int>(std::round(value*100))); };
-    for (std::size_t i=0; i<2; ++i)
+    for (std::size_t i=firstSlot;i<firstSlot+2;++i)
     {
-        const float x = i == 0 ? 10.0F : 328.0F;
-        const auto color = i == 0 ? blue : orange;
+        const float x = i == firstSlot ? 10.0F : 328.0F;
+        const auto color = i == firstSlot ? blue : orange;
         const auto& pad = frame.players[i];
         const auto& t = pad.telemetry;
         panel(target, {x,48}, {302,250});
@@ -1374,11 +1462,20 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
     panel(target, {8,307}, {624,45});
     text(target, "COLORED DOT RAW / WHITE DOT DEADZONE OUTPUT", {18,315}, white);
     text(target, "COUNTS ARE SINGLE PRESSES / C CLEARS COUNTS", {18,328}, C(148,190,199));
-    text(target, "TAB SWAP PADS / F3 OR ESC BACK TO PAUSED MATCH", {18,341}, blue);
+    text(target, "LEFT RIGHT PAGE / TAB SWAP / F3 OR ESC BACK", {18,341}, blue);
 }
 void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& settings,
-                                 int selected, std::string_view status, bool preserveBackground) const
+                                 int selected, std::string_view status, bool preserveBackground,
+                                 const std::array<std::string,maxPlayers>& controllers) const
 {
+    const auto slotLabel=[&](std::size_t slot) {
+        const auto prefix="P"+std::to_string(slot+1)+"  ";
+        if (slot>=settings.playerCount) return prefix+"INACTIVE";
+        if (settings.type(slot)==Opponent::Computer) return prefix+"CPU "+std::string(difficultyName(settings.aiLevel(slot)));
+        if (settings.keyboard(slot)) return prefix+"HUMAN / KEYBOARD";
+        if (controllers[slot].empty()) return prefix+"NO PAD / PRESS START TO JOIN";
+        return prefix+"HUMAN / "+controllers[slot];
+    };
     const std::string preset=settings.scoreLimit==5 && settings.durationSeconds==180 ? "QUICK / 5 PTS / 3 MIN" :
         settings.scoreLimit==10 && settings.durationSeconds==300 ? "STANDARD / 10 PTS / 5 MIN" : "CUSTOM";
     const std::vector<std::string> rows{
@@ -1386,17 +1483,17 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         "ARENA  "+std::filesystem::path(settings.map).filename().string(),
         "SCORE LIMIT  "+std::to_string(settings.scoreLimit),
         "MATCH SECONDS  "+std::to_string(settings.durationSeconds),
+        "PLAYER COUNT  "+std::to_string(settings.playerCount),
+        slotLabel(0),slotLabel(1),slotLabel(2),slotLabel(3),
+        std::string("MODE  ")+(settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" : "FREE FOR ALL"),
+        std::string("PRESENT DROPS  ")+(settings.presentDrops.value_or(settings.mode==MatchMode::KingOfTheHill) ? "ON" : "OFF"),
+        "WEATHER  "+std::string(weatherModeName(settings.weather)),
+        std::string("SLIDE BALANCE  ")+(settings.slideBalance==SlideBalance::Tactical ? "TACTICAL / 1 SHOT / 5 SEC" : "CLASSIC / 3 SHOTS / 3 SEC"),
+        std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
         "MOVE DEADZONE  "+std::to_string(static_cast<int>(std::round(settings.movementDeadzone*100)))+" PCT",
         "AIM DEADZONE  "+std::to_string(static_cast<int>(std::round(settings.aimDeadzone*100)))+" PCT",
         std::string("ANIMATIONS  ")+(settings.animations ? "ON" : "OFF"),
         "WINDOW SCALE  "+std::to_string(settings.pixelScale),
-        std::string("P2 OPPONENT  ")+(settings.opponent==Opponent::Computer ? "COMPUTER" : "HUMAN"),
-        std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
-        std::string("SLIDE BALANCE  ")+(settings.slideBalance==SlideBalance::Tactical ? "TACTICAL / 1 SHOT / 5 SEC" : "CLASSIC / 3 SHOTS / 3 SEC"),
-        "AI DIFFICULTY  "+std::string(difficultyName(settings.difficulty)),
-        "WEATHER  "+std::string(weatherModeName(settings.weather)),
-        std::string("MODE  ")+(settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" : "FREE FOR ALL"),
-        std::string("PRESENT DROPS  ")+(settings.presentDrops.value_or(settings.mode==MatchMode::KingOfTheHill) ? "ON" : "OFF"),
         "PLAYERS / EDIT PROFILES"};
     if (selected==1 && status=="CHANGES START A NEW MATCH")
     {

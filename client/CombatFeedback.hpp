@@ -75,7 +75,7 @@ class CombatFeedback
     void reset(const World &world);
     // Called once after every simulation tick, never from rendering.
     void observe(const World &world);
-    [[nodiscard]] std::array<PlayerFeedback, 2> values() const;
+    [[nodiscard]] std::array<PlayerFeedback, maxPlayers> values() const;
     [[nodiscard]] const std::vector<ArcadeEvent> &events() const
     {
         return events_;
@@ -88,7 +88,7 @@ class CombatFeedback
     {
         return puddles_;
     }
-    [[nodiscard]] const std::array<CombatNotice, 2> &notices() const
+    [[nodiscard]] const std::array<CombatNotice, maxPlayers> &notices() const
     {
         return notices_;
     }
@@ -108,16 +108,16 @@ class CombatFeedback
         Tick throwUntil{0};
         Tick slideTicks{0};
     };
-    std::array<Track, 2> tracks_;
-    std::array<Player, 2> previous_{};
+    std::array<Track, maxPlayers> tracks_;
+    std::vector<Player> previous_{};
     Tick tick_{0};
     MatchResult result_{MatchResult::Playing};
     std::vector<ArenaObstacle> props_;
     std::vector<ArcadeEvent> events_;
     std::vector<SnowBurst> bursts_;
     std::vector<WallPuddle> puddles_;
-    std::array<CombatNotice, 2> notices_{};
-    std::array<bool, 2> moving_{};
+    std::array<CombatNotice, maxPlayers> notices_{};
+    std::array<bool, maxPlayers> moving_{};
     WeatherFeedback weather_;
 };
 } // namespace snowstorm

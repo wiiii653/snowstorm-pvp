@@ -185,7 +185,29 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
 {
     if (slot>=world.players().size()) return {};
     const auto& self=world.players()[slot];
-    const auto& target=world.players()[1-slot];
+    const bool crowded=world.players().size()>2;
+    std::size_t opponent=slot==0 ? 1 : 0;
+    if (crowded)
+    {
+        float best=std::numeric_limits<float>::max();
+        for (std::size_t candidate=0;candidate<world.players().size();++candidate)
+        {
+            const auto& player=world.players()[candidate];
+            if (candidate==slot || player.health==0) continue;
+            const auto distance=length(difference(player.position,self.position));
+            const float cover=clearPath(world,self.position,player.position,shotClearance) ? 0 : 4;
+            const float hill=world.hill() && (world.hill()->occupants & (1U<<candidate)) ? 5 : 0;
+            const float cost=distance+cover-hill;
+            if (cost<best) { best=cost; opponent=candidate; }
+        }
+    }
+    const auto& target=world.players()[opponent];
+    if (targetSlot_!=opponent)
+    {
+        trackingTarget_=false;
+        targetSlot_=opponent;
+        if (crowded) nextDecision_=world.tick();
+    }
     const auto tuning=computerTuning(difficulty_);
     if (world.result()!=MatchResult::Playing || self.health==0 || world.tick()<self.stunnedUntil)
     {
@@ -252,7 +274,7 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
                 (world.tick()>=self.throwReady || (world.tick()<self.slideUntil && self.slideShotsRemaining>0));
         }
         const bool chasePresent=world.present() && self.power.kind==PowerUp::None &&
-            (target.health==0 || distance>5) &&
+            (crowded || target.health==0 || distance>5) &&
             length(difference(world.present()->center,self.position))<3 &&
             clearPath(world,self.position,world.present()->center,clearance);
         if (chasePresent)
@@ -262,9 +284,15 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
         }
         else if (world.hill())
         {
-            const auto goal=world.hill()->center;
+            auto goal=world.hill()->center;
+            if (crowded)
+            {
+                constexpr std::array<Vector2,maxPlayers> offsets{{{-1,0},{1,0},{0,-1},{0,1}}};
+                const auto preferred=offset(goal,offsets[slot],1);
+                if (clearPath(world,preferred,preferred,clearance)) goal=preferred;
+            }
             const float distanceToHill=length(difference(goal,self.position));
-            if (distanceToHill>World::hillRadius*.7F)
+            if (distanceToHill>(crowded ? .3F : World::hillRadius*.7F))
                 route_=routeToOpponent(world,self.position,goal,true);
         }
         // React to an approaching shot, not to the opponent's unissued input.
@@ -300,6 +328,26 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
         command_.movement=offset({},unit(toward),std::min(1.0F,distance/(World::playerSpeed*static_cast<float>(tickSeconds))));
     }
     else if (!route_.empty()) command_.movement={};
+    if (crowded)
+    {
+        Vector2 separation{};
+        for (std::size_t other=0;other<world.players().size();++other)
+        {
+            if (other==slot || world.players()[other].health==0) continue;
+            const auto delta=difference(self.position,world.players()[other].position);
+            const float distance=length(delta);
+            if (distance<.85F)
+                separation=offset(separation,distance>.001F ? unit(delta) : Vector2{slot<other ? -1.F : 1.F,0},
+                                  2*(.85F-distance));
+        }
+        if (length(separation)>0)
+        {
+            auto adjusted=offset(command_.movement,separation,1);
+            if (length(adjusted)>1) adjusted=unit(adjusted);
+            if (clearPath(world,self.position,offset(self.position,adjusted,.15F),World::playerRadius-.001F))
+                command_.movement=adjusted;
+        }
+    }
     if (!clearPath(world,self.position,offset(self.position,command_.movement,
                    World::playerSpeed*static_cast<float>(tickSeconds)),World::playerRadius-.001F)) command_.movement={};
     if (command_.throwPressed)

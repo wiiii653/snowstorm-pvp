@@ -408,8 +408,86 @@ void prepareMenuBackground(sf::RenderTarget &target, bool preserveBackground)
     drawMenuScrim(target);
 }
 
+namespace
+{
+void drawCompactPlayers(HudPixels& pixels, const World& world,
+                        const std::array<std::string,maxPlayers>& controllers,
+                        const PlayOverlay& overlay, Tick decorationTick)
+{
+    constexpr std::array<int,maxPlayers> positions{5,122,406,523};
+    for (std::size_t slot=0;slot<world.players().size();++slot)
+    {
+        const int x=positions[slot];
+        const auto& player=world.players()[slot];
+        const auto& profile=overlay.players[slot];
+        const auto color=playerAccent(profile);
+        const auto role="P"+std::to_string(slot+1);
+        const auto seconds=[&](Tick deadline) {
+            return deadline>world.tick() ? (deadline-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
+        };
+        festiveFrame(pixels,x,4,112,47,color,decorationTick);
+        for (int hp=0;hp<3;++hp)
+            ornament(pixels,x+58+hp*14,10,color,hp<player.health);
+        pixels.text(role,x+7,13,color,2);
+        pixels.rect(x+32,8,25,18,shadow);
+        pixels.centered(std::to_string(player.score),x+44,10,ice,2,true);
+        const auto name=profile.name==role ? (controllers[slot].empty() ? "KEYBOARD" : controllers[slot]) : profile.name;
+        pixels.text(name,x+7,26,color);
+        const auto walls=std::count_if(world.walls().begin(),world.walls().end(),[slot](const auto& wall) {
+            return wall.owner==slot;
+        });
+        const auto slide=seconds(player.slideReady);
+        const auto build=seconds(player.buildReady);
+        const auto status=player.health==0 ? "BACK "+std::to_string(seconds(player.respawnAt))+"S" :
+            world.tick()<player.stunnedUntil ? std::string("STUNNED") :
+            "SL "+(slide ? std::to_string(slide)+"S" : "OK")+" W"+std::to_string(walls)+"/3"+
+            (build ? " "+std::to_string(build)+"S" : "");
+        pixels.text(status,x+7,35,color);
+        if (const auto& hill=world.hill())
+        {
+            const int progress=static_cast<int>(98*hill->progress[slot]/World::hillPointTicks);
+            pixels.rect(x+7,44,98,2,shadow);
+            pixels.rect(x+7,44,progress,2,color);
+        }
+        else
+        {
+            const auto bar=[&](int left, Tick start, Tick ready, C tint) {
+                const auto total=ready-start;
+                const auto remaining=ready>world.tick() ? ready-world.tick() : 0;
+                const int width=remaining && total ? 45-static_cast<int>(45*remaining/total) : 45;
+                pixels.rect(left,44,45,2,shadow);
+                pixels.rect(left,44,width,2,tint);
+            };
+            bar(x+7,player.slideReady ? player.slideReady-world.rules().slideCooldownTicks() : 0,player.slideReady,color);
+            bar(x+58,player.buildStartedAt,player.buildReady,gold);
+        }
+
+        int captionY=56;
+        if (player.power.kind!=PowerUp::None)
+        {
+            constexpr std::array<std::string_view,5> labels{"","GIANT","TRIPLE","SHIELD","QUICK BUILD"};
+            auto label=std::string(labels[static_cast<std::size_t>(player.power.kind)])+" "+
+                std::to_string(seconds(player.power.expiresAt))+"S";
+            if (player.power.throwsRemaining) label+=" "+std::to_string(player.power.throwsRemaining)+"X";
+            pixels.rect(x,captionY,112,10,shadow);
+            pixels.text(label,x+5,captionY+1,gold);
+            captionY+=10;
+        }
+        const auto& notice=overlay.notices[slot];
+        auto caption=notice.until>world.tick() ? noticeText(notice.kind) :
+            player.buildFeedbackUntil>world.tick() ? buildMessage(player.lastBuildStatus) :
+            overlay.aimLocked[slot] ? "AIM LOCKED" : "";
+        if (!caption.empty())
+        {
+            pixels.rect(x,captionY,112,10,shadow);
+            pixels.text(caption.substr(0,17),x+5,captionY+1,color);
+        }
+    }
+}
+} // namespace
+
 void drawMatchHud(sf::RenderTarget &target, const World &world,
-                  const std::array<std::string, 2> &controllers, const PlayOverlay &overlay,
+                  const std::array<std::string, maxPlayers> &controllers, const PlayOverlay &overlay,
                   bool effects, bool muted)
 {
     HudPixels pixels;
@@ -426,7 +504,7 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     if (world.hill())
         pixels.centered("KING OF THE HILL",320,8,gold);
     else if (scale == 1)
-        pixels.centered("SNOWBALL DUEL", 320, 9, gold);
+        pixels.centered(world.players().size()==2 ? "SNOWBALL DUEL" : "FREE FOR ALL", 320, 9, gold);
     const bool compactTimer=world.hill() && scale==2;
     const int timerY=compactTimer ? 19 : world.hill() ? 17 : scale==2 ? 11 : 19;
     pixels.centered(timer,320,timerY,hurry ? orange : ice,compactTimer ? 2 : 3,!hurry);
@@ -443,11 +521,12 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
 
     if (const auto& hill=world.hill())
     {
-        const std::string_view state=hill->occupants==3 ? "CONTESTED" : hill->occupants==1 ? "P1 CAPTURING" :
-            hill->occupants==2 ? "P2 CAPTURING" : "HILL OPEN";
+        const auto capturer=hill->capturer();
+        const std::string state=hill->contested() ? "CONTESTED" :
+            capturer ? "P"+std::to_string(*capturer+1)+" CAPTURING" : "HILL OPEN";
         const int half=textWidth(state,scale)/2+5;
         pixels.rect(320-half,56,half*2,8*scale+4,shadow);
-        pixels.centered(state,320,58,hill->occupants==3 ? orange : gold,scale);
+        pixels.centered(state,320,58,hill->contested() ? orange : gold,scale);
         if (hill->movesAt>world.tick() && hill->movesAt-world.tick()<=World::hillWarningTicks)
         {
             const auto next="NEXT HILL "+std::to_string((hill->movesAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S";
@@ -457,7 +536,9 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
             pixels.centered(next,320,y+2,gold,scale);
         }
     }
-    for (std::size_t i = 0; i < 2; ++i)
+    if (world.players().size()>2)
+        drawCompactPlayers(pixels,world,controllers,overlay,decorationTick);
+    else for (std::size_t i = 0; i < world.players().size(); ++i)
     {
         const auto &p = world.players()[i];
         const int left = i == 0 ? 8 : 412;
