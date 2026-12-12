@@ -1,9 +1,31 @@
 #include "LocalPlay.hpp"
+#include "MatchPoint.hpp"
 #include "snowstorm/simulation/World.hpp"
 #include "snowstorm/core/Input.hpp"
 #include <catch2/catch_test_macros.hpp>
 
 using namespace snowstorm;
+
+TEST_CASE("Match point identifies either contender and clears after the match", "[local-play][hud]")
+{
+    REQUIRE(matchPointMask({3, 2}, 5, true) == 0);
+    REQUIRE(matchPointMask({4, 2}, 5, true) == 1);
+    REQUIRE(matchPointMask({2, 4}, 5, true) == 2);
+    REQUIRE(matchPointMask({4, 4}, 5, true) == 3);
+    REQUIRE(matchPointMask({0, 0}, 1, true) == 3);
+    REQUIRE(matchPointMask({4, 4}, 5, false) == 0);
+    REQUIRE(matchPointMask({5, 4}, 5, false) == 0);
+    REQUIRE(matchPointMask({0, 0}, 0, true) == 0);
+    REQUIRE(matchPointLabel(1, false, false) == "P1 MATCH POINT");
+    REQUIRE(matchPointLabel(1, false, true) == "P1 MATCH PT");
+    REQUIRE(matchPointLabel(2, false, false) == "P2 MATCH POINT");
+    REQUIRE(matchPointLabel(2, false, true) == "P2 MATCH PT");
+    REQUIRE(matchPointLabel(2, true, false) == "CPU MATCH POINT");
+    REQUIRE(matchPointLabel(2, true, true) == "CPU MATCH PT");
+    REQUIRE(matchPointLabel(3, false, false) == "BOTH MATCH POINT");
+    REQUIRE(matchPointLabel(3, true, true) == "BOTH MATCH PT");
+    REQUIRE(matchPointLabel(0, false, false).empty());
+}
 
 TEST_CASE("Local menus expose couch play actions and wrap selection", "[local-play][menus]")
 {

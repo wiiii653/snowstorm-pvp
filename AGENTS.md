@@ -102,10 +102,15 @@ New matches/rematches and applied setup now show a three-second client-only
 portrait countdown before World/AI stepping. Pause and neutral gating suspend it;
 completion resets input through the existing neutral gate. Results have an animated
 winner podium with immediate Rematch selection; animated scoring shows a +1 badge.
-Countdown remains functional with Animations Off. Live lifecycle testing is pending.
+Countdown remains functional with Animations Off. A Linux keyboard smoke test
+covers focus loss, countdown resume, neutral gating, results and rematch.
 
 The title now has pixel aurora curtains, a moon, three winter landscape layers
 with slow parallax, and a copper footrail behind its existing chrome snow logo.
 Triumph uses four raised-mitten poses on a client-only results clock that freezes
 in nested menus/on focus loss; Animations Off is static. All five native maps
 have themed snow tints and prop-footing accents; cover maps retain decorated ice.
+
+The HUD names the contender when P1, P2, CPU or both are one elimination from
+the score limit and underlines each contender's score. Both UI sizes show the
+indicator with Animations Off. Results clear it.

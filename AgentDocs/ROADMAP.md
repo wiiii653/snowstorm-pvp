@@ -27,7 +27,12 @@ The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
 LDtk import/export supports the documented subset. Player customization,
-additional modes remain future work. Gameplay rebinding is implemented below.
+and additional modes remain future work. Gameplay rebinding is implemented below.
+
+The local match flow includes the 3/2/1 introduction, neutral-input gating,
+match-point indicators in both HUD sizes, and a results podium with immediate
+rematch selection. Match-point labels and score underlines remain readable with
+Animations Off. The title and native arenas have winter-themed presentation.
 
 ## Controller extension — implemented, hardware validation pending
 
@@ -87,8 +92,6 @@ Standard (10/300) presets. Classic slides remain the default (three rapid shots,
 90-tick cooldown); Tactical uses one rapid shot and a 150-tick cooldown. Both
 retain the same weather-dependent duration, speed, collision and immunity. These alternatives
 support human balance comparisons; improved balance is not yet established.
-That milestone added no dependencies or additional content. The next implemented
-milestone adds maps, AI levels and accessibility as described below.
 
 Manual two-person playtesting should check combat/build balance, keyboard rollover,
 audio mix, and overall match flow. Validate physical controller families and

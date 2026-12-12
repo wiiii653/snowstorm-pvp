@@ -1,5 +1,6 @@
 #include "MatchHud.hpp"
 #include "BitmapFont.hpp"
+#include "MatchPoint.hpp"
 #include "MenuStyle.hpp"
 #include "SceneRenderer.hpp"
 #include "TitleEffects.hpp"
@@ -407,10 +408,11 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     HudPixels pixels;
     const Tick decorationTick = effects ? world.tick() : 0;
     const int scale = overlay.uiScale;
+    const bool large = scale == 2;
     pixels.rect(0, 0, 640, 56, midnight);
     for (int y = 0; y < 52; y += 3)
         pixels.rect(0, y, 640, 1, C(20, 32, 51));
-    festiveFrame(pixels, 240, 4, 160, 47, gold, decorationTick);
+    festiveFrame(pixels, 236, 4, 168, 47, gold, decorationTick);
     const auto seconds = (world.remainingTicks() + ticksPerSecond - 1) / ticksPerSecond;
     const std::string timer = std::to_string(seconds / 60) + ":" + (seconds % 60 < 10 ? "0" : "") +
                               std::to_string(seconds % 60);
@@ -420,13 +422,21 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     pixels.centered(timer, 320, scale == 2 ? 11 : 19, hurry ? orange : ice, 3, !hurry);
     holly(pixels, 255, scale == 2 ? 16 : 24, false);
     holly(pixels, 374, scale == 2 ? 16 : 24, true);
-    const std::string goal =
-        std::string(scale == 2 ? "TO " : "FIRST TO ") + std::to_string(world.rules().scoreLimit);
-    pixels.centered(goal, 320, scale == 2 ? 35 : 42, gold, scale);
+    const unsigned matchPoint = matchPointMask(
+        {world.players()[0].score, world.players()[1].score}, world.rules().scoreLimit,
+        world.result() == MatchResult::Playing);
+    const auto pointLabel = matchPointLabel(matchPoint, controllers[1] == "CPU", large);
+    const int goalY = large ? 35 : 42;
+    if (pointLabel.empty())
+        pixels.centered((large ? "TO " : "FIRST TO ") + std::to_string(world.rules().scoreLimit),
+                        320, goalY, gold, scale);
+    else
+        pixels.centered(pointLabel, 320, goalY, gold, scale);
     if (hurry)
     {
-        pixels.rect(247, 18, 2, 18, orange);
-        pixels.rect(391, 18, 2, 18, orange);
+        const int height = large ? 16 : 18;
+        pixels.rect(247, 18, 2, height, orange);
+        pixels.rect(391, 18, 2, height, orange);
     }
 
     for (std::size_t i = 0; i < 2; ++i)
@@ -439,6 +449,8 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         pixels.text(name, left + 11, 13, color, 2);
         pixels.rect(left + 59, 11, 57, 19, shadow);
         pixels.rect(left + 60, 12, 55, 1, C(61, 91, 116));
+        if (matchPoint & (1U << i))
+            pixels.rect(left + 60, 29, 55, 1, gold);
         const std::string score = (p.score < 10 ? "0" : "") + std::to_string(p.score);
         pixels.centered(score, left + 87, 15, ice, score.size() > 3 ? 1 : 2, true);
         for (int hp = 0; hp < 3; ++hp)

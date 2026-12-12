@@ -65,6 +65,25 @@ explicit opt-in with `-DSNOWSTORM_FETCH_CATCH2=ON`. The archive has a pinned SHA
 
 ## Build and run
 
+For a Linux installation after building Release:
+
+```sh
+cmake --install build --prefix "$HOME/.local/opt/snowstorm-pvp"
+"$HOME/.local/opt/snowstorm-pvp/bin/snowstorm-pvp"
+```
+
+Choose **Human**, press **Enter**, and release all controls for the countdown.
+P1 uses WASD/F/G/Left Shift; P2 uses arrows/K/L/Right Shift for movement,
+throwing, building and sliding. F1 shows rules; F2 configures the match.
+
+`cmake --build build --target package` creates a Linux `.tar.gz` containing the
+launcher, executable, maps, assets, attribution and quick-start instructions.
+Extract it and run `bin/snowstorm-pvp`. SFML 3.0.2, SDL2 2.32.10 and their
+runtime dependencies must be installed; this is not a self-contained portable
+distribution. Settings remain in the user's configuration directory.
+Music redistribution terms have not been supplied; see `assets/LICENSES.md`
+before public distribution.
+
 Install the SFML 3.0.2 development package and its platform dependencies first.
 On Linux, the client requires the SFML graphics/window/audio development
 prerequisites; the server only needs Network/System. See the
@@ -130,6 +149,7 @@ rapid slide shots; holding never bypasses the normal firing cooldown.
 Holiday props, snow walls, and arena boundaries stop snowballs. By default, first to 10 points wins;
 at 5 minutes the higher score wins, or equal scores draw. Results freeze gameplay;
 press R for a rematch. Health, scores, and remaining time appear in the HUD.
+At match point, the HUD names each contender and underlines their score in gold.
 G/L builds one grid-snapped wall ahead of the player. Walls block both players
 and snowballs, take three hits to destroy, and expire after twenty seconds. Building
 has a five-second cooldown and a maximum of three active walls per player. Your

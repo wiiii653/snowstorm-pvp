@@ -1,0 +1,4 @@
+#!/bin/sh
+# Resolve the installation relative to this launcher, including paths with spaces.
+launcher_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+exec "$launcher_dir/../lib/snowstorm-pvp/snowstorm_client" "$@"

@@ -71,6 +71,10 @@ launching from a different working directory must not silently lose assets.
 The client asset target copies `assets/`, `data/`, and third-party licenses beside
 the executable on each build.
 Resources resolve relative to the executable with a `--assets DIR` override.
+Linux install rules place the executable, assets and maps together under
+`lib/snowstorm-pvp`; `bin/snowstorm-pvp` is a relative-path launcher. CPack's TGZ
+target packages that installation with a quick-start guide and attribution.
+System runtime libraries are required and are not bundled.
 See the [README](../README.md) for supported commands.
 
 ## Client controller dependency

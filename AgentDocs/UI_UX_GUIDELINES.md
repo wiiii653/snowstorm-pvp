@@ -176,6 +176,11 @@ blue/orange identity colours. Scores have recessed two-digit chrome displays;
 the shared three-times-size timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
+When either player is one elimination from the score limit, the goal line changes
+to a P1, P2, CPU, or BOTH match-point label and a gold underline marks each
+contender's score. The label uses a compact form in Large UI. It is static,
+including with Animations Off, and clears when the match ends.
+
 Player panels are 45 pixels tall in both UI sizes; Large doubles status lettering
 inside the same 56-pixel header. `SLIDE OK` means ready; `W0/3` is the active wall
 count, with a seconds suffix while building recharges. Segmented blue/orange and

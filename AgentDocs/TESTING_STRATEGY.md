@@ -284,8 +284,7 @@ Match-introduction tests cover idle/reset, blocked time, invalid negative elapse
 large-frame clamping, each countdown boundary, one-time completion and default
 results-confirm selecting rematch. Release builds and all 141 CTest cases pass.
 Temporary SFML previews inspect 3/2/1 introduction and a real one-point victory
-podium in both UI sizes. Focus/pause/input behaviour is covered by code inspection
-and state tests; a new live keyboard/controller lifecycle playtest is still pending.
+podium in both UI sizes. State tests cover countdown pause and input gating.
 
 The completed winter presentation pass builds Release and Debug with all 142 CTest
 cases passing in each. A Release server-only configuration also builds and its
@@ -298,3 +297,16 @@ poses render at both UI sizes; disabling animation yields identical results acro
 presentation ticks. Visual inspection includes title, podium, themed maps and
 snow/rain/blizzard. These are rendering/state checks; real two-player play,
 physical pad handling, audio mix and subjective combat feel still need humans.
+
+The match-point pass builds and passes all 143 CTest cases in Release and Debug.
+The Release server-only build runs `--help`. The 127 headless cases also pass
+under ASan and UBSan with leak checking disabled.
+
+A Linux X11 smoke test drives the Release client through countdown, focus-loss
+pause and resume, held-key gating, simultaneous keyboard movement, score wins,
+results, rematch and title return. Screenshots verify match-point text and score
+underlines for P1, P2, CPU and both contenders, including Large UI in the final
+30 seconds with Animations Off. Saving a different UI size mid-match preserves
+the score and match-point state. The smoke test uses simulated keys and the
+OpenAL null driver. Physical pads, two-person balance and audible mix still
+require playtesting.
