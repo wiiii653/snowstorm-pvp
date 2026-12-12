@@ -31,6 +31,7 @@ struct Settings
 {
     Opponent opponent{Opponent::Human};
     ComputerDifficulty difficulty{ComputerDifficulty::Normal};
+    MatchMode mode{MatchMode::Points};
     int scoreLimit{10};
     int durationSeconds{300};
     float movementDeadzone{0.18F};

@@ -1,3 +1,4 @@
+#include "Exhibition.hpp"
 #include "LocalPlay.hpp"
 #include "MatchPoint.hpp"
 #include "PlayerStyle.hpp"
@@ -230,7 +231,7 @@ TEST_CASE("Setup and help share navigation without leaking combat actions", "[lo
     MenuCommand command;
     command.vertical=-1;
     (void)menu.input(command);
-    REQUIRE(menu.selected==LocalMenu::settingsRows-1);
+    REQUIRE(menu.selected==setupRowCount(MatchMode::Points)-1);
     command={}; command.horizontal=1;
     REQUIRE(menu.input(command)==MenuAction::NextValue);
     command={}; command.confirm=true;
@@ -310,4 +311,45 @@ TEST_CASE("Match introduction pauses safely and resets for a rematch", "[local-p
     REQUIRE(intro.count()==3);
     LocalMenu menu; menu.show(LocalScreen::Results);
     REQUIRE(menu.input({0,0,true,false,false})==MenuAction::Restart);
+}
+
+TEST_CASE("Last Snowman Standing setup skips the score row and wraps at weather", "[menus]")
+{
+    LocalMenu menu;
+    menu.show(LocalScreen::Settings);
+    constexpr auto mode=MatchMode::LastSnowmanStanding;
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Mode);
+    MenuCommand command;
+    command.vertical=-1;
+    (void)menu.input(command,mode);
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Weather);
+    command.vertical=1;
+    for (int i=0;i<4;++i) (void)menu.input(command,mode);
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Duration);
+    REQUIRE(setupRow(menu.selected,MatchMode::Points)==SetupRow::Score);
+}
+
+TEST_CASE("Title exhibition respects idle time and runs an isolated fixed step match", "[menus][demo]")
+{
+    AttractMode mode;
+    const auto arena=defaultArena();
+    for (int i=0;i<100;++i) mode.advance(.25,arena,false);
+    REQUIRE_FALSE(mode.current());
+    for (int i=0;i<79;++i) mode.advance(.25,arena,true);
+    REQUIRE_FALSE(mode.current());
+    mode.advance(.25,arena,true);
+    REQUIRE(mode.current());
+    REQUIRE(mode.current()->world.tick()==0);
+    mode.advance(.2,arena,true);
+    REQUIRE(mode.current()->world.tick()==6);
+    REQUIRE(mode.current()->world.rules().weather==WeatherMode::Snow);
+    mode.cancel();
+    REQUIRE_FALSE(mode.current());
+    mode.start(arena);
+    REQUIRE(mode.current()->world.rules().weather==WeatherMode::Blizzard);
+    for (int i=0;i<122 && mode.current()->world.result()==MatchResult::Playing;++i)
+        mode.advance(.25,arena,false);
+    REQUIRE(mode.current()->world.result()!=MatchResult::Playing);
+    for (int i=0;i<12;++i) mode.advance(.25,arena,false);
+    REQUIRE_FALSE(mode.current());
 }

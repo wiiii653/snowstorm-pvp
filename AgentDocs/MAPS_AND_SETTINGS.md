@@ -23,7 +23,11 @@ the choice and starts a fresh match. The title screen also changes the opponent
 with Left/Right or P1 pad left stick/D-pad; those changes are session choices
 until saved through F2. Human P2 movement/combat input is ignored in Computer mode.
 
-The first row offers Quick (5 points/180 seconds) and Standard (10/300) match
+The first row selects Mode. Optional version-1 `match_mode` accepts `points`
+(default) or `last_snowman_standing`. The latter hides the score row and
+preserves the validated score limit. Its presets change duration only.
+
+The second row offers Quick (5 points/180 seconds) and Standard (10/300) match
 presets, changing score/time only. Custom limits display Custom. Other rows
 select keyboard firing (Hold or Press by default, or Press Only), slide
 balance (Classic by default, or Tactical), AI difficulty and weather. Classic uses three rapid shots and
@@ -45,7 +49,7 @@ a diagnostic; fix the file or select another path using `--settings FILE`.
 
 The first command writes defaults (or rewrites that file's existing valid settings)
 and exits without creating a graphics context. The version-1 settings fields are
-`version`, `map`, `level`, `score_limit`, `duration_seconds`, `movement_deadzone`,
+`version`, `map`, `level`, `match_mode`, `score_limit`, `duration_seconds`, `movement_deadzone`,
 `aim_deadzone`, `animations`, `pixel_scale`, `opponent`, `keyboard_auto_fire`,
 and `slide_balance`. `keyboard_auto_fire` is a strict boolean, default true;
 `slide_balance` accepts `"classic"` (default) or `"tactical"`. Missing new fields

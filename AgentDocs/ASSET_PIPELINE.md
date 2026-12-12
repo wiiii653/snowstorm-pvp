@@ -79,3 +79,13 @@ poses. The original-inspired squat silhouettes use expressive faces, floppy caps
 oversized mittens and a waddling gait with pompom wobble.
 Slides have six entry/glide/recovery poses in each of eight projected travel directions. See
 `assets/sprites/README.md` for exact atlas rows and anchors.
+
+## Competition assets
+
+`tools/playtest.sh build --compo` calls `tools/compo_assets.py` in a fresh
+staging directory. This Python 3 standard-library generator creates two
+22.05 kHz mono PCM loops with sequenced oscillators, seeded percussion and
+wraparound delay, plus a native 640x280 PNG snowfield. ArcadeAudio tries
+the matching WAV path when the MP3 is absent. The competition archive
+uses an explicit file list and its own [manifest](../packaging/COMPO_ASSETS.md).
+The source assets and ordinary install are unchanged.

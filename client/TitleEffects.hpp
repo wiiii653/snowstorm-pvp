@@ -14,6 +14,7 @@ class TitleEffects
 public:
     TitleEffects();
     void update(double seconds);
+    [[nodiscard]] std::uint64_t tick() const noexcept { return tick_; }
     void drawBackdrop(sf::RenderTarget& target, bool animated) const;
     void drawLogo(sf::RenderTarget& target, bool animated) const;
     void drawSnow(sf::RenderTarget& target) const;

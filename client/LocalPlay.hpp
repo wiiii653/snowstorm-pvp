@@ -1,6 +1,6 @@
 #pragma once
 
-#include "snowstorm/core/Tick.hpp"
+#include "snowstorm/simulation/World.hpp"
 #include <algorithm>
 #include <array>
 
@@ -24,13 +24,27 @@ struct MenuCommand
     bool start{false};
 };
 
+enum class SetupRow
+{
+    Mode, Preset, Arena, Score, Duration, MoveDeadzone, AimDeadzone, Animations,
+    Scale, Opponent, Fire, Slides, Difficulty, Weather, Count
+};
+constexpr int setupRowCount(MatchMode mode)
+{
+    return static_cast<int>(SetupRow::Count) - (mode==MatchMode::LastSnowmanStanding ? 1 : 0);
+}
+constexpr SetupRow setupRow(int selected, MatchMode mode)
+{
+    if (mode==MatchMode::LastSnowmanStanding && selected>=static_cast<int>(SetupRow::Score)) ++selected;
+    return static_cast<SetupRow>(selected);
+}
+
 // Menus use the same actions for keyboard and controller input, without device dependencies.
 struct LocalMenu
 {
     LocalScreen screen{LocalScreen::Title};
     int selected{0};
     int controlsPage{0};
-    static constexpr int settingsRows=13;
     static constexpr int accessibilityRows=6;
     static constexpr int playerStyleRows=2;
     static constexpr int titleRows=6;
@@ -42,7 +56,7 @@ struct LocalMenu
         selected=0;
         controlsPage=0;
     }
-    [[nodiscard]] MenuAction input(MenuCommand command)
+    [[nodiscard]] MenuAction input(MenuCommand command, MatchMode mode=MatchMode::Points)
     {
         if (screen==LocalScreen::ControllerTest) return MenuAction::None;
         if (screen==LocalScreen::Playing)
@@ -60,7 +74,7 @@ struct LocalMenu
             if (direction) controlsPage=(controlsPage+(direction<0 ? -1 : 1)+controlsPages)%controlsPages;
             return command.confirm || command.start ? MenuAction::Cancel : MenuAction::None;
         }
-        const int count=screen==LocalScreen::Settings ? settingsRows :
+        const int count=screen==LocalScreen::Settings ? setupRowCount(mode) :
                         screen==LocalScreen::Accessibility ? accessibilityRows :
                         screen==LocalScreen::PlayerStyle ? playerStyleRows :
                         screen==LocalScreen::KeyBindings ? 17 : screen==LocalScreen::PadBindings ? 7 :

@@ -71,6 +71,7 @@ struct Impact
     Tick expiresAt;
 };
 enum class SlideBalance { Classic, Tactical };
+enum class MatchMode { Points, LastSnowmanStanding };
 struct MatchRules
 {
     int scoreLimit{10};
@@ -78,6 +79,7 @@ struct MatchRules
     SlideBalance slideBalance{SlideBalance::Classic};
     WeatherMode weather{WeatherMode::Clear};
     std::uint32_t weatherSeed{0};
+    MatchMode mode{MatchMode::Points};
     [[nodiscard]] constexpr Tick slideCooldownTicks() const noexcept
     {
         return slideBalance==SlideBalance::Tactical ? 150 : 90;

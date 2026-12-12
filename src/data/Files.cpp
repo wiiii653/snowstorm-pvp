@@ -207,7 +207,7 @@ void saveArena(const std::filesystem::path& path, Arena a)
 MatchRules Settings::matchRules() const
 {
     validateSettings(*this);
-    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed};
+    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed,mode};
 }
 void validateSettings(const Settings& s)
 {
@@ -220,6 +220,8 @@ void validateSettings(const Settings& s)
         fail("UI scale must be 1 or 2; music/effects volume must be 0..100");
     if (!validOutfit(s.outfits[0]) || !validOutfit(s.outfits[1]) || s.outfits[0]==s.outfits[1])
         fail("Outfits must be two different choices of blue, orange, green, red, purple or pink");
+    if (s.mode!=MatchMode::Points && s.mode!=MatchMode::LastSnowmanStanding)
+        fail("Invalid match mode");
     if (s.opponent!=Opponent::Human && s.opponent!=Opponent::Computer)
         fail("Invalid opponent: expected human or computer");
     if (s.slideBalance!=SlideBalance::Classic && s.slideBalance!=SlideBalance::Tactical)
@@ -318,6 +320,12 @@ Settings parseSettings(std::string_view source)
             if (opponent!="human" && opponent!="computer") fail("opponent must be human or computer");
             s.opponent=opponent=="computer" ? Opponent::Computer : Opponent::Human;
         }
+        if (root.contains("match_mode"))
+        {
+            const auto mode=root.at("match_mode").get<std::string>();
+            if (mode=="last_snowman_standing") s.mode=MatchMode::LastSnowmanStanding;
+            else if (mode!="points") fail("match_mode must be points or last_snowman_standing");
+        }
         if (root.contains("score_limit")) s.scoreLimit=integer(root.at("score_limit"));
         if (root.contains("duration_seconds")) s.durationSeconds=integer(root.at("duration_seconds"));
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
@@ -379,6 +387,7 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},
+        {"match_mode",s.mode==MatchMode::Points ? "points" : "last_snowman_standing"},
         {"keyboard_auto_fire",s.keyboardAutoFire},
         {"weather",weather},{"weather_seed",s.weatherSeed},
         {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},

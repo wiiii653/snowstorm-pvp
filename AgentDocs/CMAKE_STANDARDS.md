@@ -85,3 +85,11 @@ Client builds require installed SDL2 2.32.10 exactly through `SDL2::SDL2`.
 are enabled; the gameplay test executable remains free of SDL/SFML dependencies.
 Core/server-only configurations do not discover or link SDL. SDL is not fetched.
 This dependency replaces fragile per-vendor raw SFML joystick axis/button guesses.
+
+The separate Linux stage archive uses `tools/playtest.sh build-stage --stage`
+on the Debian/Ubuntu packaging host. It extends the competition package with
+an explicit runtime list and distribution notices via dpkg-query, plus an
+internal SHA-256 manifest. The launcher prepends its private runtime directory
+only when present. Packaging checks ldd paths after extraction. The regular
+CPack and --compo archives continue to rely on system libraries. See the
+[stage build instructions](../README.md#linux-stage-kit) for flags and limits.

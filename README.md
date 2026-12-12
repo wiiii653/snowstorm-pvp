@@ -1,6 +1,72 @@
 # Snowstorm PvP
 
-An isometric snowball arena game, working title **Izometryczna Śnieżna Zadymka PvP**.
+A two-player pixel-art snowball duel on one screen. Play against a friend or
+the computer, build snow forts and dodge return fire from angry snowmen.
+
+## Linux stage kit
+
+Extract `snowstorm-stage.tar.gz` and run `./stage.sh --check` from the extracted
+folder on the show desktop. Run `./stage.sh` for the fullscreen exhibition.
+Enter or A starts a 90-second two-human Last Snowman Standing duel. F11 toggles
+windowed mode and M mutes. F2 changes rules for this session. Use
+`./stage.sh --no-audio` for a silent run. Stage settings are temporary.
+Use `./bin/snowstorm-pvp` for regular play with persistent settings.
+
+The stage kit bundles SFML, SDL2, stb, Vorbis, FLAC and Ogg. It still needs
+a compatible Linux desktop with X11 or XWayland, C/C++ runtime, graphics and
+system audio libraries. Test on the show machine. The check verifies the
+manifest, map loading and graphics but skips audio and physical input.
+
+Build on the Debian/Ubuntu packaging host with the dependencies below and
+the distribution library packages listed in `tools/stage-runtime.sh`.
+Use a fresh build directory. If Catch2 is unavailable locally, supply the
+source override or explicit fetch option described below.
+
+```sh
+cmake -S . -B build-stage -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -fno-math-errno"
+tools/playtest.sh build-stage --stage
+```
+
+The GCC option allows inline square roots without math errno handling. On
+the x86-64 Ubuntu 26.04 build host this removed the client's glibc 2.43
+sqrtf dependency. Use the resulting archive only, not the staging directory.
+
+## Linux competition edition
+
+From the extracted archive run `./bin/snowstorm-pvp`. Press **F11** for
+fullscreen. For a live stage loop, launch with **`--demo`** or press **F6**
+at the title. **Enter** or **A** starts a fresh match with your own setup.
+Escape returns to the title. With animations on, the exhibition starts after
+20 idle seconds and returns to the title after each duel.
+
+![A live exhibition with the copper scroller](screenshots/exhibition.png)
+
+Build with `tools/playtest.sh build --compo` from a configured Linux Release
+client build with tests enabled. Use `xvfb-run -a` as a prefix without a desktop.
+This path requires Python 3 for the offline music and terrain generator. The
+resulting `snowstorm-compo.tar.gz` contains the game, [stage instructions](packaging/COMPO.txt),
+original chip tracks **Polar Lights** and **Cold Snap**, and a procedural pixel
+snowfield. It excludes the regular MP3s and regular terrain. Only the archive
+is the competition package. Linux runtime dependencies below still apply.
+
+## Preproduction · local playtest
+
+Press **F2 → Mode → Last Snowman Standing**, then Enter. Each player gets
+three health and one life. A knockout ends the match, even if a snowman caused
+it. At timeout the player with more health wins. Equal health at timeout or two
+knockouts on the same tick give a draw. Rematch keeps the mode. **Points**
+remains the default for new and existing settings.
+
+On Linux, use a configured Release build with the client and tests enabled.
+Run `tools/playtest.sh build` on a graphical desktop or
+`xvfb-run -a tools/playtest.sh build` with Xvfb. The script builds, runs CTest,
+packages and extracts the game, validates maps, saves both modes and renders
+two HUD previews. The printed folder contains the archive, checksum, check
+log and extracted game. From its `snowstorm-playtest` subfolder run
+`bin/snowstorm-pvp --settings "$PWD/playtest.json"` for isolated settings.
+Follow the [readiness checklist](packaging/PLAYTEST.md) before wider testing.
+Keep the regular playtest archive private pending music redistribution rights.
 
 ## Current status
 
@@ -20,7 +86,7 @@ the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
 The original open arenas and three cover layouts are available; players can build
-temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Player customization remains planned. Networking is deferred;
+temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. F5 changes player outfits. Networking is deferred;
 its optional server is only a scaffold.
 
 The title features copper-style sine ribbons, an ice/chrome logo and layered pixel
@@ -143,7 +209,7 @@ Focus loss pauses the game;
 press Escape to resume, releasing movement keys before controlling players again.
 Players currently pass through each other; trees, snowmen, and snow walls block movement.
 Close the window to exit. Snowballs deal 1 damage; 3 hits eliminate a player.
-Respawn takes 3 seconds and grants 1 second of protection, which ends if that
+In Points mode, respawn takes 3 seconds and grants 1 second of protection, which ends if that
 player throws or builds. A throw has a 0.5-second cooldown; holding F/K repeats
 at this cadence by default. F2 can select Press Only. Fresh presses can spend
 rapid slide shots; holding never bypasses the normal firing cooldown.
@@ -184,7 +250,8 @@ settings; Cross/A or Start applies, Circle/B cancels.
 Choose Frosty Crossroads (default), Frosty Clearing, the editable LDtk sample,
 or one of three new cover arenas: Snowfort Courtyard, Split Ridge, and Polar Loop. Tune score/time limits, stick deadzones, combat effects, window scale,
 and whether P2 is human or computer-controlled, and Easy/Normal/Hard AI difficulty. Quick Match selects 5 points /
-3 minutes; Standard selects 10 points / 5 minutes. Both preserve other settings.
+3 minutes and Standard selects 10 points / 5 minutes. In Last Snowman Standing
+these presets change only the timer. The saved points target is retained.
 Classic slides (default) grant three rapid shots with a three-second cooldown.
 Tactical grants one rapid shot with a five-second cooldown; slide movement and
 immunity duration stay at 1.2 seconds in clear weather. This is an alternative for balance playtests.
@@ -297,7 +364,7 @@ Change related documents together when a decision changes.
 
 The local client includes Amiga-inspired copper bands, snow particles, a central
 scoreboard, slide recharge meters, and eight original synthesized sound cues.
-Winter Bell Loop (`winter-bell.mp3`) loops on the title screen; Arcade Bell
+In the regular build, Winter Bell Loop (`winter-bell.mp3`) loops on the title screen; Arcade Bell
 (`arcade.mp3`) loops during matches/results. Music pauses with gameplay, setup,
 controller checks, and focus loss. Press **Q** from pause/results to return to the
 title screen. Press **M** to mute/unmute music and effects for the session. Use `--no-audio` to skip audio-device

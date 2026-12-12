@@ -1,0 +1,36 @@
+    *    S N O W S T O R M    P V P    *    LINUX COMPO EDITION    *
+
+        A snowball duel for two players, one screen and no network.
+
+  ./bin/snowstorm-pvp              Play
+  ./bin/snowstorm-pvp --demo       Run the live exhibition first
+  ./bin/snowstorm-pvp --no-audio   Silent mode
+
+  F11 fullscreen    M mute    F1 controls    F2 match setup    Esc pause
+  F4 access and bindings    F5 outfits    F6 exhibition from the title
+
+  Leave the animated title idle for 20 seconds to see two bots play.
+  Press Enter or pad A during the demo to take over with a fresh match.
+  Esc returns to the title. Left or Right there switches P2 to the CPU.
+
+                   WALK       THROW       WALL       SLIDE      AIM LOCK
+  P1               WASD       F           G          L Shift    L Ctrl
+  P2               Arrows     K           L          R Shift    R Ctrl
+
+  Pads use left stick to walk and right stick to aim and fire.
+  R2/RT builds and L2/LT slides. Release inputs after the countdown.
+
+  For a quick stage duel, choose Last Snowman Standing in F2.
+  Three hits and you're out. Most health wins at time. A tie is a draw.
+  Points mode gives you respawns. Score by knocking out your rival.
+  Slide through shots, build cover and think twice before hitting a snowman.
+
+  Original synthesized score
+    Polar Lights ........ title and exhibition
+    Cold Snap ........... match and podium
+
+  The music, terrain, sprites and effects are generated from code.
+  Asset notes and third-party notices are under lib/snowstorm-pvp.
+  Linux with a graphical desktop. The standard competition archive needs
+  SFML 3.0.2 and SDL2 2.32.10 installed. The stage kit includes both.
+  Pass --settings /path/to/file.json to use a separate settings file.

@@ -393,3 +393,21 @@ TEST_CASE("Map prop IDs do not collide with new snowball IDs", "[maps][obstacles
     REQUIRE(world.snowballs().size()==1);
     REQUIRE(world.snowballs()[0].id>1000);
 }
+
+TEST_CASE("Match mode defaults to points and persists independently of score limit", "[settings]")
+{
+    REQUIRE(parseSettings(R"({"version":1})").matchRules().mode==MatchMode::Points);
+    REQUIRE(parseSettings(R"({"version":1,"match_mode":"points"})").mode==MatchMode::Points);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"match_mode":"unknown"})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"match_mode":1})"));
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"settings.json";
+    auto settings=parseSettings(R"({"version":1,"match_mode":"last_snowman_standing","score_limit":9})");
+    saveSettings(path,settings);
+    REQUIRE(loadSettings(path).matchRules().mode==MatchMode::LastSnowmanStanding);
+    REQUIRE(loadSettings(path).scoreLimit==9);
+    REQUIRE(accessibilitySettings(settings,Settings{}).mode==settings.mode);
+    REQUIRE(playerStyleSettings(settings,Settings{}).mode==settings.mode);
+    settings.mode=static_cast<MatchMode>(99);
+    REQUIRE_THROWS(validateSettings(settings));
+}

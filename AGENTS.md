@@ -119,3 +119,20 @@ Saving preserves an active match. See [player style](AgentDocs/PLAYER_STYLE.md).
 The HUD names the contender when P1, P2, CPU or both are one elimination from
 the score limit and underlines each contender's score. Both UI sizes show the
 indicator with Animations Off. Results clear it.
+
+Preproduction targets local Linux playtests. F2 Mode selects Points (default)
+or Last Snowman Standing (one life, three HP, no scoring or respawns). Resolve
+all hits before choosing the survivor. At timeout higher health wins. Equal
+health at time or a double KO draws. Presets in this mode change time only.
+See [playtest checks](packaging/PLAYTEST.md) and `tools/playtest.sh`.
+
+The Linux competition edition uses `tools/playtest.sh build --compo`. Its
+archive uses synthesized WAV music and a procedural snowfield. Regular builds
+retain the supplied tracks and terrain. F6, --demo or 20 idle seconds at the
+animated title start a client-only bot exhibition. Enter/A starts a real match.
+The exhibition owns separate World, AI and feedback state.
+
+The optional Linux stage kit bundles selected runtime libraries and notices
+via tools/playtest.sh build-stage --stage. Its stage.sh starts --fullscreen
+--demo with a temporary 90-second Last Snowman Standing setup. --check on
+the stage launcher verifies files, maps and a silent render on the desktop.

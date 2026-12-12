@@ -20,6 +20,7 @@ struct PlayOverlay
     Tick victoryTick{0};
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
+    bool exhibition{false};
     bool backgroundOnly{false}; // Render the frozen arena beneath another menu window.
     std::array<bool,2> aimLocked{};
     std::array<CombatNotice,2> notices{};
@@ -50,7 +51,8 @@ public:
                    const std::array<std::string,2>& controllers = {},
                    int uiScale = 1, ComputerDifficulty difficulty = ComputerDifficulty::Normal,
                    bool animated = true,
-                   const std::array<Outfit,2>& outfits = {Outfit::Blue,Outfit::Orange}) const;
+                   const std::array<Outfit,2>& outfits = {Outfit::Blue,Outfit::Orange},
+                   MatchMode mode = MatchMode::Points) const;
     void drawPlayerStyle(sf::RenderTarget& target, const Settings& settings, int selected,
                          std::string_view status, bool preserveBackground = false) const;
     // preserveBackground requires the caller to draw a fresh backdrop first.

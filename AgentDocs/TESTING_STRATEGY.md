@@ -321,3 +321,26 @@ Red/Blue outfits to disk, and captured Standard and Large UI style screens,
 recoloured Green/Purple and Pink/Red-CPU matches, dashed blocked build outlines
 and a `GREEN WINS` results podium. Real-display colour readability remains a
 human playtest item.
+
+## Local preproduction checks
+
+Last Snowman Standing tests cover player and hazard knockouts, same-tick
+double KOs, timeout ties and health leads, frozen results, rematch, settings
+compatibility and menu navigation without the score row. Use
+`tools/playtest.sh build` with a configured Linux Release client and tests.
+A display or Xvfb is required for packaged rendering. Check the resulting
+screenshots and follow [the checklist](../packaging/PLAYTEST.md). The script
+uses Bash, CMake/CTest/CPack, tar and sha256sum. No runtime libraries are added.
+
+Exhibition coverage checks the idle threshold, disabled autoplay, 30 Hz
+stepping, cancellation, weather rotation, finishing and return to title.
+For a competition smoke test launch the extracted game with `--demo`, check
+the copper scroller, dismiss it with Escape, press F6, then Enter. Verify
+the saved target and arena return for the countdown. Check that the archive
+has both WAV tracks, no MP3 and the procedural terrain. Audition both loops
+on the target machine before a performance.
+
+Run `./stage.sh --check` on an extracted stage kit. Verify on the venue
+desktop that the exhibition fills the screen, Enter starts a 90-second
+one-life match, F11 restores a window and normal settings remain unchanged.
+The launcher requires a graphical display and a writable temporary directory.

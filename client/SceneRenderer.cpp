@@ -840,7 +840,13 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("F4 ACCESSIBILITY REBINDS CONTROLS AND SETS VOLUME AND UI SIZE");
     paragraphs.push_back("F5 PLAYER STYLE GIVES EACH PLAYER A DIFFERENT OUTFIT COLOUR");
     paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
-    paragraphs.push_back("THREE HITS ELIMINATE / EACH OPPONENT ELIMINATION SCORES");
+    if (settings.mode==MatchMode::LastSnowmanStanding)
+    {
+        paragraphs.push_back("LAST SNOWMAN STANDING / ONE LIFE / THREE HITS KNOCK YOU OUT");
+        paragraphs.push_back("MOST HEALTH WINS AT TIME / EQUAL HEALTH OR DOUBLE KO DRAWS");
+    }
+    else
+        paragraphs.push_back("THREE HITS ELIMINATE / EACH OPPONENT ELIMINATION SCORES");
     paragraphs.push_back("WALLS BLOCK BOTH PLAYERS AND SHOTS / THREE HITS DESTROY THEM / CLEAR WEATHER MELTS WALLS IN TWENTY SECONDS");
     paragraphs.push_back("DYNAMIC WEATHER CHANGES EVERY TWENTY SECONDS / F2 ALSO SELECTS FIXED WEATHER");
     paragraphs.push_back("RAIN MELTS WALLS TWICE AS FAST AND LENGTHENS NEW SLIDES TO 1.8 SECONDS");
@@ -852,7 +858,8 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("LIT TREE BUMP STUNS YOU AND LEAVES YOU VULNERABLE");
     paragraphs.push_back("SHOOT LIT BULBS TO DUCK / OPPONENT SHOTS PASS OVER YOU");
     paragraphs.push_back("PROVOKED SNOWMEN AIM AT YOUR OLD POSITION / MOVE AWAY");
-    paragraphs.push_back("RESPAWN SHIELD LASTS ONE SECOND / THROW OR BUILD ENDS IT");
+    if (settings.mode==MatchMode::Points)
+        paragraphs.push_back("RESPAWN SHIELD LASTS ONE SECOND / THROW OR BUILD ENDS IT");
     paragraphs.push_back("F2 SELECTS MAPS AND EASY NORMAL OR HARD COMPUTER OPPONENTS");
     std::vector<std::string> lines;
     const std::size_t width=static_cast<std::size_t>(86/settings.uiScale);
@@ -874,13 +881,48 @@ std::vector<std::string> helpLines(const Settings& settings)
 void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effects, bool muted,
                               Opponent opponent, int selected, const std::array<std::string,2>& controllers,
                               int scale, ComputerDifficulty difficulty, bool animated,
-                              const std::array<Outfit,2>& outfits) const
+                              const std::array<Outfit,2>& outfits, MatchMode mode) const
 {
     target.clear(C(18,27,49));
     effects.drawBackdrop(target,animated);
     panel(target,{60,104},{520,234});
+    // The title's 60 Hz clock drives a catch-and-return volley over the lettering.
+    constexpr int halfCycle=120;
+    const int time=animated ? static_cast<int>(effects.tick()%(2*halfCycle)) : 0;
+    const int phase=time%halfCycle;
+    const int thrower=time/halfCycle;
+    for (int slot=0;slot<2;++slot)
+    {
+        const auto outfit=outfits[static_cast<std::size_t>(slot)];
+        const float x=slot==0 ? 80.0F : 560.0F;
+        rect(target,{x-34,87},{68,5},C(64,112,159));
+        rect(target,{x-28,91},{56,3},C(35,68,106));
+        rect(target,{x-32,86},{64,3},snow);
+        rect(target,{x-21,89},{42,2},marker(outfit));
+        int pose=animated && phase%72>=36 ? playerSprite::breathe : playerSprite::idle;
+        if (animated && slot==thrower && phase<18)
+            pose=playerSprite::throwFirst+(phase/6)*playerSprite::walkFrames;
+        if (animated && slot!=thrower && phase>=83 && phase<92)
+            pose=playerSprite::blink;
+        sf::Sprite sprite(resources_.players[static_cast<std::size_t>(outfit)],
+            sf::IntRect({(slot==0 ? 2 : 3)*playerSprite::width,
+                         (slot*playerSprite::frames+pose)*playerSprite::height},
+                        {playerSprite::width,playerSprite::height}));
+        sprite.setScale({2,2});
+        sprite.setPosition({x-2*playerSprite::footX,17});
+        target.draw(sprite);
+    }
+    if (animated && phase>=9 && phase<=87)
+    {
+        const float u=static_cast<float>(phase-9)/78;
+        const V p{std::round(100+440*(thrower==0 ? u : 1-u)),std::round(57-196*u*(1-u))};
+        rect(target,p-V{5,3},{10,6},blue);
+        rect(target,p-V{3,5},{6,10},blue);
+        rect(target,p-V{4,3},{8,5},white);
+        rect(target,p-V{2,4},{4,7},white);
+    }
     effects.drawLogo(target,animated);
-    centered(target,"LOCAL SNOWBALL SHOWDOWN",85,blue,2);
+    centered(target,mode==MatchMode::LastSnowmanStanding ? "LAST SNOWMAN STANDING" : "LOCAL SNOWBALL SHOWDOWN",85,blue,2);
     const std::string choice=opponent==Opponent::Computer ? "COMPUTER / "+std::string(difficultyName(difficulty)) : "HUMAN OPPONENT";
     centered(target,choice,112,orange,scale);
     centered(target,"LEFT RIGHT CHANGES OPPONENT",133,snow,scale);
@@ -892,7 +934,7 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
     text(target,p2,{365,270},marker(outfits[1]),scale);
     centered(target,"UP DOWN SELECT / ENTER A CONFIRM",294,snow,scale);
     centered(target,scale==2 ? "F1 HELP / F2 SETUP / F4 F5" : "F1 HELP / F2 SETUP / F4 OPTIONS / F5 STYLE",318,snow,scale);
-    centered(target,muted ? "M SOUND OFF" : "M SOUND ON",346,blue);
+    centered(target,muted ? "M SOUND OFF / F6 WATCH DEMO" : "M SOUND ON / F6 WATCH DEMO",346,blue);
     if (animated) effects.drawSnow(target);
 }
 int SceneRenderer::controlsPages(const Settings& settings)
@@ -1062,6 +1104,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         if (p.health == 0)
         {
             const auto feet = project(p.position.x,p.position.y);
+            if (world.rules().mode==MatchMode::LastSnowmanStanding) continue;
             const auto seconds = p.respawnAt>world.tick()
                 ? (p.respawnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
             const V label{std::clamp(feet.x-26,2.0F,574.0F),
@@ -1119,7 +1162,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     if (!overlay.backgroundOnly && !paused && !overlay.waitingForRelease && overlay.introCount>0)
     {
         panel(target,{80,105},{480,150});
-        drawMenuHeading(target,"SNOWBALL SHOWDOWN",{224,116},2);
+        const std::string_view heading=world.rules().mode==MatchMode::LastSnowmanStanding ?
+            "LAST SNOWMAN STANDING" : "SNOWBALL SHOWDOWN";
+        drawMenuHeading(target,heading,{320-6.0F*static_cast<float>(heading.size()),116},2);
         for (int slot=0;slot<2;++slot)
         {
             sf::Sprite portrait(outfitAtlas(static_cast<std::size_t>(slot)),sf::IntRect({0,
@@ -1165,9 +1210,21 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             rect(target,{x+5,140},{3,6},C(255,218,117));
             rect(target,{x+1,146},{11,2},C(255,236,162));
         }
-        centered(target,outfitLabel(0)+" "+std::to_string(world.players()[0].score)+" / "+outfitLabel(1)+" "+
-                 std::to_string(world.players()[1].score),164,blue,overlay.uiScale);
-        centered(target,world.remainingTicks()==0 ? "TIME LIMIT REACHED" : "SCORE LIMIT REACHED",180,snow,overlay.uiScale);
+        const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
+        const auto standing=[&](std::size_t slot) {
+            const auto& player=world.players()[slot];
+            return outfitLabel(slot)+" "+(survival ? std::to_string(player.health)+" HP" : std::to_string(player.score));
+        };
+        centered(target,standing(0)+" / "+standing(1),164,blue,overlay.uiScale);
+        std::string_view reason=world.remainingTicks()==0 ? "TIME LIMIT REACHED" : "SCORE LIMIT REACHED";
+        if (survival)
+        {
+            if (world.players()[0].health==0 || world.players()[1].health==0)
+                reason=result==MatchResult::Draw ? "DOUBLE KNOCKOUT" : "LAST SNOWMAN STANDING";
+            else
+                reason=result==MatchResult::Draw ? "TIME / EQUAL HEALTH" : "TIME / MOST HEALTH";
+        }
+        centered(target,reason,180,snow,overlay.uiScale);
         constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
         for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],202+static_cast<float>(i)*19,i==overlay.selected,overlay.uiScale);
         centered(target,"A ENTER SELECT / B ESC TITLE",298,blue,overlay.uiScale);
@@ -1274,9 +1331,14 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
 void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& settings,
                                  int selected, std::string_view status, bool preserveBackground) const
 {
-    const std::string preset=settings.scoreLimit==5 && settings.durationSeconds==180 ? "QUICK / 5 PTS / 3 MIN" :
-        settings.scoreLimit==10 && settings.durationSeconds==300 ? "STANDARD / 10 PTS / 5 MIN" : "CUSTOM";
-    const std::vector<std::string> rows{
+    const bool survival=settings.mode==MatchMode::LastSnowmanStanding;
+    std::string preset="CUSTOM";
+    if (settings.durationSeconds==180 && (survival || settings.scoreLimit==5))
+        preset=survival ? "QUICK / 3 MIN" : "QUICK / 5 PTS / 3 MIN";
+    if (settings.durationSeconds==300 && (survival || settings.scoreLimit==10))
+        preset=survival ? "STANDARD / 5 MIN" : "STANDARD / 10 PTS / 5 MIN";
+    std::vector<std::string> rows{
+        survival ? "MODE  LAST SNOWMAN STANDING" : "MODE  POINTS",
         "MATCH PRESET  "+preset,
         "ARENA  "+std::filesystem::path(settings.map).filename().string(),
         "SCORE LIMIT  "+std::to_string(settings.scoreLimit),
@@ -1290,7 +1352,11 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         std::string("SLIDE BALANCE  ")+(settings.slideBalance==SlideBalance::Tactical ? "TACTICAL / 1 SHOT / 5 SEC" : "CLASSIC / 3 SHOTS / 3 SEC"),
         "AI DIFFICULTY  "+std::string(difficultyName(settings.difficulty)),
         "WEATHER  "+std::string(weatherModeName(settings.weather))};
-    if (selected==1 && status=="CHANGES START A NEW MATCH")
+    if (survival) rows.erase(rows.begin()+static_cast<int>(SetupRow::Score));
+    const auto row=setupRow(selected,settings.mode);
+    if (row==SetupRow::Mode && status=="CHANGES START A NEW MATCH")
+        status=survival ? "ONE LIFE / MOST HEALTH WINS AT TIME" : "ELIMINATIONS SCORE / RESPAWNS ON";
+    if (row==SetupRow::Arena && status=="CHANGES START A NEW MATCH")
     {
         const auto map=std::filesystem::path(settings.map).filename();
         if (map=="snowfort-courtyard.json") status="BUNKERS / COURTYARD / OUTER FLANKS";

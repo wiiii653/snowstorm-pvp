@@ -94,6 +94,8 @@ World::World(MatchRules rules, Arena arena)
         const double length=std::hypot(dx,dy);
         p.facing=length>0 ? Vector2{static_cast<float>(dx/length),static_cast<float>(dy/length)} : Vector2{1,0};
     }
+    if (rules.mode!=MatchMode::Points && rules.mode!=MatchMode::LastSnowmanStanding)
+        throw std::invalid_argument("Unknown match mode");
     if (rules.scoreLimit <= 0 || rules.duration == 0)
         throw std::invalid_argument("Match score limit and duration must be positive");
     if (rules.slideBalance!=SlideBalance::Classic && rules.slideBalance!=SlideBalance::Tactical)
@@ -282,11 +284,12 @@ void World::advanceSnowballs()
                     --p.health;
                     if (p.health == 0)
                     {
-                        p.respawnAt = tick_+respawnDelay;
+                        if (rules_.mode == MatchMode::Points) p.respawnAt = tick_+respawnDelay;
                         p.duckUntil = 0;
                         p.slideUntil = tick_;
                         p.slideShotsRemaining = 0;
-                        if (ball.owner < players_.size()) ++players_[ball.owner].score;
+                        if (rules_.mode == MatchMode::Points && ball.owner < players_.size())
+                            ++players_[ball.owner].score;
                     }
                 }
             }
@@ -329,7 +332,7 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
     {
         auto& p = players_[i];
         if (tick_ >= p.slideUntil) p.slideShotsRemaining = 0;
-        if (p.health == 0 && tick_ >= p.respawnAt) respawn(i);
+        if (p.health == 0 && p.respawnAt != 0 && tick_ >= p.respawnAt) respawn(i);
         if (p.health == 0 || tick_ < p.stunnedUntil) continue;
         const auto intent = clampMovement(movement[i]);
         const auto stickAim = clampMovement(aim[i]);
@@ -397,10 +400,17 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
     advanceSnowballs();
     walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
         [](const auto& w) { return w.health == 0; }), walls_.end());
-    if (tick_ >= rules_.duration || players_[0].score >= rules_.scoreLimit || players_[1].score >= rules_.scoreLimit)
+    // Resolve only after all impacts, including simultaneous and environmental KOs.
+    const bool survival = rules_.mode == MatchMode::LastSnowmanStanding;
+    const auto& first = players_[0];
+    const auto& second = players_[1];
+    const bool decided = survival ? first.health == 0 || second.health == 0 :
+                                   first.score >= rules_.scoreLimit || second.score >= rules_.scoreLimit;
+    if (decided || tick_ >= rules_.duration)
     {
-        result_ = players_[0].score == players_[1].score ? MatchResult::Draw :
-                  players_[0].score > players_[1].score ? MatchResult::Player1 : MatchResult::Player2;
+        const int a = survival ? first.health : first.score;
+        const int b = survival ? second.health : second.score;
+        result_ = a == b ? MatchResult::Draw : a > b ? MatchResult::Player1 : MatchResult::Player2;
     }
 }
 const std::array<Player, 2>& World::players() const noexcept { return players_; }

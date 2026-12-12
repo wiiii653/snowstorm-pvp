@@ -178,7 +178,13 @@ TEST_CASE("Snowmen wind up retaliate and respect the exact cooldown", "[obstacle
 
 TEST_CASE("Environmental snowballs eliminate without awarding points", "[obstacles][combat]")
 {
-    World world;
+    snowstorm::MatchRules rules;
+    SECTION("Points mode respawns the victim") {}
+    SECTION("Last Snowman Standing awards the survivor the match")
+    {
+        rules.mode=snowstorm::MatchMode::LastSnowmanStanding;
+    }
+    World world(rules);
     moveTo(world, {6,4});
     for (int hit=0; hit<3; ++hit)
     {
@@ -189,6 +195,12 @@ TEST_CASE("Environmental snowballs eliminate without awarding points", "[obstacl
         REQUIRE(world.players()[1].score == 0);
         if (hit < 2)
             while (world.tick() < world.obstacles()[0].reactionReady) world.step({});
+    }
+    if (rules.mode==snowstorm::MatchMode::LastSnowmanStanding)
+    {
+        REQUIRE(world.result()==snowstorm::MatchResult::Player2);
+        REQUIRE(world.players()[0].respawnAt==0);
+        return;
     }
     REQUIRE(world.players()[0].respawnAt == world.tick()+World::respawnDelay);
     const auto deadline = world.players()[0].respawnAt;

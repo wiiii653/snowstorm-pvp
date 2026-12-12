@@ -176,7 +176,11 @@ blue/orange identity colours. Scores have recessed two-digit chrome displays;
 the shared three-times-size timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
-When either player is one elimination from the score limit, the goal line changes
+Last Snowman Standing shows HP in the score boxes, ONE LIFE below the timer,
+and knockout or timeout results with remaining health. Suppress match point,
+score popups and respawn countdowns in this mode.
+
+In Points, when either player is one elimination from the score limit, the goal line changes
 to a P1, P2, CPU, or BOTH match-point label and a gold underline marks each
 contender's score. The label uses a compact form in Large UI. It is static,
 including with Animations Off, and clears when the match ends.
@@ -328,3 +332,15 @@ amber, Split Ridge blue-violet snow and gold, Polar Loop turquoise snow/lighting
 Frosty Clearing warm cream, and Crossroads lavender. Existing props receive small
 wind-packed snow footings. Cover maps share decorated ice and themed trim; open
 maps gain no cover or collision. Custom maps keep their existing palette.
+
+## Title exhibition
+
+A pair of players in the selected outfits exchange a lob over the chrome logo.
+The animated title starts a demo after 20 idle seconds. F6 or `--demo` starts
+it immediately. Two bots play the selected arena with a five-point target and
+30-second clock. Snow, blizzard and rain rotate across demos. A sine scroller
+replaces the weather footer and the result holds for three seconds. Title music
+continues. Enter, A or Start starts a fresh match using the player's settings.
+Escape or pad Back dismisses the demo. M and F11 retain their normal functions.
+Animations Off disables autoplay, the volley and scrolling. An explicit demo
+still plays. Loss of focus suspends the demo.

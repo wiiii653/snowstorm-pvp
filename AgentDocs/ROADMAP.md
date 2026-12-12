@@ -4,6 +4,23 @@ The implemented product is a two-player shared-screen local game. The client
 runs the authoritative simulation; a server is not required. Physical controller
 coverage and two-person tuning remain manual validation work.
 
+## Demoscene competition build
+
+The title volley, F6 exhibition, chrome sine scroller and Linux competition
+archive are implemented. The competition archive includes code-generated
+music and terrain. The supplied music rights question below applies to the
+regular archive. Check the target venue's rules, runtime and hardware before
+submission. See [competition instructions](../packaging/COMPO.txt).
+
+## Preproduction — local playtest
+
+Last Snowman Standing joins Points in F2. Both support local PvP and CPU play.
+The one-life mode ends on knockout, compares health at timeout and draws on
+equal health. See [game rules](GAME_DESIGN_DOCUMENT.md#last-snowman-standing).
+Use the [readiness checklist](../packaging/PLAYTEST.md) and `tools/playtest.sh`
+for the Linux candidate. Human play, physical controllers and audio review
+remain open. Public distribution awaits music rights clearance.
+
 ## Build foundation — implemented
 
 C++17/CMake targets, the SFML 3.0.2 client baseline, pinned Catch2 3.7.1,
@@ -26,8 +43,7 @@ walls, hazards, slides, feedback, and replay consistency within the same build.
 The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD,
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
-LDtk import/export supports the documented subset. Additional modes remain
-future work. Gameplay rebinding is implemented below.
+LDtk import/export supports the documented subset. Gameplay rebinding is implemented below.
 
 The local match flow includes the 3/2/1 introduction, neutral-input gating,
 match-point indicators in both HUD sizes, and a results podium with immediate
