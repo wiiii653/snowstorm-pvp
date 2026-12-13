@@ -8,8 +8,8 @@ SNOWSTORM PVP     /     STAGE KIT
 
 Default play gives two humans three lives each and 90 seconds.
 With --koth, press Enter or A for a two-player match to 30 points or three
-minutes. With --ctf, the first team to two captures wins, with a three-minute
-limit. Release controls at the countdown.
+minutes. With --ctf, play 1v1 to two captures in three minutes. Use F2
+for 2v2. Release controls at the countdown.
 Esc leaves the exhibition. Left/Right on the title switches P2 to the CPU.
 F11 returns to a window. Use F2 to change modes. Settings are temporary.
 Use bin/snowstorm-pvp for regular play with persistent settings.

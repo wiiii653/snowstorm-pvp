@@ -134,7 +134,7 @@ TEST_CASE("First run can be dismissed and training pause choices are explicit","
     REQUIRE(menu.input({0,1,true})==MenuAction::Practice);
 }
 
-TEST_CASE("Practice uses ordinary alternating CTF teams for every bot count","[training][ctf]")
+TEST_CASE("Practice rounds two requested CTF bots up to three","[training][ctf]")
 {
     Settings local;
     changeMatchMode(local,MatchMode::CaptureTheFlag);
@@ -143,8 +143,9 @@ TEST_CASE("Practice uses ordinary alternating CTF teams for every bot count","[t
         const auto roster=practiceRoster(local,bots,ComputerDifficulty::Normal);
         World round(practiceRules(roster));
         REQUIRE(round.captureTheFlag());
+        REQUIRE(round.players().size()==(bots==1 ? 2 : 4));
         REQUIRE(roster.keyboard(0));
-        for (std::size_t i=1;i<=bots;++i)
+        for (std::size_t i=1;i<round.players().size();++i)
         {
             REQUIRE(roster.type(i)==Opponent::Computer);
             REQUIRE(flagTeam(i)==(i==2 ? 0 : 1));

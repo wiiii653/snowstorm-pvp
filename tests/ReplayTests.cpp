@@ -69,6 +69,7 @@ TEST_CASE("Recorded bot commands reproduce every retained tick after snapshot ev
     for (auto weather:{WeatherMode::Dynamic,WeatherMode::Clear,WeatherMode::Rain,WeatherMode::Snow,WeatherMode::Blizzard})
     for (std::size_t count=2;count<=4;++count)
     {
+        if (!validPlayerCount(mode,count)) continue;
         CAPTURE(mode,weather,count);
         MatchRules rules;
         rules.mode=mode;

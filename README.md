@@ -7,7 +7,7 @@ friends or the computer, build snow forts and dodge return fire from angry snowm
 
 On first launch, Snow School offers seven drills and a one-minute duel.
 Pick **Tutorial** on the title screen to revisit lessons and earn missing
-stars. **Practice** puts P1 with one to three bots in any of the four modes.
+stars. **Practice** puts P1 with one to three bots (one or three in Capture the Flag).
 Choose **Practice Setup** from pause to change bots, difficulty, arena or
 mode and start a fresh round. Practice has no score cutoff. Survival still
 ends on elimination. Neither training option changes your local roster.
@@ -39,8 +39,8 @@ reset one slot with confirmation. See [career rules](AgentDocs/PLAYER_STYLE.md#t
 Press **F2**, then **Left** once from Free for All and **Enter** to play.
 In the stage kit, run `./stage.sh --ctf` and press Enter or A for a Quick match.
 
-- **Team A** has P1 and P3. **Team B** has P2 and P4. Choose two or four
-  players for even teams. Three players gives P1 and P3 a 2v1 against P2.
+- **Team A** has P1 and P3. **Team B** has P2 and P4. Only 1v1 and 2v2
+  are available. Switching from three players adds a CPU in P4.
 - Touch the other team's flag and bring it to your base. Your flag must be
   home to score. Friendly snowballs pass through teammates.
 - A knockout drops the flag. Touch your own dropped flag to return it or
@@ -97,7 +97,7 @@ From the extracted archive run `./bin/snowstorm-pvp`. Press **F11** for
 fullscreen. For a live stage loop, launch with **`--demo`** or press **F6**
 at the title. **Enter** or **A** starts a fresh match with your own setup.
 Escape returns to the title. With animations on, the exhibition starts after
-20 idle seconds and returns to the title after each exhibition. The exhibition follows the selected mode and supports two to four bots.
+20 idle seconds and returns to the title after each exhibition. The exhibition uses the selected mode and roster size, including the 1v1 or 2v2 restriction in Capture the Flag.
 
 ![A live exhibition with the copper scroller](screenshots/exhibition.png)
 
@@ -122,8 +122,8 @@ or 15 points in 180 seconds. Standard requires 60, 40 or 30 in 300 seconds.
 On Linux, use a configured Release build with the client and tests enabled.
 Run `tools/playtest.sh build` on a graphical desktop or
 `xvfb-run -a tools/playtest.sh build` with Xvfb. The script builds, runs CTest,
-packages and extracts the game, validates maps, saves all four modes and renders
-three HUD previews. The printed folder contains the archive, checksum, check
+packages and extracts the game, validates maps, saves all four modes, checks legacy CTF migration and renders
+four HUD previews. The printed folder contains the archive, checksum, check
 log and extracted game. From its `snowstorm-playtest` subfolder run
 `bin/snowstorm-pvp --settings "$PWD/playtest.json"` for isolated settings.
 Follow the [readiness checklist](packaging/PLAYTEST.md) before wider testing.

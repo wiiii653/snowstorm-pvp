@@ -85,5 +85,9 @@ echo "Playtest output: $out"
         "$game" --settings "$mode.json" --no-audio --screenshot "$mode.png"
         test -s "$mode.png"
     done
+    # Check the packaged client's migration before launching any legacy CTF roster.
+    printf '%s\n' '{"version":1,"match_mode":"capture-the-flag","player_count":3}' > legacy-ctf.json
+    "$game" --settings legacy-ctf.json --save-settings
+    grep -Eq '"player_count"[[:space:]]*:[[:space:]]*4' legacy-ctf.json
     echo "Checks passed. See $out/$name/$guide"
 } 2>&1 | tee "$out/checks.log"

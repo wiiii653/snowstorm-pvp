@@ -34,6 +34,10 @@ struct BuildPlacement
     BuildStatus status;
 };
 enum class MatchMode { FreeForAll, KingOfTheHill, LastSnowmanStanding, CaptureTheFlag };
+[[nodiscard]] constexpr bool validPlayerCount(MatchMode mode, std::size_t count) noexcept
+{
+    return count>=2 && count<=maxPlayers && (mode!=MatchMode::CaptureTheFlag || count%2==0);
+}
 [[nodiscard]] constexpr std::size_t flagTeam(std::size_t slot) noexcept { return slot%2; }
 struct Flag
 {

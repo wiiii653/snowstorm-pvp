@@ -596,3 +596,87 @@ TEST_CASE("Four computers finish all three modes on every native map", "[multipl
             }
     }
 }
+
+TEST_CASE("Settings and World accept the same player counts for each mode","[multiplayer][ctf]")
+{
+    for (auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill,MatchMode::LastSnowmanStanding,MatchMode::CaptureTheFlag})
+    for (std::size_t count=0;count<=5;++count)
+    {
+        CAPTURE(mode,count);
+        const bool allowed=count==2 || count==4 || (count==3 && mode!=MatchMode::CaptureTheFlag);
+        CHECK(validPlayerCount(mode,count)==allowed);
+        Settings settings;
+        settings.mode=mode;
+        settings.playerCount=count;
+        MatchRules rules;
+        rules.mode=mode;
+        rules.playerCount=count;
+        if (allowed)
+        {
+            CHECK_NOTHROW(validateSettings(settings));
+            CHECK_NOTHROW(World(rules,openArena()));
+        }
+        else
+        {
+            CHECK_THROWS_AS(validateSettings(settings),std::invalid_argument);
+            CHECK_THROWS_AS(World(rules,openArena()),std::invalid_argument);
+        }
+    }
+}
+
+TEST_CASE("Setup balances CTF once and skips three in both directions","[multiplayer][ctf]")
+{
+    Settings draft;
+    draft.difficulty=ComputerDifficulty::Hard;
+    draft.controllerOnly[0]=true;
+    draft.slotTypes[2]=Opponent::Computer;
+    draft.slotDifficulties[2]=ComputerDifficulty::Easy;
+    cyclePlayerCount(draft,1);
+    REQUIRE(draft.playerCount==3);
+    changeMatchMode(draft,MatchMode::CaptureTheFlag);
+    REQUIRE(draft.playerCount==4);
+    CHECK(draft.controllerOnly[0]);
+    CHECK(draft.type(1)==Opponent::Human);
+    CHECK(draft.type(2)==Opponent::Computer);
+    CHECK(draft.aiLevel(2)==ComputerDifficulty::Easy);
+    CHECK(draft.type(3)==Opponent::Computer);
+    CHECK(draft.aiLevel(3)==ComputerDifficulty::Hard);
+    draft.slotTypes[3]=Opponent::Human;
+    for (int direction:{-1,1})
+    {
+        cyclePlayerCount(draft,direction);
+        CHECK(draft.playerCount==2);
+        cyclePlayerCount(draft,direction);
+        CHECK(draft.playerCount==4);
+        CHECK(draft.type(3)==Opponent::Human);
+    }
+    changeMatchMode(draft,MatchMode::KingOfTheHill);
+    CHECK(draft.playerCount==4);
+    CHECK(draft.scoreLimit==30);
+    cyclePlayerCount(draft,-1);
+    CHECK(draft.playerCount==3);
+}
+
+TEST_CASE("Legacy three-player CTF saves gain a fourth CPU after slot overrides","[multiplayer][ctf]")
+{
+    const auto settings=parseSettings(R"({"version":1,"match_mode":"capture-the-flag","player_count":3,
+        "match_preset":"quick","slots":[{"type":"human","difficulty":"normal","controller_only":true},
+        {"type":"computer","difficulty":"hard"},{"type":"computer","difficulty":"easy"},
+        {"type":"human","difficulty":"easy"}]})");
+    const auto path=std::filesystem::temp_directory_path()/"snowstorm-ctf-roundtrip.json";
+    saveSettings(path,settings);
+    const auto loaded=loadSettings(path);
+    std::filesystem::remove(path);
+    for (const auto* value:{&settings,&loaded})
+    {
+        CHECK(value->mode==MatchMode::CaptureTheFlag);
+        CHECK(matchPreset(*value)==MatchPreset::Quick);
+        CHECK(value->playerCount==4);
+        CHECK(value->controllerOnly[0]);
+        CHECK(value->type(1)==Opponent::Computer);
+        CHECK(value->aiLevel(2)==ComputerDifficulty::Easy);
+        CHECK(value->type(3)==Opponent::Computer);
+        CHECK(value->aiLevel(3)==ComputerDifficulty::Hard);
+    }
+    CHECK_THROWS((void)parseSettings(R"({"version":1,"match_mode":"capture-the-flag","player_count":5})"));
+}

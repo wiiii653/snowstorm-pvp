@@ -226,8 +226,8 @@ listed as a known limitation until tested on representative hardware.
 
 ## Capture the Flag
 
-Team A uses P1/P3 and Team B uses P2/P4. Three slots give Team A a 2v1
-advantage. Players start at their usual spawns and respawn at their team's
+Only equal teams can play. In 1v1, P1 faces P2. In 2v2, Team A uses P1/P3
+and Team B uses P2/P4. Players start at their usual spawns and respawn at their team's
 base. Friendly shots pass through allies. Knockouts give no points.
 
 A living player within 0.85 units and in sight of the opposing flag takes
