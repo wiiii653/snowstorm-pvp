@@ -26,13 +26,13 @@ folder. Review checks.log and the two HUD screenshots alongside the archive.
 
 ## Human checks
 
-- [ ] Play Points on Quick. Verify score, match point, respawn shield and results.
+- [ ] Play Free for All on Quick. Verify score, match point, respawn shield and results.
 - [ ] Play Last Snowman Standing on an open map and a cover map. Swap sides.
       Check three hits end the duel, no respawn appears and Rematch restores both
       players. Verify a snowman knockout awards the survivor the match.
 - [ ] Set 30 seconds. Let time expire with equal health, then with one player
       hit once. Verify a draw, then a win for higher health. Switch back to
-      Points and check the previous score limit.
+      Free for All and check the previous score limit.
 - [ ] Try Easy, Normal and Hard. Compare Classic and Tactical slides, fixed and
       dynamic weather, wall placement and flanking on the three cover maps.
 - [ ] Check shared-keyboard rollover with simultaneous movement and actions.

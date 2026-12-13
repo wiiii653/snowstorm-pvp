@@ -9,7 +9,7 @@
   F11 fullscreen    M mute    F1 controls    F2 match setup    Esc pause
   F4 access and bindings    F5 outfits    F6 exhibition from the title
 
-  Leave the animated title idle for 20 seconds to see two bots play.
+  Leave the animated title idle for 20 seconds to see two to four bots play.
   Press Enter or pad A during the demo to take over with a fresh match.
   Esc returns to the title. Left or Right there switches P2 to the CPU.
 
@@ -22,7 +22,7 @@
 
   For a quick stage duel, choose Last Snowman Standing in F2.
   Three hits and you're out. Most health wins at time. A tie is a draw.
-  Points mode gives you respawns. Score by knocking out your rival.
+  Free for All mode gives you respawns. Score by knocking out your rival.
   Slide through shots, build cover and think twice before hitting a snowman.
 
   Original synthesized score

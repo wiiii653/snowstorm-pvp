@@ -11,26 +11,36 @@ namespace snowstorm
 // A title-screen performance owns its own match. Nothing here borrows live match state.
 struct Exhibition
 {
-    explicit Exhibition(const Arena& arena, WeatherMode weather)
-        : world({5, 30*ticksPerSecond, SlideBalance::Classic, weather},arena)
+    explicit Exhibition(const Arena& arena, const MatchRules& rules)
+        : world(rules,arena)
     {
         feedback.reset(world);
     }
 
     World world;
     CombatFeedback feedback;
-    ComputerPlayer left{ComputerDifficulty::Hard};
-    ComputerPlayer right{ComputerDifficulty::Normal};
+    std::array<ComputerPlayer,maxPlayers> bots{ComputerPlayer{ComputerDifficulty::Hard},
+        ComputerPlayer{ComputerDifficulty::Normal},ComputerPlayer{ComputerDifficulty::Hard},
+        ComputerPlayer{ComputerDifficulty::Normal}};
 
     void step()
     {
-        const auto a=left.update(world,0);
-        const auto b=right.update(world,1);
-        world.step({a.movement,b.movement},{a.throwPressed,b.throwPressed},
-                   {a.buildPressed,b.buildPressed},{a.aim,b.aim},{true,true},
-                   {a.slidePressed,b.slidePressed});
+        std::array<Vector2,maxPlayers> movement{},aim{};
+        std::array<bool,maxPlayers> throws{},builds{},slides{},twinStick{};
+        for (std::size_t slot=0;slot<world.players().size();++slot)
+        {
+            const auto command=bots[slot].update(world,slot);
+            movement[slot]=command.movement;
+            aim[slot]=command.aim;
+            throws[slot]=command.throwPressed;
+            builds[slot]=command.buildPressed;
+            slides[slot]=command.slidePressed;
+            twinStick[slot]=true;
+        }
+        world.step(movement,throws,builds,aim,twinStick,slides);
         feedback.observe(world);
     }
+
 };
 
 class AttractMode
@@ -44,21 +54,24 @@ public:
         elapsed_=0;
     }
 
-    void start(const Arena& arena)
+    void start(const Arena& arena, MatchRules rules = {})
     {
         constexpr std::array weather{WeatherMode::Snow,WeatherMode::Blizzard,WeatherMode::Rain};
-        match_.emplace(arena,weather[next_]);
+        rules.weather=weather[next_];
+        rules.duration=30*ticksPerSecond;
+        rules.scoreLimit=5;
+        match_.emplace(arena,rules);
         next_=(next_+1)%weather.size();
         elapsed_=0;
     }
 
-    void advance(double seconds, const Arena& arena, bool autoStart)
+    void advance(double seconds, const Arena& arena, bool autoStart, MatchRules rules = {})
     {
         elapsed_+=std::clamp(seconds,0.0,0.25);
         if (!match_)
         {
             if (!autoStart) elapsed_=0;
-            else if (elapsed_>=20) start(arena);
+            else if (elapsed_>=20) start(arena,rules);
             return;
         }
         if (match_->world.result()!=MatchResult::Playing)

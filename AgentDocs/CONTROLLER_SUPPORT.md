@@ -45,24 +45,27 @@ do not repeat; right-stick deflection repeats shots at the normal cooldown.
 
 ## Assignment and safety
 
-Accessibility/F4 can rebind throw, build and slide for either player slot using
+Accessibility/F4 can rebind throw, build and slide for each of the four player slots using
 face buttons, shoulders, triggers or stick-clicks. Defaults preserve all aliases
 above. Menu A/B/Start and movement/aim axes stay fixed, so rebinding a gameplay
 action does not change menu navigation. Bindings survive device replacement and
-follow logical P1/P2 slots when swapping devices. See [accessibility](ACCESSIBILITY.md)
+follow logical P1–P4 slots when swapping devices. See [accessibility](ACCESSIBILITY.md)
 for capture, conflict handling and restore defaults. HUD/help use current bindings.
 
-The first two mapped controllers occupy the first available P1/P2 slots. Surviving
-controllers retain their slot after another disconnects. Keyboard controls remain
-available for either player. Keyboard movement takes priority over that player's
-left stick; active right-stick aiming still takes priority over movement-facing.
-Use Tab to swap controller slots (also useful for one controller plus P1 keyboard);
-this pauses play and requires explicit resume.
+The default two-player configuration keeps automatic P1/P2 pad assignment and
+both keyboard schemes. In matches with more slots or explicit controller-only
+choices, F2 marks which human slots use pads. Connected mapped controllers
+fill eligible slots in order when configuring them. A pad connected later can
+press Start/Options in F2 or pause to join the first vacant controller slot.
+F2 shows unassigned slots and requires all controller-only slots for play.
+Surviving controllers keep their slot when another disconnects. Tab rotates
+eligible pad slots and pauses play.
 
-Connection, resume, rematch, and reassignment require neutral sticks and released
-action/menu controls before pad input is accepted. Disconnect pauses the match,
-clears queued actions, and leaves keyboard fallback available. Focus loss pauses
-both players; controller buttons cannot resume while the window lacks focus.
+Connection, resume, rematch, and reassignment require neutral sticks and
+released buttons. A Start/Options join does not confirm the menu or generate
+a gameplay edge. Disconnect clears queued actions and pauses the match. A
+controller-only slot needs an assigned pad before resuming. Focus loss pauses
+all players and controllers cannot resume while the window lacks focus.
 
 ## Connection and diagnostics
 
@@ -98,7 +101,7 @@ to verify BUILD increments once; release below 35% to permit another press. C cl
 Throw counters count R1/RB and Cross/A press edges, not automatic stick-fired shots.
 
 F3/Escape returns to the originating menu or paused match; use Escape/Options/Menu to resume after
-releasing controls. Tab swaps player slots. While testing, pad menu/action buttons
+releasing controls. Left/Right changes the displayed pair and Tab rotates eligible pads. While testing, pad menu/action buttons
 are diagnostic input only: no shots, building, sliding, rematch, or match-time advancement.
 Focus loss and hotplug retain the normal pause/neutral-gating behavior.
 See the [physical playtest checklist and matrix](CONTROLLER_PLAYTEST.md).

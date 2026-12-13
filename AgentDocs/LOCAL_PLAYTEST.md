@@ -9,7 +9,7 @@ Physical controller compatibility is tracked separately in
 
 1. Open How to Play from the title, or F1. Read the help pages at the selected UI size. Each player should
    locate movement, throw, build, slide and aim lock without consulting this file.
-2. Use F2 to select Points and Quick Match (five points/three minutes). Keep the same map,
+2. Use F2 to select Free for All and Quick Match (five points/three minutes). Keep the same map,
    score/time, input devices and opponents throughout each comparison.
 3. Play one practice match. Check that F/K held fire feels comfortable, Ctrl
    preserves aim when retreating, and fresh presses still use rapid slide shots.

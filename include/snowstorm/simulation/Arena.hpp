@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/core/Movement.hpp"
+#include "snowstorm/core/PlayerSlot.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -35,6 +36,7 @@ struct Arena
     std::vector<Obstacle> obstacles;
     std::vector<Spawn> spawns;
     std::vector<ArenaProp> props{};
+    std::vector<Vector2> hillPoints{};
 };
 [[nodiscard]] Arena defaultArena();
 // Reject invalid geometry/IDs/spawns, then sort by stable IDs for tie-breaking.

@@ -38,7 +38,7 @@ From the extracted archive run `./bin/snowstorm-pvp`. Press **F11** for
 fullscreen. For a live stage loop, launch with **`--demo`** or press **F6**
 at the title. **Enter** or **A** starts a fresh match with your own setup.
 Escape returns to the title. With animations on, the exhibition starts after
-20 idle seconds and returns to the title after each duel.
+20 idle seconds and returns to the title after each exhibition. The exhibition follows the selected mode and supports two to four bots.
 
 ![A live exhibition with the copper scroller](screenshots/exhibition.png)
 
@@ -53,15 +53,15 @@ is the competition package. Linux runtime dependencies below still apply.
 ## Preproduction · local playtest
 
 Press **F2 → Mode → Last Snowman Standing**, then Enter. Each player gets
-three health and one life. A knockout ends the match, even if a snowman caused
-it. At timeout the player with more health wins. Equal health at timeout or two
-knockouts on the same tick give a draw. Rematch keeps the mode. **Points**
+three health and one life. The sole survivor wins after all impacts resolve.
+At timeout the highest remaining health wins. No survivors or tied highest
+health at timeout give a draw. Rematch keeps the mode. **Free for All**
 remains the default for new and existing settings.
 
 On Linux, use a configured Release build with the client and tests enabled.
 Run `tools/playtest.sh build` on a graphical desktop or
 `xvfb-run -a tools/playtest.sh build` with Xvfb. The script builds, runs CTest,
-packages and extracts the game, validates maps, saves both modes and renders
+packages and extracts the game, validates maps, saves all three modes and renders
 two HUD previews. The printed folder contains the archive, checksum, check
 log and extracted game. From its `snowstorm-playtest` subfolder run
 `bin/snowstorm-pvp --settings "$PWD/playtest.json"` for isolated settings.
@@ -70,7 +70,10 @@ Keep the regular playtest archive private pending music redistribution rights.
 
 ## Current status
 
-The build foundation and first local combat prototype are implemented: two
+F2 selects the local player count (two by default) and each slot's keyboard,
+controller, or AI setup. Human P3/P4 use controllers.
+
+The build foundation and first local combat prototype are implemented: two to four
 players share a screen-filling orthographic arena with fixed-step movement, boundary/obstacle
 collision, facing indicators, pause, and reset. Headless simulation tests cover
 movement, combat, respawn/protection, scoring, and match outcomes. The retro pixel-art scene includes directional winter sprites, snow tiles, ice
@@ -86,7 +89,7 @@ the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
 The original open arenas and three cover layouts are available; players can build
-temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. F5 changes player outfits. Networking is deferred;
+temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Players on the title or in F2 saves names, outfit colours and hats for all four local slots. Networking is deferred;
 its optional server is only a scaffold.
 
 The title features copper-style sine ribbons, an ice/chrome logo and layered pixel
@@ -99,6 +102,10 @@ the title animation; snow pauses when the title is hidden or the window loses fo
 
 ![Snowstorm PvP gameplay on Frosty Crossroads](screenshots/gameplay.png)
 
+The Players page previews the standing and walking outfits. Saving its draft
+preserves the current match. [Player editor](screenshots/players.png) ·
+[Customized match](screenshots/customized-match.png).
+
 ## First playable release
 
 Choose a **Human** or **Computer** opponent with **Left/Right** on the title
@@ -106,7 +113,7 @@ screen, then press Enter to play. A pad's left stick or D-pad also changes the
 choice; Start/A begins the match. P1 is human; P2 uses the selected control type.
 The computer navigates around cover, aims ahead of movement, strafes, dodges
 incoming shots, and builds defensively using normal gameplay rules. There are three selectable AI levels: Easy, Normal (default), and Hard. F2 selects
-the level; all use the same combat rules as humans. F2's **P2 Opponent** row also changes this choice and saves it
+the level; all use the same combat rules as humans. F2's per-slot choices also change player inputs and save them
 with the match settings. Title-screen changes last for the session unless saved
 through F2. Rematches retain the choice.
 
@@ -182,9 +189,9 @@ The client opens the shared-screen combat prototype:
 
 | Input | Action |
 | --- | --- |
-| WASD | Move P1 (blue by default) |
-| Arrow keys | Move P2 (orange by default) |
-| Escape | Pause/resume both players |
+| WASD | Move P1 |
+| Arrow keys | Move P2 |
+| Escape | Pause/resume all players |
 | F / K | P1 / P2 throw; hold to repeat at normal cooldown (configurable) |
 | Left Ctrl / Right Ctrl | P1 / P2 hold aim direction while moving |
 | G / L | P1 / P2 build a snow wall |
@@ -192,7 +199,7 @@ The client opens the shared-screen combat prototype:
 | R | Start a fresh match, clearing scores, health, and projectiles |
 | F1 | Controls and combat rules, paginated for the selected UI size |
 | F4 | Accessibility: rebinding, separate volumes, UI size |
-| F5 | Player Style: choose distinct P1/P2 outfit colours |
+| F5 | Players: edit all four local profiles |
 | F2 | Match setup, Quick/Standard presets, keyboard fire, slide balance |
 | F3 | Open/close the live controller check; pauses an active match |
 
@@ -200,7 +207,7 @@ Facing follows movement unless that player's Ctrl key is held; a reticle shows a
 Player labels, feet markers, and nearby health pips remain visible over cover.
 Characters use larger **28×36 native sprites** inspired by the originals, with
 floppy bobble hats, oversized heads and mittens, squat coats and stubby boots.
-Blue grins and orange smirks; rosy cheeks and wobbly pompoms give them a playful
+P1 grins and P2 smirks; rosy cheeks and wobbly pompoms give them a playful
 arcade look. Eight-frame waddling follows actual movement speed. Football-style slides extend one leg, tuck the trailing knee and
 brace a hand on the snow, with entry, glide and recovery poses. The northern edge
 has headroom to keep hats visible below the HUD. Optional motion follows match
@@ -209,7 +216,7 @@ Focus loss pauses the game;
 press Escape to resume, releasing movement keys before controlling players again.
 Players currently pass through each other; trees, snowmen, and snow walls block movement.
 Close the window to exit. Snowballs deal 1 damage; 3 hits eliminate a player.
-In Points mode, respawn takes 3 seconds and grants 1 second of protection, which ends if that
+In Free for All and King of the Hill, respawn takes 3 seconds and grants 1 second of protection, which ends if that
 player throws or builds. A throw has a 0.5-second cooldown; holding F/K repeats
 at this cadence by default. F2 can select Press Only. Fresh presses can spend
 rapid slide shots; holding never bypasses the normal firing cooldown.
@@ -279,10 +286,9 @@ and an open center; **Split Ridge** has broken ridges with a central crossing an
 edge flanks; **Polar Loop** has central cover, a shortcut and outer routes. All
 preserve four spawns and rotationally symmetric cover. Existing maps remain available.
 
-Open **Player Style** from the title or press **F5** to give each player a
-different outfit: Blue, Orange, Green, Red, Purple or Pink. Markers, HUD cards and
-results follow the choice; saving never restarts a match and gameplay is unchanged.
-See [player style](AgentDocs/PLAYER_STYLE.md).
+Open **Players** from the title or press **F5** to edit any local profile.
+Outfits, names, caps and shape cues identify the four slots. Saving preserves
+the match in progress. See [player profiles](AgentDocs/PLAYER_STYLE.md).
 
 Open **Accessibility** from the menus or **F4** to rebind either player's keyboard
 actions and controller throw/build/slide, adjust music and effects separately,
@@ -331,7 +337,7 @@ rematches directly. L1/LB and Square/X also build. R1/RB and
 Cross/A throw once per press. Stick fire keeps
 the normal cooldown during slides; fresh throw-button presses can spend the rapid shots.
 
-The first two connected mapped pads become P1/P2. Tab swaps pad slots and pauses;
+The default two-player setup assigns the first two mapped pads to P1/P2. For three or four players, F2 assigns pads to controller slots. Press Start/Options on an idle pad to join a vacant controller slot. Tab rotates eligible pad slots and pauses;
 keyboard fallback remains available. Disconnecting pauses play. Return sticks to
 center and release buttons before resuming. Shots retain fixed speed/damage.
 

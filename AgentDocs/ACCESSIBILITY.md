@@ -11,6 +11,17 @@ settings before applying them; failed saves retain the active preferences and
 allow retry. Cancel discards changes, including binding edits. F4 from F2 updates
 preferences while preserving any unsaved match-setup choices.
 
+## Player identity
+
+Players on the title, in F2 or via F5 offers four one-slot pages at either UI size.
+Left/Right on Name cycles presets using the keyboard, D-pad or left stick.
+Enter/A opens text entry, Backspace deletes, Enter/A accepts and Escape/B
+cancels the edit. Save Players or Start saves all four slots. A paused match keeps
+its timer and score. Resume requires released gameplay inputs.
+Names, numbered badges, cross, diamond, square, and triangle reticles, and one to four marker bars
+supplement colour. Green, pink, red and purple extend the original blue/orange pair. Duplicate colours are skipped. Animations Off keeps the preview still.
+Human readability under colour-vision differences remains to be tested.
+
 ## Audio
 
 Music and Effects each range from 0 to 100 percent in five-point steps. Defaults
@@ -59,7 +70,7 @@ Select Controller Bindings and a player/action, then press Enter/A to capture
 one face button, shoulder, trigger or stick-click. Capture can use either
 connected pad. Start or keyboard Escape cancels capture. B is bindable during
 pad capture; outside capture it goes back. Throw, build and slide are configurable
-per player slot. Movement/aim stick axes and menu navigation stay fixed.
+per player slot (P1–P4). Movement/aim stick axes and menu navigation stay fixed.
 
 Defaults are A/RB for throw, X/LB/RT for build, and LT for slide.
 PlayStation equivalents are Cross/R1, Square/L1/R2 and L2. Rebinding an
@@ -72,6 +83,6 @@ Both triggers retain the 55-percent activation / 35-percent release hysteresis.
 Settings use version-1 optional fields `music_volume`, `effects_volume`, `ui_scale`,
 `keyboard_bindings`, and `controller_bindings`; omitted fields retain defaults.
 See [settings format](MAPS_AND_SETTINGS.md). Outfit colours are chosen separately
-in [Player Style](PLAYER_STYLE.md); the default Blue/Orange pair is the most
-colour-vision-friendly choice. Hardware controller comfort and
+in the [Players editor](PLAYER_STYLE.md). Slot numbers and reticle shapes
+supply independent identification. Hardware controller comfort and
 human readability still require [physical playtests](CONTROLLER_PLAYTEST.md).

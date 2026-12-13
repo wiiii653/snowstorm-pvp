@@ -36,6 +36,9 @@ void CombatFeedback::observe(const World &world)
     {
         const auto kind = hit.outcome == HitOutcome::SlideBlock  ? NoticeKind::SlideBlock
                           : hit.outcome == HitOutcome::Protected ? NoticeKind::Protected
+                          : hit.outcome == HitOutcome::ShieldBlock ? NoticeKind::ShieldBlock
+                          : hit.power == PowerUp::GiantSnowball ? NoticeKind::GiantHit
+                          : hit.power == PowerUp::TripleShot ? NoticeKind::TripleHit
                           : hit.owner == World::environmentOwner ? NoticeKind::SnowmanHit
                                                                  : NoticeKind::Hit;
         notices_[hit.player] = {kind, world.tick() + 45};
@@ -62,7 +65,7 @@ void CombatFeedback::observe(const World &world)
             bursts_.push_back({events_.back(), world.tick()});
         }
     };
-    for (std::size_t i = 0; i < 2; ++i)
+    for (std::size_t i = 0; i < world.players().size(); ++i)
     {
         const auto &now = world.players()[i];
         const auto &old = previous_[i];
@@ -126,19 +129,19 @@ void CombatFeedback::observe(const World &world)
         const auto old = std::find_if(props_.begin(), props_.end(),
                                       [&](const auto &value) { return value.id == prop.id; });
         if (old != props_.end() && old->bulbsIntact && !prop.bulbsIntact)
-            emit(ArcadeCue::Shatter, prop.center, 2);
+            emit(ArcadeCue::Shatter, prop.center, World::environmentOwner);
     }
     if (result_ == MatchResult::Playing && world.result() != MatchResult::Playing)
-        emit(ArcadeCue::Finish, {}, 2);
+        emit(ArcadeCue::Finish, {}, World::environmentOwner);
     props_ = world.obstacles();
     result_ = world.result();
     previous_ = world.players();
     tick_ = world.tick();
 }
-std::array<PlayerFeedback, 2> CombatFeedback::values() const
+std::array<PlayerFeedback, maxPlayers> CombatFeedback::values() const
 {
-    std::array<PlayerFeedback, 2> result;
-    for (std::size_t i = 0; i < 2; ++i)
+    std::array<PlayerFeedback, maxPlayers> result{};
+    for (std::size_t i = 0; i < previous_.size(); ++i)
     {
         const auto &track = tracks_[i];
         result[i] = {track.recoil.peek(),

@@ -1,7 +1,7 @@
 #include "Exhibition.hpp"
 #include "LocalPlay.hpp"
 #include "MatchPoint.hpp"
-#include "PlayerStyle.hpp"
+#include "PlayerSprite.hpp"
 #include "snowstorm/simulation/World.hpp"
 #include "snowstorm/core/Input.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -10,14 +10,14 @@ using namespace snowstorm;
 
 TEST_CASE("Match point identifies either contender and clears after the match", "[local-play][hud]")
 {
-    REQUIRE(matchPointMask({3, 2}, 5, true) == 0);
-    REQUIRE(matchPointMask({4, 2}, 5, true) == 1);
-    REQUIRE(matchPointMask({2, 4}, 5, true) == 2);
-    REQUIRE(matchPointMask({4, 4}, 5, true) == 3);
-    REQUIRE(matchPointMask({0, 0}, 1, true) == 3);
-    REQUIRE(matchPointMask({4, 4}, 5, false) == 0);
-    REQUIRE(matchPointMask({5, 4}, 5, false) == 0);
-    REQUIRE(matchPointMask({0, 0}, 0, true) == 0);
+    REQUIRE(matchPointMask({3, 2}, 5, true, 2) == 0);
+    REQUIRE(matchPointMask({4, 2}, 5, true, 2) == 1);
+    REQUIRE(matchPointMask({2, 4}, 5, true, 2) == 2);
+    REQUIRE(matchPointMask({4, 4}, 5, true, 2) == 3);
+    REQUIRE(matchPointMask({0, 0}, 1, true, 2) == 3);
+    REQUIRE(matchPointMask({4, 4}, 5, false, 2) == 0);
+    REQUIRE(matchPointMask({5, 4}, 5, false, 2) == 0);
+    REQUIRE(matchPointMask({0, 0}, 0, true, 2) == 0);
     REQUIRE(matchPointLabel(1, false, false) == "P1 MATCH POINT");
     REQUIRE(matchPointLabel(1, false, true) == "P1 MATCH PT");
     REQUIRE(matchPointLabel(2, false, false) == "P2 MATCH POINT");
@@ -37,7 +37,7 @@ TEST_CASE("Local menus expose couch play actions and wrap selection", "[local-pl
     REQUIRE(menu.input(command)==MenuAction::Start);
     command={}; command.vertical=-1;
     REQUIRE(menu.input(command)==MenuAction::None);
-    REQUIRE(menu.selected==LocalMenu::titleRows-1);
+    REQUIRE(menu.selected==5);
     command={}; command.confirm=true;
     REQUIRE(menu.input(command)==MenuAction::Quit);
     menu.show(LocalScreen::Paused);
@@ -63,7 +63,7 @@ TEST_CASE("Local menus expose couch play actions and wrap selection", "[local-pl
 TEST_CASE("Accessibility and binding menus save without requesting a new match", "[local-play][accessibility]")
 {
     LocalMenu menu;
-    menu.selected=3;
+    menu.selected=2;
     MenuCommand command; command.confirm=true;
     REQUIRE(menu.input(command)==MenuAction::Accessibility);
     menu.show(LocalScreen::Accessibility);
@@ -98,90 +98,44 @@ TEST_CASE("Nested accessibility and help preserve the originating music stream",
     REQUIRE_FALSE(titleMusicContext(S::Accessibility,S::Paused,S::Paused,S::Paused,S::Paused));
     REQUIRE_FALSE(titleMusicContext(S::Controls,S::Paused,S::Results,S::Title,S::Paused));
     REQUIRE_FALSE(titleMusicContext(S::Settings,S::Settings,S::Controls,S::Accessibility,S::ControllerTest));
-    REQUIRE(titleMusicContext(S::PlayerStyle,S::Paused,S::Paused,S::Paused,S::Paused,S::Title));
-    REQUIRE_FALSE(titleMusicContext(S::PlayerStyle,S::Title,S::Title,S::Title,S::Title,S::Results));
+    REQUIRE(titleMusicContext(S::Players,S::Paused,S::Paused,S::Paused,S::Paused,S::Title));
+    REQUIRE_FALSE(titleMusicContext(S::Players,S::Title,S::Title,S::Title,S::Title,S::Results));
 }
 
-TEST_CASE("Player style menu changes outfits and saves without a new match", "[local-play][style]")
+TEST_CASE("Cycling profile colors skips every occupied palette", "[local-play][profiles]")
 {
-    LocalMenu menu;
-    menu.selected=2;
-    MenuCommand command; command.confirm=true;
-    REQUIRE(menu.input(command)==MenuAction::PlayerStyle);
-    menu.show(LocalScreen::PlayerStyle);
-    command={}; command.horizontal=-1;
-    REQUIRE(menu.input(command)==MenuAction::PreviousValue);
-    command={}; command.vertical=1;
-    (void)menu.input(command);
-    REQUIRE(menu.selected==1);
-    (void)menu.input(command);
-    REQUIRE(menu.selected==0);
-    command={}; command.start=true;
-    REQUIRE(menu.input(command)==MenuAction::Apply);
-    command={}; command.back=true;
-    REQUIRE(menu.input(command)==MenuAction::Cancel);
-}
-
-TEST_CASE("Outfit cycling never selects the other player's outfit", "[local-play][style]")
-{
-    REQUIRE(cycleOutfit(Outfit::Blue,Outfit::Orange,1)==Outfit::Green);
-    REQUIRE(cycleOutfit(Outfit::Green,Outfit::Orange,-1)==Outfit::Blue);
-    REQUIRE(cycleOutfit(Outfit::Blue,Outfit::Orange,-1)==Outfit::Pink);
-    REQUIRE(cycleOutfit(Outfit::Pink,Outfit::Blue,1)==Outfit::Orange);
-    for (int current=0;current<outfitCount;++current)
-        for (int taken=0;taken<outfitCount;++taken)
+    auto profiles=defaultPlayerProfiles;
+    cycleProfileColor(profiles,0,1);
+    REQUIRE(profiles[0].colorId==4);
+    cycleProfileColor(profiles,0,-1);
+    REQUIRE(profiles[0].colorId==0);
+    cycleProfileColor(profiles,0,-1);
+    REQUIRE(profiles[0].colorId==5);
+    for (std::size_t slot=0;slot<profiles.size();++slot)
+        for (int step=0;step<12;++step)
         {
-            if (current==taken) continue;
-            Outfit outfit=static_cast<Outfit>(current);
-            for (int step=0;step<outfitCount*2;++step)
-            {
-                outfit=cycleOutfit(outfit,static_cast<Outfit>(taken),step%3==0 ? -1 : 1);
-                REQUIRE(validOutfit(outfit));
-                REQUIRE(static_cast<int>(outfit)!=taken);
-            }
+            cycleProfileColor(profiles,slot,step%3==0 ? -1 : 1);
+            REQUIRE(profiles[slot].colorId<playerColorIds.size());
+            for (std::size_t other=0;other<profiles.size();++other)
+                if (slot!=other) REQUIRE(profiles[slot].colorId!=profiles[other].colorId);
         }
 }
 
-TEST_CASE("Outfit recolouring swaps only team colours within each player block", "[local-play][style]")
+TEST_CASE("Unified outfit ramps remap only the current bank and retain distinct markers", "[local-play][style]")
 {
-    using playerStyle::palette;
-    // Two columns by two rows: one player block per row.
-    const auto& blue=palette(Outfit::Blue).team;
-    const auto& orange=palette(Outfit::Orange).team;
-    std::array<std::uint8_t,16> pixels{
-        blue[0][0],blue[0][1],blue[0][2],255, 28,43,65,255,
-        orange[4][0],orange[4][1],orange[4][2],255, blue[1][0],blue[1][1],blue[1][2],0};
-    playerStyle::recolor(pixels.data(),2,2,Outfit::Green);
-    const auto& green=palette(Outfit::Green).team;
-    REQUIRE(pixels[0]==green[0][0]); REQUIRE(pixels[1]==green[0][1]); REQUIRE(pixels[2]==green[0][2]);
-    REQUIRE(pixels[3]==255);
-    REQUIRE(pixels[4]==28); REQUIRE(pixels[5]==43); REQUIRE(pixels[6]==65);
-    REQUIRE(pixels[8]==green[4][0]); REQUIRE(pixels[9]==green[4][1]); REQUIRE(pixels[10]==green[4][2]);
-    // Transparent pixels and the other block's source colours are not repainted.
-    REQUIRE(pixels[12]==blue[1][0]); REQUIRE(pixels[15]==0);
-    auto unchanged=pixels;
-    playerStyle::recolor(unchanged.data(),2,2,Outfit::Blue);
-    REQUIRE(unchanged[0]==green[0][0]);
-}
-
-TEST_CASE("Outfit palettes keep defaults and distinct readable identities", "[local-play][style]")
-{
-    REQUIRE(playerStyle::palette(Outfit::Blue).marker==playerStyle::Rgb{104,188,233});
-    REQUIRE(playerStyle::palette(Outfit::Orange).marker==playerStyle::Rgb{255,170,82});
-    for (int a=0;a<outfitCount;++a)
-    {
-        const auto& first=playerStyle::palettes[static_cast<std::size_t>(a)];
-        REQUIRE(first.label.size()<=6);
-        // Markers stay light enough to read on the dark ink badge behind them.
-        REQUIRE(first.marker[0]+first.marker[1]+first.marker[2]>=330);
-        for (int b=a+1;b<outfitCount;++b)
+    using namespace playerSprite;
+    REQUIRE(palettes[0][1]==0x68bce9);
+    REQUIRE(palettes[1][1]==0xffaa52);
+    REQUIRE(remapPixel(0x3984cfff,0,2,0)==0x349654ff);
+    REQUIRE(remapPixel(0x4ea09fff,1,2,0)==0xd64246ff);
+    REQUIRE(remapPixel(0x1c2b41ff,0,2,0)==0x1c2b41ff);
+    REQUIRE(remapPixel(0x68bce900,1,2,0)==0x68bce900);
+    for (std::size_t a=0;a<palettes.size();++a)
+        for (std::size_t b=a+1;b<palettes.size();++b)
         {
-            const auto& second=playerStyle::palettes[static_cast<std::size_t>(b)];
-            REQUIRE(first.label!=second.label);
-            REQUIRE(first.team[0]!=second.team[0]);
-            REQUIRE(first.marker!=second.marker);
+            REQUIRE(palettes[a][0]!=palettes[b][0]);
+            REQUIRE(palettes[a][1]!=palettes[b][1]);
         }
-    }
 }
 
 TEST_CASE("Rebinding swaps keyboard conflicts and sampled commands use new keys", "[local-play][bindings]")
@@ -231,7 +185,10 @@ TEST_CASE("Setup and help share navigation without leaking combat actions", "[lo
     MenuCommand command;
     command.vertical=-1;
     (void)menu.input(command);
-    REQUIRE(menu.selected==setupRowCount(MatchMode::Points)-1);
+    REQUIRE(menu.selected==LocalMenu::settingsRows-1);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Players);
+    menu.selected=0;
     command={}; command.horizontal=1;
     REQUIRE(menu.input(command)==MenuAction::NextValue);
     command={}; command.confirm=true;
@@ -313,20 +270,39 @@ TEST_CASE("Match introduction pauses safely and resets for a rematch", "[local-p
     REQUIRE(menu.input({0,0,true,false,false})==MenuAction::Restart);
 }
 
-TEST_CASE("Last Snowman Standing setup skips the score row and wraps at weather", "[menus]")
+TEST_CASE("Players pages and saves route to their originating menu", "[local-play][profiles]")
+{
+    LocalMenu menu;
+    MenuCommand confirm;
+    confirm.confirm=true;
+    menu.selected=4;
+    REQUIRE(menu.input(confirm)==MenuAction::Players);
+    menu.show(LocalScreen::Players);
+    REQUIRE(menu.input(confirm)==MenuAction::NextValue);
+    menu.selected=1;
+    REQUIRE(menu.input(confirm)==MenuAction::EditName);
+    REQUIRE(menu.input({-1})==MenuAction::PreviousValue);
+    menu.selected=4;
+    REQUIRE(menu.input(confirm)==MenuAction::Apply);
+    REQUIRE(menu.input({0,0,false,true})==MenuAction::Cancel);
+    using S=LocalScreen;
+    REQUIRE(titleMusicContext(S::Players,S::Title,S::Paused,S::Paused,S::Paused,S::Settings));
+    REQUIRE_FALSE(titleMusicContext(S::Players,S::Paused,S::Title,S::Title,S::Title,S::Settings));
+}
+TEST_CASE("Last Snowman Standing setup skips the score row and wraps at Players", "[menus]")
 {
     LocalMenu menu;
     menu.show(LocalScreen::Settings);
     constexpr auto mode=MatchMode::LastSnowmanStanding;
-    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Mode);
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Preset);
     MenuCommand command;
     command.vertical=-1;
     (void)menu.input(command,mode);
-    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Weather);
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Players);
     command.vertical=1;
-    for (int i=0;i<4;++i) (void)menu.input(command,mode);
+    for (int i=0;i<3;++i) (void)menu.input(command,mode);
     REQUIRE(setupRow(menu.selected,mode)==SetupRow::Duration);
-    REQUIRE(setupRow(menu.selected,MatchMode::Points)==SetupRow::Score);
+    REQUIRE(setupRow(menu.selected,MatchMode::FreeForAll)==SetupRow::Score);
 }
 
 TEST_CASE("Title exhibition respects idle time and runs an isolated fixed step match", "[menus][demo]")
@@ -345,7 +321,12 @@ TEST_CASE("Title exhibition respects idle time and runs an isolated fixed step m
     REQUIRE(mode.current()->world.rules().weather==WeatherMode::Snow);
     mode.cancel();
     REQUIRE_FALSE(mode.current());
-    mode.start(arena);
+    MatchRules rules;
+    rules.playerCount=4;
+    rules.mode=MatchMode::LastSnowmanStanding;
+    mode.start(arena,rules);
+    REQUIRE(mode.current()->world.players().size()==4);
+    REQUIRE(mode.current()->world.rules().mode==rules.mode);
     REQUIRE(mode.current()->world.rules().weather==WeatherMode::Blizzard);
     for (int i=0;i<122 && mode.current()->world.result()==MatchResult::Playing;++i)
         mode.advance(.25,arena,false);

@@ -7,7 +7,9 @@ Left/Right to change it, Enter to save and start a fresh match, or Escape/F2 to
 cancel to the originating menu or paused match. Escape then resumes a paused match.
 D-pad/left stick selects and changes values; Cross/A or Start applies, Circle/B
 cancels. Applying clears scores, entities, effects, timers, and held inputs.
-A bad map or failed settings save leaves the existing match intact.
+Enter/A on the Players row opens the profile editor. Saving there returns to
+setup and preserves the current match. An invalid map or failed settings save
+keeps the existing match intact and the draft open.
 
 Options are arena, score limit (1..50), duration (30..1800 seconds in 30-second
 steps), movement/aim radial deadzones (0..50%), combat animations, and window
@@ -18,19 +20,20 @@ bundled native JSON maps contain six holiday props with different layouts.
 The bundled LDtk map also has an empty Collision layer. Custom map collision
 rectangles remain supported; temporary player-built snow walls are unchanged.
 
-The **P2 Opponent** row selects Human (default) or Computer. Enter saves
-the choice and starts a fresh match. The title screen also changes the opponent
-with Left/Right or P1 pad left stick/D-pad; those changes are session choices
-until saved through F2. Human P2 movement/combat input is ignored in Computer mode.
+**Player Count** selects two (default), three or four participants. P1 and P2
+choose Human/Keyboard, Human/Controller or CPU Easy/Normal/Hard. P3 and P4
+choose Human/Controller or a CPU level. F2 shows unassigned controller slots.
+Press Start/Options on an idle mapped controller to fill a vacancy, then release
+the controls. Required pads must be assigned to start. Two-player title
+Left/Right still toggles P2 Human/Computer for the session.
 
-The first row selects Mode. Optional version-1 `match_mode` accepts `points`
-(default) or `last_snowman_standing`. The latter hides the score row and
-preserves the validated score limit. Its presets change duration only.
+Last Snowman Standing hides the score row and preserves the validated score
+limit for later score-mode matches. Its presets change duration only.
 
-The second row offers Quick (5 points/180 seconds) and Standard (10/300) match
+The first row offers Quick (5 points/180 seconds) and Standard (10/300) match
 presets, changing score/time only. Custom limits display Custom. Other rows
 select keyboard firing (Hold or Press by default, or Press Only), slide
-balance (Classic by default, or Tactical), AI difficulty and weather. Classic uses three rapid shots and
+balance (Classic by default, or Tactical), and weather. Classic uses three rapid shots and
 a 90-tick cooldown; Tactical uses one rapid shot and a 150-tick cooldown. Both
 use the same weather-dependent duration, speed, immunity, and collision rules;
 the clear-weather baseline is 36 ticks.
@@ -58,16 +61,59 @@ use those defaults. `opponent` is
 settings without this field continue to select Human. Only `version: 1` is required;
 omitted fields use defaults. `level` is an optional LDtk level identifier.
 
+F2 **Mode** selects Free for All, King of the Hill, or Last Snowman Standing.
+`match_mode` saves `free-for-all` (default), `king-of-the-hill`, or
+`last-snowman-standing`. Legacy `points` and `last_snowman_standing` still load. The optional strict boolean `present_drops` overrides the
+mode default. When omitted, drops are on in King of the Hill and off in both
+other modes. Changing Mode in F2 restores that mode's default until toggled.
+`objective_seed` is an optional integer from 0 to 2147483647 (default 0).
+It seeds both objective sequences independently of `weather_seed`.
+Version 1 files without these fields retain Free for All with drops off.
+
 Additional optional fields are `ai_difficulty` (`easy`, `normal`, `hard`; default
 `normal`), `music_volume` (integer 0..100, default 25), `effects_volume` (0..100,
 default 35), and `ui_scale` (1 or 2; default 1). UI scale is independent of window
 pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus;
 it saves presentation/input preferences without starting a fresh match.
-Difficulty remains an F2 match choice and is also shown on the Computer title entry.
+Difficulty is a per-slot F2 match choice and P2's level also appears on the two-player Computer title entry.
 
-`outfits` is an optional object with `p1`/`p2` strings `blue`, `orange`, `green`,
-`red`, `purple` or `pink` (defaults `blue`/`orange`). The two outfits must differ.
-[Player Style](PLAYER_STYLE.md) saves them without starting a fresh match.
+The optional integer `player_count` is 2..4. The optional `slots` array uses
+P1 through P4 order. Each supplied entry has a `type` (`"human"` or
+`"computer"`), a `difficulty` (`"easy"`, `"normal"`, or `"hard"`), and an
+optional `controller_only` boolean. That flag defaults false for P1/P2 and is
+always true for human P3/P4. Omitted entries use defaults and any available
+legacy P2 `opponent` and `ai_difficulty` values. A supplied P2 slot takes
+precedence over the legacy fields. Saving writes both forms.
+
+The optional `players` array uses slot order P1 through P4.
+
+```json
+{
+  "version": 1,
+  "players": [
+    {"name": "BRISK", "colorId": "pink", "hatId": "stripe"},
+    {"name": "HOLLY", "colorId": "green", "hatId": "contrast"}
+  ]
+}
+```
+
+Names accept up to ten bitmap characters drawn from ASCII letters (folded to
+uppercase), digits, spaces, and `- / . : +`. Unsupported characters are dropped and outer
+spaces are trimmed. An empty result uses the slot default. P2's role names
+`P2` and `CPU` follow the opponent selection; a personal name survives a switch.
+Colour IDs in cycle order are `blue`, `orange`, `green`, `pink`, `red`, `purple`.
+Hat IDs are `classic`, `stripe`, `contrast`. Missing or malformed profiles and
+unknown field values fall back per field. Defaults are P1/blue/classic and
+P2 (CPU for computer)/orange/classic, P3/green/stripe, and P4/pink/contrast.
+A duplicate colour advances to the next unused palette in cycle order, wrapping
+after purple. Extra profile entries are ignored. Saving writes four slots and
+retains version 1 compatibility.
+
+If `players` is absent, a legacy `outfits` object with `p1`/`p2` strings
+migrates to the matching profile colours. Legacy objects require distinct
+colours. Saving writes only `players`. Older profile colour IDs `mint`,
+`plum`, `gold`, and `slate` map to `green`, `pink`, `red`, and `purple`
+respectively. Names and cap choices carry forward.
 
 `weather` accepts `dynamic` (default), `clear`, `rain`, `snow`, or `blizzard`.
 `weather_seed` is an integer 0..2147483647, default 0. F2 selects the mode; JSON
@@ -145,9 +191,17 @@ fit a nonnegative signed 32-bit integer. The arena ID uses 1..64 lowercase lette
 digits, hyphens or underscores; names use 1..40 printable ASCII characters.
 At most 576 finite, positive, nonoverlapping cover rectangles fit inside the arena.
 There must be 2..16 spawns, with nonoverlapping 0.35-radius footprints clear of
-cover and arena edges. Validation sorts entries by stable ID. The two lowest
-spawn IDs start P1/P2; respawns choose the farthest valid point from the living
-opponent, breaking ties by ID. All spawn footprints prohibit building.
+cover and arena edges. Validation sorts authored spawns by stable ID. The
+first two to four start the active slots and any additional authored positions
+remain valid respawn candidates. The five native arenas provide four symmetric
+spawns. Legacy JSON/LDtk maps with fewer positions generate missing starts
+in memory. A half-unit swept grid finds cells reachable from all authored
+spawns with clearance. Each added spawn maximizes distance to its nearest
+existing spawn, with stable grid order for ties and at least two units of
+spacing. If there is too little connected space, F2 keeps the draft open and
+reports the map error. Two-player maps keep their original spawn set.
+Respawns maximize the distance to the nearest living opponent, breaking ties
+by spawn ID. All spawn footprints prohibit building.
 
 ```sh
 ./build-debug/snowstorm_client --validate-map data/maps/frosty-crossroads.json
@@ -156,6 +210,24 @@ opponent, breaking ties by ID. All spawn footprints prohibit building.
 
 Validation runs without a display or controller initialization. Files larger
 than 2 MiB, unsupported versions and invalid geometry fail with an error.
+
+### Hill points and gift sites
+
+Native maps may include `"hill_points": [{"x": 8, "y": 12}, {"x": 16, "y": 12}]`.
+LDtk accepts optional `HillPoint` entities in the existing `Spawns` layer.
+They use cell centers and require no fields. LDtk-to-JSON export preserves them.
+Array/entity order is part of the seeded hill sequence. Duplicate coordinates
+are collapsed. A lone valid point is a fixed hill.
+
+For King of the Hill, each authored point needs room for a 1.6-unit circle free
+of the arena edge, permanent cover and holiday props, with a path from every
+spawn. If points are absent or empty, World generates valid sites. It searches
+swept half-unit grid links with player clearance and intersects the reachable
+sites from all spawns. The search is conservative on very narrow custom passages.
+Invalid authored sites or maps with no suitable hill fail King of the Hill setup.
+Gifts use the same common reachability search and a 0.45-unit footprint. Drops
+recheck routes when temporary walls are present and skip the interval if no valid
+site remains. Walls cannot overlap a current gift.
 
 ### Holiday props
 

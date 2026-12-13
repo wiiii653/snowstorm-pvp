@@ -11,7 +11,7 @@ Project the flat world with an axis-aligned orthographic ground plane so the are
 fills almost the full window, leaving narrow margins for the HUD. Keep horizontal
 and vertical board edges straight, with no shear or cross-axis drift. Object height
 uses a vertical screen offset for a pixel-art 2.5D look. Keep the whole arena visible on one shared
-camera; both players must remain visible. Collision and facing use world coordinates.
+camera; all players must remain visible. Collision and facing use world coordinates.
 Do not make gameplay speed or aiming depend on viewport size or render frame rate.
 
 ## MVP controls and screens
@@ -23,8 +23,7 @@ Do not make gameplay speed or aiming depend on viewport size or render frame rat
 
 F/K throwing, health pips, scores, timer, respawn countdowns, protection outlines,
 results, R rematch, and G/L building are implemented. Title, pause, results, and
-F2 setup support keyboard and controller navigation. Player Style (title or F5)
-chooses distinct outfit palettes; see [player style](PLAYER_STYLE.md). Arrows or D-pad/left stick select, Enter/Cross/A confirms, Escape/Circle/B
+F2 setup and Players support keyboard and controller navigation. Arrows or D-pad/left stick select, Enter/Cross/A confirms, Escape/Circle/B
 goes back. Pad Start plays/resumes/rematches directly. Q returns to title from pause/results.
 See [maps and settings](MAPS_AND_SETTINGS.md) for setup controls and persistence.
 Show a player-colored placement outline when valid and a muted red outline when
@@ -61,11 +60,11 @@ are edge-triggered; held keyboard and right-stick fire use the normal cooldown.
 - Main menu: play local, match setup, how to play, and quit; show assigned devices.
 - Title opponent choice: Left/Right or P1 pad left stick/D-pad toggles Human and
   Computer for P2. Enter/Start/A starts with that choice. F2 also offers a saved
-  P2 Opponent row. In Computer mode the HUD labels P2 as CPU, shows its slide
+  slot configuration. In Computer mode the HUD labels the slot as CPU, shows its slide
   readiness.
 - Local setup: show both control sets and player identities, then start the match.
 - Playing: separate labeled health/score/cooldown displays and a shared match timer.
-- Escape: pause both players; offer resume, restart, setup, help, pad swap, and title.
+- Escape: pause all players; offer resume, restart, setup, help, pad swap, and title.
 - Results: scores, winner/draw reason, rematch, setup, help, and return to title.
 - F1/help: paginated controls and combat, current bindings, and hazard exceptions.
 - Show a release-controls prompt while start/resume is gated; simulation stays frozen.
@@ -171,30 +170,30 @@ freezes during pause/results, with no camera shake or flashes. See [weather](WEA
 ## Christmas demoscene HUD
 
 Three frosted metal scoreboard panels use dark scanline faces, copper trim,
-candy-cane side rails, holly and a thin pine/light garland. P1/P2 (or CPU) retain
-blue/orange identity colours. Scores have recessed two-digit chrome displays;
+candy-cane side rails, holly and a thin pine/light garland. Player names and slot labels use their chosen identity colours. Scores have recessed two-digit chrome displays;
 the shared three-times-size timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
-Last Snowman Standing shows HP in the score boxes, ONE LIFE below the timer,
-and knockout or timeout results with remaining health. Suppress match point,
-score popups and respawn countdowns in this mode.
+Last Snowman Standing shows HP, ONE LIFE, and results ranked by remaining health.
+Score popups and respawn countdowns apply only to the score modes.
 
-In Points, when either player is one elimination from the score limit, the goal line changes
-to a P1, P2, CPU, or BOTH match-point label and a gold underline marks each
-contender's score. The label uses a compact form in Large UI. It is static,
-including with Animations Off, and clears when the match ends.
+Match point marks slots one elimination from the target in Free for All, or
+one capture point away in King of the Hill. In survival it marks a slot when
+only one rival remains and that rival has one HP without a Frost Shield.
+A gold underline identifies eligible slots and the timer panel names the cue.
+The indicator works with Animations Off. Transient hit, build, power and capture
+text clears when pause, results, or a nested match menu is visible.
 
 Player panels are 45 pixels tall in both UI sizes; Large doubles status lettering
 inside the same 56-pixel header. `SLIDE OK` means ready; `W0/3` is the active wall
-count, with a seconds suffix while building recharges. Segmented blue/orange and
+count, with a seconds suffix while building recharges. Segmented player-coloured and
 gold meters show slide and build recharge; they dim during death/stun. Respawn,
 stun and active slides temporarily replace the ability line. Build feedback, hit
 notices and aim lock appear in dark badges below the appropriate panel.
 
 A copper-edged weather rail fills the existing 24-pixel footer, with a weather
 icon, modifiers and forecast. Standard also shows help/menu shortcuts and mute;
-a small MUTE badge remains in the first player panel in both sizes. Large keeps
+the P1 slot label includes MUTE in both sizes. Large keeps
 the weather text centred and doubled. F1/help and Escape/pause provide details.
 Copper glints and garland lighting follow match ticks, freeze on pause/results
 and become static with Animations Off. Decorative geometry stays outside the
@@ -306,7 +305,7 @@ the final pose; pause/results retain the current pose. No combat timings change.
 ## Match introduction and podium
 
 New matches, restarts/rematches and applied match setups begin with a three-second
-client presentation: blue/orange portraits, P1/P2 (or CPU) and a large 3/2/1 count.
+client presentation: profile-coloured portraits, local names and a large 3/2/1 count.
 World, AI, combat timers and weather do not step during this introduction. It starts
 after the existing neutral-input gate, pauses in menus/on focus loss and resumes
 from its remaining time. Countdown clicks are discarded; on completion the normal
@@ -333,14 +332,58 @@ Frosty Clearing warm cream, and Crossroads lavender. Existing props receive smal
 wind-packed snow footings. Cover maps share decorated ice and themed trim; open
 maps gain no cover or collision. Custom maps keep their existing palette.
 
+## Local player profiles
+
+Choose Players on the title, the last F2 setup row, or press F5. Up/Down selects a field.
+On Player, Left/Right switches between the P1 and P2 pages. Name accepts
+keyboard text via Enter and cycles presets with Left/Right or the D-pad.
+Color cycles through available swatches. The outlined swatch is selected,
+and a crossed swatch belongs to another slot. Hat selects a classic cap,
+scarf-coloured stripe or contrasting pompom and cuff. The preview alternates
+standing and walking on a menu clock. Animations Off holds the idle portrait.
+
+Both UI sizes show one player per page. Save Players or pad Start commits both
+profiles. Escape/B discards the page draft. From F2, saving returns to setup,
+where Escape/B returns to pause and Resume passes through the usual release gate.
+Names appear above players, on the HUD, in hit notices, and in the countdown and
+results. P1 keeps a cross reticle and one marker bar, P2 a diamond and two bars.
+Face, cap lean, slot number and filled/hollow health shapes also identify players.
+Two-person readability on a moving, snowy board remains pending.
+
+## Objective feedback
+
+The active hill uses a solid frosted ring with an accent for the capturing slot
+or a contested colour. A text badge gives the same state and capture meters flank
+the timer. The dashed preview ring and countdown appear two seconds before a
+relocation. Gifts use a ribbon silhouette and a temporary NEW label. Each power
+shows a letter badge at the player and a named HUD badge with seconds and
+remaining throws where applicable. Combat notices identify powered hits and
+Frost Shield blocks. Results identify capture points or eliminations. These cues
+remain visible with Animations Off. F1 explains the rules at both UI sizes.
+
+
+## Three and four local slots
+
+F2 groups the player count and active slot choices together. Unassigned controller
+slots show a Start-to-join cue. The Players editor covers P1 through P4 on separate
+pages. P1 uses a cross, P2 a diamond, P3 a square, and P4 a triangle. Slot labels
+and marker counts identify players without color.
+
+Three and four players use compact scoreboard panels within the existing HUD
+rail at both UI sizes. Score, health, wall status, capture progress, power and
+hit notices follow each slot. A contested hill turns red regardless of which
+slots occupy it. The countdown shows all portraits and results show the ranked
+scores beside the winner. Tied scores share a rank. The arena uses the same full
+shared projection. Human readability and controller validation remain pending.
+
+
 ## Title exhibition
 
-A pair of players in the selected outfits exchange a lob over the chrome logo.
-The animated title starts a demo after 20 idle seconds. F6 or `--demo` starts
-it immediately. Two bots play the selected arena with a five-point target and
-30-second clock. Snow, blizzard and rain rotate across demos. A sine scroller
-replaces the weather footer and the result holds for three seconds. Title music
-continues. Enter, A or Start starts a fresh match using the player's settings.
-Escape or pad Back dismisses the demo. M and F11 retain their normal functions.
-Animations Off disables autoplay, the volley and scrolling. An explicit demo
-still plays. Loss of focus suspends the demo.
+Two profile sprites exchange a volley over the title. F6, `--demo`, or 20 idle
+seconds on the animated title starts an isolated match using the selected arena,
+mode, player count and present rules. Two to four CPUs play for up to 30 seconds
+with a five-point target in score modes. Snow, blizzard and rain rotate. A copper
+scroller replaces the weather footer and results hold for three seconds.
+Enter/A or Start begins a fresh local match using the saved settings. Escape/B
+dismisses the exhibition. Animations Off disables autoplay, the title volley,
+and scrolling. Explicit exhibitions still run. Focus loss suspends play.

@@ -18,10 +18,10 @@ Lock aim         Left Ctrl         Right Ctrl
 Controllers: left stick moves, right stick aims and fires, R2/RT builds,
 L2/LT slides. Release controls after starting or resuming to clear input gating.
 F1: full controls/rules. F2: maps and match setup. F4: accessibility/rebinding.
-F5: player style (outfit colours).
+F5: Players (names, outfit colours and caps).
 Escape: pause. F11: fullscreen. Results offer Rematch.
 
-In Points (default), three hits eliminate an opponent and score. First to the score
+In Free for All (default), three hits eliminate an opponent and score. First to the score
 limit wins; the timer can also end the match. Lit trees and snowmen are hazards.
 Use F2's Quick preset for a five-point, three-minute match.
 F2 > Mode > Last Snowman Standing gives each player one life and three health.

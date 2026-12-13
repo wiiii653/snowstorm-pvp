@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 #include <cstdint>
+#include <vector>
 
 namespace snowstorm
 {
@@ -54,8 +55,9 @@ struct ControllerInput
 };
 struct ControllerFrame
 {
-    std::array<ControllerInput, 2> players;
+    std::array<ControllerInput, maxPlayers> players;
     bool disconnected{false};
+    bool joined{false};
 };
 enum class ControllerDevices { All, VirtualOnly };
 
@@ -67,9 +69,10 @@ public:
     ~Controllers();
     Controllers(const Controllers&) = delete;
     Controllers& operator=(const Controllers&) = delete;
-    [[nodiscard]] ControllerFrame poll();
-    [[nodiscard]] std::array<std::string, 2> labels() const;
-    [[nodiscard]] std::array<std::string, 2> names() const;
+    [[nodiscard]] ControllerFrame poll(bool allowJoin = false);
+    void configureSlots(std::array<bool,maxPlayers> eligible, bool legacy);
+    [[nodiscard]] std::array<std::string, maxPlayers> labels() const;
+    [[nodiscard]] std::array<std::string, maxPlayers> names() const;
     void blockUntilNeutral();
     void swapPlayers();
     void resetPressCounts();
@@ -99,7 +102,11 @@ private:
         std::uint64_t slidePresses{0};
         std::uint64_t pausePresses{0};
     };
-    std::array<Slot, 2> slots_;
+    std::array<Slot, maxPlayers> slots_;
+    std::vector<Slot> idle_;
+    std::array<bool,maxPlayers> eligible_{true,true,false,false};
+    bool legacy_{true};
+    bool fillSlots_{false};
     ControllerDevices devices_;
     float movementDeadzone_{0.18F};
     float aimDeadzone_{0.22F};

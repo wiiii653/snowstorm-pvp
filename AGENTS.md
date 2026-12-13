@@ -25,7 +25,7 @@ explain the blocker. Report changed behavior, validation, and remaining limitati
 
 The build foundation and shared-screen combat prototype are implemented, including
 health, respawns, scoring, match results, and buildable snow walls. F2 match setup, JSON maps/settings, LDtk import, and tick-based combat effects
-are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
+are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Local player profiles are implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
 remain outstanding.
 P2 can be a human or computer opponent, selected on the title screen or in F2.
@@ -111,28 +111,24 @@ Triumph uses four raised-mitten poses on a client-only results clock that freeze
 in nested menus/on focus loss; Animations Off is static. All five native maps
 have themed snow tints and prop-footing accents; cover maps retain decorated ice.
 
-Player Style (title menu or F5) gives P1 and P2 distinct outfit palettes from
-Blue, Orange, Green, Red, Purple and Pink; defaults stay Blue/Orange. The client
-recolours the existing atlases and identity colours; gameplay ignores outfits.
-Saving preserves an active match. See [player style](AgentDocs/PLAYER_STYLE.md).
+Players opens from the title, F2 or F5 and saves four names, six outfit
+palettes and three cap treatments. Slot labels, reticle shapes and marker counts
+identify players. Legacy outfit-only settings migrate into profiles. Saving
+preserves the current match and its input release gate.
 
-The HUD names the contender when P1, P2, CPU or both are one elimination from
-the score limit and underlines each contender's score. Both UI sizes show the
-indicator with Animations Off. Results clear it.
+F2 supports two to four local slots in Free for All (default), King of the Hill
+and Last Snowman Standing. Each slot can use human input or its own AI difficulty.
+P1/P2 retain their keyboard schemes and default pad behavior. Controller slots
+accept Start/Options joins. Legacy maps can generate deterministic extra spawns.
+The World owns seeded hills, capture points, presents, timed powers and survival
+resolution. Present drops default on in King of the Hill and off in other modes.
+Last Snowman Standing gives each player one life. The sole survivor wins, all
+eliminated draws, and the highest remaining health wins at timeout with ties
+drawing. The match-point indicator covers all modes. Pause and results hide
+transient HUD notices.
 
-Preproduction targets local Linux playtests. F2 Mode selects Points (default)
-or Last Snowman Standing (one life, three HP, no scoring or respawns). Resolve
-all hits before choosing the survivor. At timeout higher health wins. Equal
-health at time or a double KO draws. Presets in this mode change time only.
-See [playtest checks](packaging/PLAYTEST.md) and `tools/playtest.sh`.
-
-The Linux competition edition uses `tools/playtest.sh build --compo`. Its
-archive uses synthesized WAV music and a procedural snowfield. Regular builds
-retain the supplied tracks and terrain. F6, --demo or 20 idle seconds at the
-animated title start a client-only bot exhibition. Enter/A starts a real match.
-The exhibition owns separate World, AI and feedback state.
-
-The optional Linux stage kit bundles selected runtime libraries and notices
-via tools/playtest.sh build-stage --stage. Its stage.sh starts --fullscreen
---demo with a temporary 90-second Last Snowman Standing setup. --check on
-the stage launcher verifies files, maps and a silent render on the desktop.
+F6, --demo or 20 idle seconds at the animated title starts an isolated 2–4 bot
+exhibition using the chosen mode and arena. Linux playtest, competition and
+stage packaging are available through tools/playtest.sh. Stage verification
+checks hashes, runtime libraries, maps and a silent render. Human balance,
+colour readability, physical controllers and venue checks remain pending.

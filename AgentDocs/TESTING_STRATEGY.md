@@ -298,49 +298,27 @@ presentation ticks. Visual inspection includes title, podium, themed maps and
 snow/rain/blizzard. These are rendering/state checks; real two-player play,
 physical pad handling, audio mix and subjective combat feel still need humans.
 
-The match-point pass builds and passes all 143 CTest cases in Release and Debug.
-The Release server-only build runs `--help`. The 127 headless cases also pass
-under ASan and UBSan with leak checking disabled.
+## Local player profiles
 
-A Linux X11 smoke test drives the Release client through countdown, focus-loss
-pause and resume, held-key gating, simultaneous keyboard movement, score wins,
-results, rematch and title return. Screenshots verify match-point text and score
-underlines for P1, P2, CPU and both contenders, including Large UI in the final
-30 seconds with Animations Off. Saving a different UI size mid-match preserves
-the score and match-point state. The smoke test uses simulated keys and the
-OpenAL null driver. Physical pads, two-person balance and audible mix still
-require playtesting.
+Headless tests cover version-1 defaults, field recovery, name filtering and
+length, duplicate colours, JSON round trips, menu routing and RGBA remapping.
+An atlas comparison restored all 600,192 original pixels with the default
+profiles and found both alternative hat treatments in all 472 directional poses.
 
-The player-style pass builds Release and Debug with all 149 CTest cases passing
-in each; the 133 headless cases pass under ASan/UBSan, and the server-only
-build runs `--help`. New cases cover outfit parsing, defaults, round trips,
-duplicate rejection, merges that preserve match/accessibility choices, menu
-routing, distinct cycling, exact-colour atlas recolouring and palette identity.
-An Xvfb smoke test (XTest keys, `--no-audio`) navigated title/F5/pause, saved
-Red/Blue outfits to disk, and captured Standard and Large UI style screens,
-recoloured Green/Purple and Pink/Red-CPU matches, dashed blocked build outlines
-and a `GREEN WINS` results podium. Real-display colour readability remains a
-human playtest item.
+Xvfb client checks exercised title and active-match F2 profile saves, keyboard
+text entry and presets, draft cancellation, a held-fire resume gate and a static
+Large preview. A virtual Xbox controller selected P2, cycled its name, colour and
+hat, saved with Start and returned with B. A one-point CPU match displayed
+custom names and colours on countdown portraits, a hit notice, and the winner
+podium at Large UI size. Human two-player readability and physical controller
+use remain pending.
 
-## Local preproduction checks
 
-Last Snowman Standing tests cover player and hazard knockouts, same-tick
-double KOs, timeout ties and health leads, frozen results, rematch, settings
-compatibility and menu navigation without the score row. Use
-`tools/playtest.sh build` with a configured Linux Release client and tests.
-A display or Xvfb is required for packaged rendering. Check the resulting
-screenshots and follow [the checklist](../packaging/PLAYTEST.md). The script
-uses Bash, CMake/CTest/CPack, tar and sha256sum. No runtime libraries are added.
+## Merged local modes and packaging
 
-Exhibition coverage checks the idle threshold, disabled autoplay, 30 Hz
-stepping, cancellation, weather rotation, finishing and return to title.
-For a competition smoke test launch the extracted game with `--demo`, check
-the copper scroller, dismiss it with Escape, press F6, then Enter. Verify
-the saved target and arena return for the countdown. Check that the archive
-has both WAV tracks, no MP3 and the procedural terrain. Audition both loops
-on the target machine before a performance.
-
-Run `./stage.sh --check` on an extracted stage kit. Verify on the venue
-desktop that the exhibition fills the screen, Enter starts a 90-second
-one-life match, F11 restores a window and normal settings remain unchanged.
-The launcher requires a graphical display and a writable temporary directory.
+Coverage includes four-player survival, simultaneous final hits, timeout health
+ties, present drops, all-mode match point, four-slot exhibition isolation and
+legacy outfit migration. The standard, competition and stage Linux edition
+checks use the local Release build. The stage launcher supports `--check` for
+a graphical map and archive integrity smoke test. Human balance, colour
+readability, physical controllers and venue audio remain pending.

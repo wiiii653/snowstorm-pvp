@@ -1,6 +1,6 @@
 # Roadmap
 
-The implemented product is a two-player shared-screen local game. The client
+The implemented product is a two-to-four-player shared-screen local game. The client
 runs the authoritative simulation; a server is not required. Physical controller
 coverage and two-person tuning remain manual validation work.
 
@@ -14,9 +14,9 @@ submission. See [competition instructions](../packaging/COMPO.txt).
 
 ## Preproduction — local playtest
 
-Last Snowman Standing joins Points in F2. Both support local PvP and CPU play.
-The one-life mode ends on knockout, compares health at timeout and draws on
-equal health. See [game rules](GAME_DESIGN_DOCUMENT.md#last-snowman-standing).
+Last Snowman Standing joins Free for All and King of the Hill in F2. All support
+two to four local human or CPU slots. Survival ends when at most one player
+remains. Most health wins at timeout, and tied top health or no survivors draws. See [game rules](GAME_DESIGN_DOCUMENT.md#last-snowman-standing).
 Use the [readiness checklist](../packaging/PLAYTEST.md) and `tools/playtest.sh`
 for the Linux candidate. Human play, physical controllers and audio review
 remain open. Public distribution awaits music rights clearance.
@@ -43,21 +43,15 @@ walls, hazards, slides, feedback, and replay consistency within the same build.
 The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD,
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
-LDtk import/export supports the documented subset. Gameplay rebinding is implemented below.
+LDtk import/export supports the documented subset. King of the Hill is described below. Gameplay rebinding is implemented below.
 
-The local match flow includes the 3/2/1 introduction, neutral-input gating,
-match-point indicators in both HUD sizes, and a results podium with immediate
-rematch selection. Match-point labels and score underlines remain readable with
-Animations Off. The title and native arenas have winter-themed presentation.
+## Local player profiles — implemented
 
-## Player style — implemented, readability playtesting pending
-
-The title menu and F5 open Player Style. P1 and P2 (or CPU) choose distinct
-Blue, Orange, Green, Red, Purple or Pink outfits; Blue/Orange stay default. The
-client recolours the existing standing/slide atlases at load and tints identity
-markers, HUD cards, podium and results text. Saving does not restart a match and
-gameplay never reads outfits. Unlocks, hats/accessories and per-player names are
-not included. See [player style](PLAYER_STYLE.md).
+Four local profiles persist a bitmap name, one of six distinct outfit palettes,
+and one of three cap treatments. Players opens from the title, F2 setup or F5.
+Keyboard typing and pad presets share a preview page per slot. Saving profiles
+preserves the current match and pending setup choices. Two-person readability,
+including colour-vision differences and physical pad use, still needs a playtest.
 
 ## Controller extension — implemented, hardware validation pending
 
@@ -69,8 +63,7 @@ see the [playtest checklist](CONTROLLER_PLAYTEST.md).
 
 ## Computer opponent — implemented, balance testing pending
 
-Title and F2 setup select Human or Computer for P2. F2 persists the choice;
-existing settings default to Human. The separate headless AI adapter navigates
+Title selects Human or Computer for P2 in a two-player match. F2 persists each slot's input and difficulty. Existing settings default to Human. The separate headless AI adapter navigates
 around cover, leads shots, strafes, dodges, and builds defensively through normal
 player inputs. Its state resets on rematch/setup and freezes with simulation.
 Easy, Normal and Hard difficulties are implemented; see [their rules](AI_DIFFICULTY.md).
@@ -93,6 +86,29 @@ status. The headless sampler uses a saved seed; no dependencies or networking
 are added. Permanent map cover and holiday props remain solid. See
 [weather mechanics, settings and validation](WEATHER.md). Human balance is pending.
 
+## King of the Hill and present drops — implemented, balance testing pending
+
+F2 offers King of the Hill alongside the default Free for All and a mode-defaulted
+Present Drops toggle. The headless world owns seeded hill placement, accumulated
+capture, gift pickups and timed power effects. Optional JSON and LDtk hill points
+support custom maps. All three AI levels can capture and win against an idle
+opponent on each of the five native arenas. The client shows the active hill,
+next-ring warning, gift spawn, power status and score type at both UI sizes.
+Headless checks exercise rules and replay consistency. Human balance, live
+two-player readability and physical-controller testing remain pending.
+
+## Three and four local players — implemented, human playtest pending
+
+All three modes support two to four players with independent keyboard, controller, or
+computer slots. Bundled maps have four symmetric start locations. Legacy maps
+generate extra spawns when reachable space permits. All four players have saved
+profiles, distinct reticles and numbered markers. The HUD, countdown and ranked
+results fit the shared-screen layout at both UI sizes. Headless checks exercise
+scoring, contests, spawn generation, respawn, wall/power independence, settings
+compatibility and four-computer matches on all five arenas at every difficulty.
+Virtual SDL tests exercise assignment and Start joins. Human balance,
+readability, and physical controller playtests are pending.
+
 ## Remaining validation and later work
 
 ### Cover maps, AI difficulty and accessibility — implemented
@@ -103,7 +119,7 @@ connectivity and outer paths; all three AI levels can complete matches against
 an idle target on every bundled map. Firing-position clearance fixes a prop-edge
 navigation/shooting loop found on Polar Loop. Human map balance remains pending.
 
-F2 selects Easy/Normal/Hard AI levels without changing World rules. F4 and menus
+F2 selects Easy/Normal/Hard per computer slot without changing World rules. F4 and menus
 open a separate accessibility draft: independent music/effects volume, 100/200
 percent UI size and keyboard/controller gameplay rebinding. Preference saves
 preserve active match progress. Large UI keeps the full arena/projection and
@@ -120,7 +136,6 @@ support human balance comparisons; improved balance is not yet established.
 
 Manual two-person playtesting should check combat/build balance, keyboard rollover,
 audio mix, and overall match flow. Validate physical controller families and
-platform/display behavior. Later design work may cover more local players,
-additional modes, further map/AI tuning, and dedicated-server networking.
+platform/display behavior. Later design work may cover additional modes, further map/AI tuning, and dedicated-server networking.
 Rankings, accounts, matchmaking, and seasonal content are outside the current
 release scope.

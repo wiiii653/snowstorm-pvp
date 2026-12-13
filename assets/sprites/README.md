@@ -45,3 +45,10 @@ authoritative respawn. Animations Off shows the settled knockout immediately.
 
 Victory poses run on the results screen presentation clock; the frozen arena and
 match state do not advance. Animations Off selects a static raised-arm pose.
+
+Local profiles remap the seven coat/scarf palette keys for the selected slot in
+both atlases. The generator marks the pompom/cuff and two stripe rows with
+near-identical RGB keys before mirroring or baking diagonals. Classic restores
+the original shades. Stripe recolours the two rows, and Contrast recolours the
+pompom and cuff. Outlines, skin, mittens and foot anchors keep their authored
+pixels. The client caches texture variants by atlas, slot, palette and hat.

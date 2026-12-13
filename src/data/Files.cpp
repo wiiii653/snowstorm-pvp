@@ -92,6 +92,13 @@ Arena nativeArena(const J& root)
                 kind=="bulbed-tree" ? ObstacleKind::BulbedTree : ObstacleKind::Snowman});
         }
     }
+    if (root.contains("hill_points"))
+    {
+        const auto& points=root.at("hill_points");
+        if (!points.is_array()) fail("hill_points must be an array");
+        for (const auto& point:points)
+            a.hillPoints.push_back({number(point.at("x")),number(point.at("y"))});
+    }
     return a;
 }
 Arena ldtkArena(const J& root, std::string_view selected)
@@ -156,9 +163,15 @@ Arena ldtkArena(const J& root, std::string_view selected)
             spawnLayer=true;
             for (const auto& entity:layer.at("entityInstances"))
             {
-                if (entity.at("__identifier")!="PlayerSpawn") continue;
+                const auto kind=entity.at("__identifier");
+                if (kind!="PlayerSpawn" && kind!="HillPoint") continue;
                 const auto& gridPosition=entity.at("__grid");
-                if (!gridPosition.is_array() || gridPosition.size()!=2) fail("PlayerSpawn must have a grid position");
+                if (!gridPosition.is_array() || gridPosition.size()!=2) fail("PlayerSpawn and HillPoint need a grid position");
+                if (kind=="HillPoint")
+                {
+                    a.hillPoints.push_back({integer(gridPosition[0])+0.5F,integer(gridPosition[1])+0.5F});
+                    continue;
+                }
                 const J* spawnId=nullptr;
                 for (const auto& field:entity.at("fieldInstances"))
                     if (field.at("__identifier")=="SpawnId") spawnId=&field.at("__value");
@@ -202,26 +215,83 @@ void saveArena(const std::filesystem::path& path, Arena a)
     for (const auto& p:a.props)
         root["props"].push_back({{"id",p.id},{"x",p.center.x},{"y",p.center.y},
             {"kind",p.kind==ObstacleKind::Tree ? "tree" : p.kind==ObstacleKind::BulbedTree ? "bulbed-tree" : "snowman"}});
+    if (!a.hillPoints.empty())
+        for (const auto point:a.hillPoints) root["hill_points"].push_back({{"x",point.x},{"y",point.y}});
     write(path,root);
 }
+char playerNameCharacter(char32_t c)
+{
+    if (c>='a' && c<='z') c=c-'a'+'A';
+    if ((c>='A' && c<='Z') || (c>='0' && c<='9') || c==' ' || c=='-' ||
+        c=='/' || c=='.' || c==':' || c=='+') return static_cast<char>(c);
+    return 0;
+}
+std::string sanitizePlayerName(std::string_view name)
+{
+    std::string clean;
+    for (unsigned char byte : name)
+    {
+        const auto c=playerNameCharacter(byte);
+        if (c && (c!=' ' || !clean.empty())) clean+=c;
+        if (clean.size()==playerNameLimit) break;
+    }
+    while (!clean.empty() && clean.back()==' ') clean.pop_back();
+    return clean;
+}
+void cycleProfileColor(PlayerProfiles& profiles, std::size_t slot, int direction)
+{
+    auto& profile=profiles.at(slot);
+    const auto count=playerColorIds.size();
+    const auto step=direction<0 ? count-1 : 1;
+    do profile.colorId=(profile.colorId+step)%count;
+    while (std::any_of(profiles.begin(),profiles.end(),[&](const auto& other) {
+        return &other!=&profile && other.colorId==profile.colorId;
+    }));
+}
+
+void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent)
+{
+    for (std::size_t slot=0;slot<profiles.size();++slot)
+    {
+        auto& p=profiles[slot];
+        p.name=sanitizePlayerName(p.name);
+        if (p.name.empty() || (slot==1 && (p.name=="P2" || p.name=="CPU")))
+            p.name=slot==1 && opponent==Opponent::Computer ? "CPU" : defaultPlayerProfiles[slot].name;
+        if (p.colorId>=playerColorIds.size()) p.colorId=slot;
+        if (p.hatId>=playerHatIds.size()) p.hatId=defaultPlayerProfiles[slot].hatId;
+    }
+    std::array<bool,playerColorIds.size()> used{};
+    for (auto& profile:profiles)
+    {
+        while (used[profile.colorId]) profile.colorId=(profile.colorId+1)%used.size();
+        used[profile.colorId]=true;
+    }
+}
+
 MatchRules Settings::matchRules() const
 {
     validateSettings(*this);
-    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed,mode};
+    return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed,mode,
+        presentDrops.value_or(mode==MatchMode::KingOfTheHill),objectiveSeed,playerCount};
 }
 void validateSettings(const Settings& s)
 {
-    (void)computerTuning(s.difficulty);
+    if (s.playerCount<2 || s.playerCount>maxPlayers) fail("player_count must be 2..4");
+    for (std::size_t slot=0;slot<maxPlayers;++slot)
+    {
+        (void)computerTuning(s.aiLevel(slot));
+        if (s.type(slot)!=Opponent::Human && s.type(slot)!=Opponent::Computer)
+            fail("Invalid slot type");
+    }
     if (!validWeatherMode(s.weather) || s.weatherSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Weather mode must be dynamic, clear, rain, snow or blizzard; seed must be 0..2147483647");
+    if ((s.mode!=MatchMode::FreeForAll && s.mode!=MatchMode::KingOfTheHill && s.mode!=MatchMode::LastSnowmanStanding) ||
+        s.objectiveSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
+        fail("Invalid match mode or objective seed");
     validateBindings(s.keyboardBindings);
     validateBindings(s.padBindings);
     if ((s.uiScale!=1 && s.uiScale!=2) || s.musicVolume<0 || s.musicVolume>100 || s.effectsVolume<0 || s.effectsVolume>100)
         fail("UI scale must be 1 or 2; music/effects volume must be 0..100");
-    if (!validOutfit(s.outfits[0]) || !validOutfit(s.outfits[1]) || s.outfits[0]==s.outfits[1])
-        fail("Outfits must be two different choices of blue, orange, green, red, purple or pink");
-    if (s.mode!=MatchMode::Points && s.mode!=MatchMode::LastSnowmanStanding)
-        fail("Invalid match mode");
     if (s.opponent!=Opponent::Human && s.opponent!=Opponent::Computer)
         fail("Invalid opponent: expected human or computer");
     if (s.slideBalance!=SlideBalance::Classic && s.slideBalance!=SlideBalance::Tactical)
@@ -239,6 +309,13 @@ Settings parseSettings(std::string_view source)
         const auto root=J::parse(source);
         if (integer(root.at("version"))!=1) fail("unsupported settings version");
         Settings s;
+        const auto mode=root.value("match_mode",std::string("free-for-all"));
+        if (mode=="king-of-the-hill") s.mode=MatchMode::KingOfTheHill;
+        else if (mode=="last-snowman-standing" || mode=="last_snowman_standing")
+            s.mode=MatchMode::LastSnowmanStanding;
+        else if (mode!="free-for-all" && mode!="points") fail("Unknown match_mode");
+        if (root.contains("present_drops")) s.presentDrops=root.at("present_drops").get<bool>();
+        if (root.contains("objective_seed")) s.objectiveSeed=static_cast<std::uint32_t>(integer(root.at("objective_seed")));
         if (root.contains("weather"))
         {
             const auto value=root.at("weather").get<std::string>();
@@ -281,8 +358,9 @@ Settings parseSettings(std::string_view source)
             if (!bindings.is_object()) fail("controller_bindings must be an object");
             for (const auto& player:bindings.items())
             {
-                if ((player.key()!="p1" && player.key()!="p2") || !player.value().is_object()) fail("Invalid controller player bindings");
-                const std::size_t slot=player.key()=="p1" ? 0 : 1;
+                if (player.key().size()!=2 || player.key()[0]!='p' || player.key()[1]<'1' ||
+                    player.key()[1]>'4' || !player.value().is_object()) fail("Invalid controller player bindings");
+                const std::size_t slot=player.key()[1]-'1';
                 for (const auto& action:player.value().items())
                 {
                     const auto found=std::find(actionNames.begin()+4,actionNames.begin()+7,action.key());
@@ -301,30 +379,11 @@ Settings parseSettings(std::string_view source)
                 }
             }
         }
-        if (root.contains("outfits"))
-        {
-            const auto& outfits=root.at("outfits");
-            if (!outfits.is_object()) fail("outfits must be an object");
-            for (const auto& player:outfits.items())
-            {
-                if (player.key()!="p1" && player.key()!="p2") fail("Invalid outfit player");
-                const auto value=player.value().get<std::string>();
-                const auto found=std::find(outfitNames.begin(),outfitNames.end(),value);
-                if (found==outfitNames.end()) fail("outfit must be blue, orange, green, red, purple or pink");
-                s.outfits[player.key()=="p1" ? 0 : 1]=static_cast<Outfit>(found-outfitNames.begin());
-            }
-        }
         if (root.contains("opponent"))
         {
             const auto opponent=root.at("opponent").get<std::string>();
             if (opponent!="human" && opponent!="computer") fail("opponent must be human or computer");
             s.opponent=opponent=="computer" ? Opponent::Computer : Opponent::Human;
-        }
-        if (root.contains("match_mode"))
-        {
-            const auto mode=root.at("match_mode").get<std::string>();
-            if (mode=="last_snowman_standing") s.mode=MatchMode::LastSnowmanStanding;
-            else if (mode!="points") fail("match_mode must be points or last_snowman_standing");
         }
         if (root.contains("score_limit")) s.scoreLimit=integer(root.at("score_limit"));
         if (root.contains("duration_seconds")) s.durationSeconds=integer(root.at("duration_seconds"));
@@ -341,6 +400,72 @@ Settings parseSettings(std::string_view source)
         if (root.contains("pixel_scale")) s.pixelScale=integer(root.at("pixel_scale"));
         if (root.contains("map")) s.map=root.at("map").get<std::string>();
         if (root.contains("level")) s.level=root.at("level").get<std::string>();
+        if (root.contains("player_count")) s.playerCount=integer(root.at("player_count"));
+        if (root.contains("slots"))
+        {
+            const auto& slots=root.at("slots");
+            if (!slots.is_array() || slots.size()>maxPlayers) fail("slots must be an array of up to four entries");
+            for (std::size_t slot=0;slot<slots.size();++slot)
+            {
+                const auto& entry=slots.at(slot);
+                const auto type=entry.at("type").get<std::string>();
+                const auto level=entry.at("difficulty").get<std::string>();
+                if (type!="human" && type!="computer") fail("Invalid slot type");
+                if (level!="easy" && level!="normal" && level!="hard") fail("Invalid slot difficulty");
+                const auto opponent=type=="human" ? Opponent::Human : Opponent::Computer;
+                const auto difficulty=level=="easy" ? ComputerDifficulty::Easy :
+                    level=="hard" ? ComputerDifficulty::Hard : ComputerDifficulty::Normal;
+                if (slot==1) { s.opponent=opponent; s.difficulty=difficulty; }
+                else { s.slotTypes[slot]=opponent; s.slotDifficulties[slot]=difficulty; }
+                const bool onPad=entry.value("controller_only",false);
+                s.controllerOnly[slot]=slot>=2 || onPad;
+            }
+        }
+        const auto profiles=root.find("players");
+        const auto colorId=[](std::string_view value) -> std::optional<std::size_t> {
+            // Profile names previously saved on this branch map in palette order.
+            constexpr std::array<std::string_view,4> oldIds{"mint","plum","gold","slate"};
+            const auto found=std::find(playerColorIds.begin(),playerColorIds.end(),value);
+            if (found!=playerColorIds.end()) return found-playerColorIds.begin();
+            const auto old=std::find(oldIds.begin(),oldIds.end(),value);
+            if (old!=oldIds.end()) return 2+(old-oldIds.begin());
+            return std::nullopt;
+        };
+        if (profiles==root.end() && root.contains("outfits"))
+        {
+            const auto& outfits=root.at("outfits");
+            if (!outfits.is_object()) fail("outfits must be an object");
+            for (const auto& entry:outfits.items())
+            {
+                if (entry.key()!="p1" && entry.key()!="p2") fail("Invalid outfit player");
+                const auto color=colorId(entry.value().get<std::string>());
+                if (!color) fail("Unknown outfit colour");
+                s.players[entry.key()=="p1" ? 0 : 1].colorId=*color;
+            }
+            if (s.players[0].colorId==s.players[1].colorId) fail("Legacy outfits must differ");
+        }
+        if (profiles!=root.end() && profiles->is_array())
+        {
+            for (std::size_t i=0;i<std::min(s.players.size(),profiles->size());++i)
+            {
+                const auto& item=(*profiles)[i];
+                if (!item.is_object()) continue;
+                auto& p=s.players[i];
+                const auto name=item.find("name");
+                if (name!=item.end() && name->is_string()) p.name=name->get<std::string>();
+                const auto id=[&](const char* key,const auto& values,std::size_t fallback) {
+                    const auto field=item.find(key);
+                    if (field==item.end() || !field->is_string()) return fallback;
+                    const auto found=std::find(values.begin(),values.end(),field->get_ref<const std::string&>());
+                    return found==values.end() ? fallback : static_cast<std::size_t>(found-values.begin());
+                };
+                const auto color=item.find("colorId");
+                if (color!=item.end() && color->is_string())
+                    p.colorId=colorId(color->get_ref<const std::string&>()).value_or(i);
+                p.hatId=id("hatId",playerHatIds,defaultPlayerProfiles[i].hatId);
+            }
+        }
+        normalizeProfiles(s.players,s.opponent);
         validateSettings(s);
         return s;
     }
@@ -358,10 +483,10 @@ Settings accessibilitySettings(Settings active, const Settings& edited)
     validateSettings(active);
     return active;
 }
-Settings playerStyleSettings(Settings active, const Settings& edited)
+Settings profileSettings(Settings active, PlayerProfiles edited)
 {
-    active.outfits=edited.outfits;
-    validateSettings(active);
+    normalizeProfiles(edited,active.opponent);
+    active.players=std::move(edited);
     return active;
 }
 void saveSettings(const std::filesystem::path& path, const Settings& s)
@@ -370,10 +495,10 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
     auto weather=std::string(weatherModeName(s.weather));
     std::transform(weather.begin(),weather.end(),weather.begin(),[](char c) { return static_cast<char>(c-'A'+'a'); });
     J keyboard=J::object(), pads=J::object();
-    for (std::size_t slot=0;slot<2;++slot)
+    for (std::size_t slot=0;slot<maxPlayers;++slot)
     {
-        const auto player=slot==0 ? "p1" : "p2";
-        for (std::size_t action=0;action<actionNames.size();++action)
+        const auto player="p"+std::to_string(slot+1);
+        for (std::size_t action=0;slot<2 && action<actionNames.size();++action)
             keyboard[player][std::string(actionNames[action])]=keyName(s.keyboardBindings[slot][action]);
         for (std::size_t action=0;action<3;++action)
         {
@@ -383,18 +508,34 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
             pads[player][std::string(actionNames[action+4])]=std::move(values);
         }
     }
-    write(path,{{"version",1},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
+    auto profiles=s.players;
+    normalizeProfiles(profiles,s.opponent);
+    J players=J::array();
+    for (const auto& profile:profiles)
+        players.push_back({{"name",profile.name},{"colorId",playerColorIds[profile.colorId]},
+                           {"hatId",playerHatIds[profile.hatId]}});
+    J slots=J::array();
+    for (std::size_t slot=0;slot<maxPlayers;++slot)
+    {
+        const auto level=s.aiLevel(slot);
+        slots.push_back({{"type",s.type(slot)==Opponent::Computer ? "computer" : "human"},
+            {"difficulty",level==ComputerDifficulty::Easy ? "easy" : level==ComputerDifficulty::Hard ? "hard" : "normal"},
+            {"controller_only",slot>=2 || s.controllerOnly[slot]}});
+    }
+    J root={{"version",1},{"players",std::move(players)},{"slots",std::move(slots)},{"player_count",s.playerCount},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
         {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},
-        {"match_mode",s.mode==MatchMode::Points ? "points" : "last_snowman_standing"},
         {"keyboard_auto_fire",s.keyboardAutoFire},
         {"weather",weather},{"weather_seed",s.weatherSeed},
         {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},
         {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
         {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)},
-        {"outfits",{{"p1",outfitNames[static_cast<std::size_t>(s.outfits[0])]},
-                    {"p2",outfitNames[static_cast<std::size_t>(s.outfits[1])]}}}});
+        {"match_mode",s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" :
+            s.mode==MatchMode::LastSnowmanStanding ? "last-snowman-standing" : "free-for-all"},
+        {"objective_seed",s.objectiveSeed}};
+    if (s.presentDrops) root["present_drops"]=*s.presentDrops;
+    write(path,root);
 }
 }

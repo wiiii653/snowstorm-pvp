@@ -44,9 +44,8 @@ float boxHit(Vector2 start, Vector2 delta, Vector2 low, Vector2 high)
     return enter;
 }
 // Sweep a circle against the actual rounded expansion, including corner arcs.
-float coverHit(Vector2 start, Vector2 delta, Vector2 low, Vector2 high)
+float coverHit(Vector2 start, Vector2 delta, Vector2 low, Vector2 high, float r)
 {
-    constexpr float r = snowstorm::World::snowballRadius;
     float t = std::min(boxHit(start, delta, {low.x-r, low.y}, {high.x+r, high.y}),
                        boxHit(start, delta, {low.x, low.y-r}, {high.x, high.y+r}));
     for (const Vector2 corner : std::array<Vector2, 4>{{low, {low.x, high.y}, {high.x, low.y}, high}})
@@ -60,10 +59,9 @@ bool circleOverlaps(Vector2 p, float radius, Vector2 low, Vector2 high)
     return dx*dx+dy*dy < radius*radius;
 }
 
-float boundaryHit(Vector2 start, Vector2 delta)
+float boundaryHit(Vector2 start, Vector2 delta, float lo)
 {
-    constexpr float lo = snowstorm::World::snowballRadius;
-    constexpr float hi = snowstorm::World::arenaSize - lo;
+    const float hi = snowstorm::World::arenaSize - lo;
     const Vector2 end{start.x + delta.x, start.y + delta.y};
     float t = miss;
     if (end.x < lo) t = std::min(t, (lo-start.x)/delta.x);
@@ -72,6 +70,78 @@ float boundaryHit(Vector2 start, Vector2 delta)
     if (end.y > hi) t = std::min(t, (hi-start.y)/delta.y);
     return t;
 }
+
+struct ObjectiveGrid
+{
+    static constexpr int width=47;
+    static constexpr int cells=width*width;
+    static constexpr float clearance=snowstorm::World::playerRadius+.03F;
+    const snowstorm::Arena& arena;
+    const std::vector<snowstorm::SnowWall>& walls;
+
+    static Vector2 center(int cell)
+    {
+        return {.5F+.5F*(cell%width),.5F+.5F*(cell/width)};
+    }
+
+    static int index(Vector2 point)
+    {
+        return static_cast<int>(point.x*2-1)+width*static_cast<int>(point.y*2-1);
+    }
+
+    bool clear(Vector2 a, Vector2 b, float radius) const
+    {
+        if (b.x<radius || b.y<radius || b.x>arena.width-radius || b.y>arena.height-radius)
+            return false;
+        const Vector2 delta{b.x-a.x,b.y-a.y};
+        for (const auto& cover:arena.obstacles)
+            if (coverHit(a,delta,cover.minimum,cover.maximum,radius)<=1) return false;
+        for (const auto& prop:arena.props)
+            if (circleHit(a,delta,prop.center,snowstorm::holidayPropRadius+radius)<=1) return false;
+        for (const auto& wall:walls)
+            if (wall.health>0 && coverHit(a,delta,{wall.center.x-.5F,wall.center.y-.5F},
+                    {wall.center.x+.5F,wall.center.y+.5F},radius)<=1) return false;
+        return true;
+    }
+
+    bool connects(Vector2 a, Vector2 b, float radius) const
+    {
+        return std::abs(a.x-b.x)<=.75F && std::abs(a.y-b.y)<=.75F && clear(a,b,radius);
+    }
+
+    std::array<unsigned,cells> reachableFromSpawns() const
+    {
+        // Count swept half-unit flood routes from each spawn.
+        std::array<unsigned,cells> visits{};
+        for (const auto& spawn:arena.spawns)
+        {
+            std::array<bool,cells> seen{};
+            std::vector<int> queue;
+            queue.reserve(cells);
+            for (int cell=0;cell<cells;++cell)
+                if (connects(spawn.position,center(cell),snowstorm::World::playerRadius-.0001F) &&
+                    clear(center(cell),center(cell),clearance))
+                {
+                    seen[cell]=true;
+                    queue.push_back(cell);
+                }
+            for (std::size_t head=0;head<queue.size();++head)
+            {
+                const int cell=queue[head];
+                ++visits[cell];
+                const int x=cell%width, y=cell/width;
+                for (const int next:{x>0 ? cell-1 : -1,x+1<width ? cell+1 : -1,
+                                     y>0 ? cell-width : -1,y+1<width ? cell+width : -1})
+                    if (next>=0 && !seen[next] && clear(center(cell),center(next),clearance))
+                    {
+                        seen[next]=true;
+                        queue.push_back(next);
+                    }
+            }
+        }
+        return visits;
+    }
+};
 } // namespace
 
 namespace snowstorm
@@ -80,6 +150,37 @@ World::World(MatchRules rules, Arena arena)
     : arena_(std::move(arena)), players_{}, rules_(rules)
 {
     validateArena(arena_);
+    if (rules.mode!=MatchMode::FreeForAll && rules.mode!=MatchMode::KingOfTheHill &&
+        rules.mode!=MatchMode::LastSnowmanStanding)
+        throw std::invalid_argument("Unknown match mode");
+    if (rules.playerCount<2 || rules.playerCount>maxPlayers)
+        throw std::invalid_argument("Match requires 2 to 4 players");
+    if (arena_.spawns.size()<rules.playerCount)
+    {
+        const auto reachable=ObjectiveGrid{arena_,walls_}.reachableFromSpawns();
+        const auto originalCount=arena_.spawns.size();
+        while (arena_.spawns.size()<rules.playerCount)
+        {
+            float best=2.0F;
+            std::optional<Vector2> selected;
+            for (int cell=0;cell<ObjectiveGrid::cells;++cell)
+            {
+                if (reachable[cell]!=originalCount) continue;
+                const auto point=ObjectiveGrid::center(cell);
+                float distance=arenaSize*2;
+                for (const auto& spawn:arena_.spawns)
+                    distance=std::min(distance,std::hypot(point.x-spawn.position.x,point.y-spawn.position.y));
+                if (distance>best) { best=distance; selected=point; }
+            }
+            if (!selected) throw std::invalid_argument("Map has too little connected space for this player count");
+            std::uint32_t id=0;
+            while (std::any_of(arena_.spawns.begin(),arena_.spawns.end(),[&](const auto& spawn) {
+                return spawn.id==id;
+            })) ++id;
+            arena_.spawns.push_back({id,*selected});
+        }
+    }
+    players_.resize(rules.playerCount);
     obstacles_.reserve(arena_.props.size());
     for (const auto& prop : arena_.props)
     {
@@ -94,18 +195,149 @@ World::World(MatchRules rules, Arena arena)
         const double length=std::hypot(dx,dy);
         p.facing=length>0 ? Vector2{static_cast<float>(dx/length),static_cast<float>(dy/length)} : Vector2{1,0};
     }
-    if (rules.mode!=MatchMode::Points && rules.mode!=MatchMode::LastSnowmanStanding)
-        throw std::invalid_argument("Unknown match mode");
     if (rules.scoreLimit <= 0 || rules.duration == 0)
         throw std::invalid_argument("Match score limit and duration must be positive");
     if (rules.slideBalance!=SlideBalance::Classic && rules.slideBalance!=SlideBalance::Tactical)
         throw std::invalid_argument("Unknown slide balance");
     if (!validWeatherMode(rules.weather)) throw std::invalid_argument("Unknown weather mode");
+    initializeObjectives();
     snowballs_.reserve(16);
     impacts_.reserve(16);
     playerHits_.reserve(16);
-    walls_.reserve(4);
-    meltedWalls_.reserve(2*maxWallsPerPlayer);
+    walls_.reserve(players_.size()*maxWallsPerPlayer);
+    meltedWalls_.reserve(players_.size()*maxWallsPerPlayer);
+}
+std::uint32_t World::objectiveRandom(std::uint32_t& state) const noexcept
+{
+    // Independent unsigned streams keep the hill sequence unchanged by present pickups.
+    state += 0x9e3779b9U;
+    auto value=state;
+    value=(value^(value>>16))*0x85ebca6bU;
+    value=(value^(value>>13))*0xc2b2ae35U;
+    return value^(value>>16);
+}
+
+void World::initializeObjectives()
+{
+    if (rules_.mode!=MatchMode::KingOfTheHill && !rules_.presentDrops) return;
+    hillRandom_=rules_.objectiveSeed;
+    giftRandom_=rules_.objectiveSeed^0xa341316cU;
+    const ObjectiveGrid grid{arena_,walls_};
+    const auto visits=grid.reachableFromSpawns();
+    const auto awayFromSpawn=[&](Vector2 point, float radius)
+    {
+        return std::none_of(arena_.spawns.begin(),arena_.spawns.end(),[&](const auto& spawn)
+        {
+            return std::hypot(point.x-spawn.position.x,point.y-spawn.position.y)<radius;
+        });
+    };
+    for (int cell=0;cell<ObjectiveGrid::cells;++cell)
+    {
+        if (visits[cell]!=arena_.spawns.size()) continue;
+        const auto point=grid.center(cell);
+        if (rules_.presentDrops && cell%ObjectiveGrid::width%3==0 && cell/ObjectiveGrid::width%3==0 &&
+            grid.clear(point,point,presentRadius) && awayFromSpawn(point,1))
+            giftPoints_.push_back(point);
+        if (arena_.hillPoints.empty() && cell%ObjectiveGrid::width%4==0 && cell/ObjectiveGrid::width%4==0 &&
+            grid.clear(point,point,hillRadius) && awayFromSpawn(point,hillRadius+.5F))
+            hillPoints_.push_back(point);
+    }
+    if ((rules_.presentDrops && giftPoints_.empty()) ||
+        (rules_.mode==MatchMode::KingOfTheHill && arena_.hillPoints.empty() && hillPoints_.empty()))
+    {
+        const bool needGifts=rules_.presentDrops && giftPoints_.empty();
+        const bool needHills=rules_.mode==MatchMode::KingOfTheHill && arena_.hillPoints.empty() && hillPoints_.empty();
+        for (int cell=0;cell<ObjectiveGrid::cells;++cell)
+        {
+            if (visits[cell]!=arena_.spawns.size()) continue;
+            const auto point=grid.center(cell);
+            if (needGifts && grid.clear(point,point,presentRadius)) giftPoints_.push_back(point);
+            if (needHills && grid.clear(point,point,hillRadius)) hillPoints_.push_back(point);
+        }
+    }
+    if (rules_.mode!=MatchMode::KingOfTheHill) return;
+    for (const auto point:arena_.hillPoints)
+    {
+        bool reachable=false;
+        if (std::isfinite(point.x) && std::isfinite(point.y) && grid.clear(point,point,hillRadius))
+            for (int cell=0;cell<ObjectiveGrid::cells && !reachable;++cell)
+                reachable=visits[cell]==arena_.spawns.size() && grid.connects(grid.center(cell),point,ObjectiveGrid::clearance);
+        if (!reachable) throw std::invalid_argument("Hill point needs clearance and a route from every spawn");
+        if (std::none_of(hillPoints_.begin(),hillPoints_.end(),[&](Vector2 other)
+            { return point.x==other.x && point.y==other.y; }))
+            hillPoints_.push_back(point);
+    }
+    if (hillPoints_.empty()) throw std::invalid_argument("Map has no reachable hill with room for its ring");
+    const auto first=objectiveRandom(hillRandom_)%hillPoints_.size();
+    nextHill_=(first+1+objectiveRandom(hillRandom_)%std::max<std::size_t>(1,hillPoints_.size()-1))%hillPoints_.size();
+    hill_=Hill{hillPoints_[first],hillPoints_[nextHill_],hillPoints_.size()>1 ? hillMoveTicks : 0};
+}
+
+void World::updateHill()
+{
+    if (!hill_) return;
+    auto& hill=*hill_;
+    if (tick_==hill.movesAt && hillPoints_.size()>1)
+    {
+        hill.center=hill.next;
+        nextHill_=(nextHill_+1+objectiveRandom(hillRandom_)%(hillPoints_.size()-1))%hillPoints_.size();
+        hill.next=hillPoints_[nextHill_];
+        hill.movesAt+=hillMoveTicks;
+    }
+    hill.occupants=0;
+    for (std::size_t i=0;i<players_.size();++i)
+    {
+        const auto& player=players_[i];
+        if (player.health>0 && std::hypot(player.position.x-hill.center.x,player.position.y-hill.center.y)<=hillRadius)
+            hill.occupants|=1U<<i;
+    }
+    if (const auto slot=hill.capturer())
+    {
+        if (++hill.progress[*slot]==hillPointTicks)
+        {
+            hill.progress[*slot]=0;
+            ++players_[*slot].score;
+        }
+    }
+}
+
+void World::updatePresent()
+{
+    for (auto& player:players_)
+        if (tick_>=player.power.expiresAt) player.power={};
+    if (!giftPoints_.empty() && tick_%presentInterval==0)
+    {
+        present_.reset();
+        const auto first=objectiveRandom(giftRandom_)%giftPoints_.size();
+        const auto kind=static_cast<PowerUp>(1+objectiveRandom(giftRandom_)%4);
+        const ObjectiveGrid grid{arena_,walls_};
+        const auto visits=walls_.empty() ? std::nullopt :
+            std::optional{grid.reachableFromSpawns()};
+        for (std::size_t offset=0;offset<giftPoints_.size();++offset)
+        {
+            const auto point=giftPoints_[(first+offset)%giftPoints_.size()];
+            if (visits && ((*visits)[ObjectiveGrid::index(point)]!=arena_.spawns.size() ||
+                           !grid.clear(point,point,presentRadius))) continue;
+            present_=Present{point,kind,tick_};
+            break;
+        }
+    }
+    if (!present_) return;
+    for (auto& player:players_)
+    {
+        if (player.health==0 || std::hypot(player.position.x-present_->center.x,
+            player.position.y-present_->center.y)>playerRadius+presentRadius) continue;
+        const auto kind=present_->kind;
+        player.power={kind,tick_+powerDuration,
+            kind==PowerUp::GiantSnowball ? 2U : kind==PowerUp::TripleShot ? 1U : 0U};
+        if (kind==PowerUp::QuickBuild && player.buildReady>tick_+quickBuildCooldown)
+        {
+            player.buildStartedAt=tick_;
+            player.buildReady=tick_+quickBuildCooldown;
+        }
+        present_.reset();
+        break;
+    }
 }
 bool World::canOccupy(Vector2 position) const noexcept
 {
@@ -146,6 +378,7 @@ BuildPlacement World::buildPlacement(std::size_t index) const
     for (const auto& other : players_)
         if (other.health > 0 && circleOverlaps(other.position, playerRadius, low, high))
             return {center, BuildStatus::Blocked};
+    if (present_ && circleOverlaps(present_->center,presentRadius,low,high)) return {center,BuildStatus::Blocked};
     for (const auto& spawn : arena_.spawns)
         if (circleOverlaps(spawn.position, playerRadius, low, high)) return {center, BuildStatus::Blocked};
     for (const auto& wall : walls_)
@@ -156,26 +389,33 @@ BuildPlacement World::buildPlacement(std::size_t index) const
 
 void World::respawn(std::size_t index)
 {
-    const auto& other = players_[1-index];
     float best = -1;
-    Vector2 selected = arena_.spawns[0].position;
+    const Spawn* selected=nullptr;
     for (const auto& spawn : arena_.spawns)
     {
         const auto point=spawn.position;
         if (!canOccupy(point)) continue;
-        const float dx = point.x-other.position.x, dy = point.y-other.position.y;
-        const float distance = other.health > 0 ? dx*dx+dy*dy : 0;
-        if (other.health > 0 && distance < 4*playerRadius*playerRadius) continue;
-        if (distance > best) { best = distance; selected = point; }
+        float distance=arenaSize*arenaSize*2;
+        for (std::size_t slot=0;slot<players_.size();++slot)
+        {
+            const auto& other=players_[slot];
+            if (slot==index || other.health==0) continue;
+            const float dx=point.x-other.position.x, dy=point.y-other.position.y;
+            distance=std::min(distance,dx*dx+dy*dy);
+        }
+        if (distance<4*playerRadius*playerRadius) continue;
+        if (distance>best || (selected && distance==best && spawn.id<selected->id))
+        { best=distance; selected=&spawn; }
     }
-    if (best < 0) return; // Retry on the next tick if no valid spawn is available.
+    if (!selected) return; // Retry on the next tick if no valid spawn is available.
     auto& p = players_[index];
-    p.position = selected;
-    const double dx=arena_.width/2-selected.x, dy=arena_.height/2-selected.y;
+    p.position = selected->position;
+    const double dx=arena_.width/2-p.position.x, dy=arena_.height/2-p.position.y;
     const double length=std::hypot(dx,dy);
     p.facing=length>0 ? Vector2{static_cast<float>(dx/length),static_cast<float>(dy/length)} : Vector2{1,0};
     p.health = 3;
     p.respawnAt = 0;
+    p.knockedOutAt=0;
     p.protectedUntil = tick_+protectionDuration;
     p.throwReady = tick_;
     p.stunnedUntil = 0;
@@ -238,14 +478,14 @@ void World::advanceSnowballs()
         ball.velocity.x+=wind.x/ticksPerSecond;
         ball.velocity.y+=wind.y/ticksPerSecond;
         const Vector2 delta{ball.velocity.x / ticksPerSecond, ball.velocity.y / ticksPerSecond};
-        float hit=boundaryHit(ball.position,delta);
-        for (const auto& o:arena_.obstacles) hit=std::min(hit,coverHit(ball.position,delta,o.minimum,o.maximum));
+        float hit=boundaryHit(ball.position,delta,ball.radius);
+        for (const auto& o:arena_.obstacles) hit=std::min(hit,coverHit(ball.position,delta,o.minimum,o.maximum,ball.radius));
         std::size_t hitWall = walls_.size();
         std::size_t hitObstacle = obstacles_.size();
         for (std::size_t i = 0; i < obstacles_.size(); ++i)
         {
             const float t = circleHit(ball.position, delta, obstacles_[i].center,
-                                      propRadius+snowballRadius);
+                                      propRadius+ball.radius);
             if (t < hit) { hit = t; hitObstacle = i; }
         }
         for (std::size_t i = 0; i < walls_.size(); ++i)
@@ -253,7 +493,7 @@ void World::advanceSnowballs()
             const auto& wall = walls_[i];
             if (wall.health == 0) continue;
             const float t = coverHit(ball.position, delta,
-                {wall.center.x-0.5F,wall.center.y-0.5F}, {wall.center.x+0.5F,wall.center.y+0.5F});
+                {wall.center.x-0.5F,wall.center.y-0.5F}, {wall.center.x+0.5F,wall.center.y+0.5F},ball.radius);
             if (t < hit) { hit = t; hitWall = i; hitObstacle = obstacles_.size(); }
         }
         std::size_t victim = players_.size();
@@ -262,7 +502,7 @@ void World::advanceSnowballs()
             if (i == ball.owner || players_[i].health == 0) continue;
             if (ball.owner < players_.size() && tick_ < players_[i].duckUntil) continue;
             const float t = circleHit(ball.position, delta, players_[i].position,
-                                      playerRadius+snowballRadius);
+                                      playerRadius+ball.radius);
             // Geometry takes precedence for equal-time contact; lower player ID wins ties.
             if (t < hit) { hit = t; victim = i; hitWall = walls_.size(); hitObstacle = obstacles_.size(); }
         }
@@ -271,25 +511,37 @@ void World::advanceSnowballs()
             const Vector2 position{ball.position.x+delta.x*hit, ball.position.y+delta.y*hit};
             impacts_.push_back({position, tick_+8});
             ball.expiresAt = tick_;
-            if (hitWall < walls_.size()) --walls_[hitWall].health;
+            if (hitWall < walls_.size()) walls_[hitWall].health = std::max(0,walls_[hitWall].health-(ball.power==PowerUp::GiantSnowball ? 2 : 1));
             if (hitObstacle < obstacles_.size()) touchObstacle(hitObstacle, ball.owner, false);
             if (victim < players_.size())
             {
                 auto& p = players_[victim];
                 const bool dodgingOpponent = ball.owner < players_.size() && tick_ < p.slideUntil;
-                playerHits_.push_back({victim,ball.owner,tick_ < p.protectedUntil ? HitOutcome::Protected :
-                    dodgingOpponent ? HitOutcome::SlideBlock : HitOutcome::Damage});
-                if (tick_ >= p.protectedUntil && !dodgingOpponent)
+                const auto outcome = tick_ < p.protectedUntil ? HitOutcome::Protected :
+                    dodgingOpponent ? HitOutcome::SlideBlock :
+                    p.power.kind==PowerUp::FrostShield ? HitOutcome::ShieldBlock : HitOutcome::Damage;
+                playerHits_.push_back({victim,ball.owner,outcome,
+                    outcome==HitOutcome::ShieldBlock ? PowerUp::FrostShield : ball.power});
+                if (outcome==HitOutcome::ShieldBlock) p.power={};
+                if (outcome==HitOutcome::Damage)
                 {
-                    --p.health;
+                    p.health=std::max(0,p.health-(ball.power==PowerUp::GiantSnowball ? 2 : 1));
                     if (p.health == 0)
                     {
-                        if (rules_.mode == MatchMode::Points) p.respawnAt = tick_+respawnDelay;
+                        p.knockedOutAt=tick_;
+                        if (rules_.mode!=MatchMode::LastSnowmanStanding) p.respawnAt=tick_+respawnDelay;
                         p.duckUntil = 0;
                         p.slideUntil = tick_;
                         p.slideShotsRemaining = 0;
-                        if (rules_.mode == MatchMode::Points && ball.owner < players_.size())
-                            ++players_[ball.owner].score;
+                        p.power={};
+                        if (rules_.mode==MatchMode::FreeForAll && ball.owner < players_.size())
+                        {
+                            if (++players_[ball.owner].score==rules_.scoreLimit && players_.size()>2)
+                            {
+                                result_=slotResult(ball.owner);
+                                break;
+                            }
+                        }
                     }
                 }
             }
@@ -299,9 +551,9 @@ void World::advanceSnowballs()
     snowballs_.erase(std::remove_if(snowballs_.begin(), snowballs_.end(),
         [this](const auto& b) { return tick_ >= b.expiresAt; }), snowballs_.end());
 }
-void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 2>& throws,
-                 const std::array<bool, 2>& builds, const std::array<Vector2, 2>& aim,
-                 const std::array<bool, 2>& twinStick, const std::array<bool, 2>& slides)
+void World::step(const std::array<Vector2, maxPlayers>& movement, const std::array<bool, maxPlayers>& throws,
+                 const std::array<bool, maxPlayers>& builds, const std::array<Vector2, maxPlayers>& aim,
+                 const std::array<bool, maxPlayers>& twinStick, const std::array<bool, maxPlayers>& slides)
 {
     if (result_ != MatchResult::Playing) return;
     playerHits_.clear();
@@ -369,6 +621,7 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
         if (travel.y != 0) touch(nextY);
         if (canOccupy(nextY)) p.position = nextY;
     }
+    updatePresent();
     advanceObstacles();
     for (std::size_t i = 0; i < players_.size(); ++i)
     {
@@ -382,7 +635,8 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
             {
                 walls_.push_back({nextEntityId_++, placement.center, i,
                     tick_+(wallMeltCapacity+meltRate-1)/meltRate});
-                p.buildReady = tick_+buildCooldown;
+                p.buildStartedAt=tick_;
+                p.buildReady = tick_+(p.power.kind==PowerUp::QuickBuild ? quickBuildCooldown : buildCooldown);
                 p.protectedUntil = tick_;
             }
         }
@@ -393,27 +647,46 @@ void World::step(const std::array<Vector2, 2>& movement, const std::array<bool, 
             p.protectedUntil = tick_;
             p.throwReady = tick_+throwCooldown;
             if (rapidShot) --p.slideShotsRemaining;
-            snowballs_.push_back({nextEntityId_++, p.position,
-                {p.facing.x*snowballSpeed, p.facing.y*snowballSpeed}, i, tick_+snowballLifetime});
+            const auto power=p.power.kind;
+            const auto launch=[&](Vector2 direction)
+            {
+                snowballs_.push_back({nextEntityId_++,p.position,
+                    {direction.x*snowballSpeed,direction.y*snowballSpeed},i,tick_+snowballLifetime,
+                    power==PowerUp::GiantSnowball ? giantRadius : snowballRadius,
+                    p.power.throwsRemaining>0 ? power : PowerUp::None});
+            };
+            launch(p.facing);
+            if (power==PowerUp::TripleShot)
+                for (const float side : {-1.0F,1.0F})
+                    launch({p.facing.x*.978148F-side*p.facing.y*.207912F,
+                            p.facing.y*.978148F+side*p.facing.x*.207912F});
+            if (p.power.throwsRemaining>0 && --p.power.throwsRemaining==0) p.power={};
         }
     }
     advanceSnowballs();
+    updateHill();
     walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
         [](const auto& w) { return w.health == 0; }), walls_.end());
-    // Resolve only after all impacts, including simultaneous and environmental KOs.
-    const bool survival = rules_.mode == MatchMode::LastSnowmanStanding;
-    const auto& first = players_[0];
-    const auto& second = players_[1];
-    const bool decided = survival ? first.health == 0 || second.health == 0 :
-                                   first.score >= rules_.scoreLimit || second.score >= rules_.scoreLimit;
-    if (decided || tick_ >= rules_.duration)
+    if (result_!=MatchResult::Playing) return;
+    const bool survival=rules_.mode==MatchMode::LastSnowmanStanding;
+    const auto alive=std::count_if(players_.begin(),players_.end(),[](const Player& player) {
+        return player.health>0;
+    });
+    int high=-1;
+    auto leader=MatchResult::Draw;
+    for (std::size_t slot=0;slot<players_.size();++slot)
     {
-        const int a = survival ? first.health : first.score;
-        const int b = survival ? second.health : second.score;
-        result_ = a == b ? MatchResult::Draw : a > b ? MatchResult::Player1 : MatchResult::Player2;
+        const int score=survival ? players_[slot].health : players_[slot].score;
+        if (score==high) leader=MatchResult::Draw;
+        if (score>high)
+        {
+            high=score;
+            leader=slotResult(slot);
+        }
     }
+    if (tick_>=rules_.duration || (survival ? alive<=1 : high>=rules_.scoreLimit)) result_=leader;
 }
-const std::array<Player, 2>& World::players() const noexcept { return players_; }
+const std::vector<Player>& World::players() const noexcept { return players_; }
 const std::vector<Snowball>& World::snowballs() const noexcept { return snowballs_; }
 const std::vector<SnowWall>& World::walls() const noexcept { return walls_; }
 const std::vector<ArenaObstacle>& World::obstacles() const noexcept { return obstacles_; }

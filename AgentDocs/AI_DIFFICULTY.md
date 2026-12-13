@@ -1,10 +1,9 @@
 # Computer difficulty
 
-F2's AI Difficulty row selects Easy, Normal or Hard. It is saved as the optional
-version-1 `ai_difficulty` field (`easy`, `normal`, `hard`). Missing fields select
-Normal, preserving the original default. The title shows the selected level when
-P2 is Computer. Human P2 ignores the setting. Applying match setup starts a new
-match; rematches and AI resets preserve the selected difficulty.
+F2 selects CPU Easy, Normal or Hard independently for each active slot. Each
+computer owns its own fixed-tick input adapter. The title shows P2's level in
+two-player mode. Legacy `ai_difficulty` still loads (Normal when absent).
+Applying setup starts a new match and rematches retain the selected levels.
 
 | Behavior | Easy | Normal | Hard |
 | --- | --- | --- | --- |
@@ -19,6 +18,12 @@ commands. Damage, health, movement limits, cooldowns, walls, hazards and slide
 balance are shared with humans. Faster decisions can use firing cooldowns more
 closely; they never shorten them. Easy trades aim/reaction quality for a gentler
 practice opponent. No setting reads unissued player input.
+
+With three or four players the adapter prioritizes nearby visible living opponents
+and gives extra weight to players in the hill. Computers approach separate points
+inside the ring, make room for nearby players and divert for reachable nearby
+presents when unpowered. Headless matches with four computers finish all three modes
+on every native arena at all three difficulties in headless tests.
 
 Navigation uses the existing bounded grid. Firing candidates and sight checks
 include extra clearance so movement followed by launch validation does not trap
@@ -35,3 +40,13 @@ Weather does not grant extra movement, damage or firing privileges.
 Automated checks cover all three levels on all bundled JSON/LDtk maps, fixed
 combat limits, invalid settings and reset/replay behavior. Human comparisons are
 still needed to establish how difficult or enjoyable each level feels.
+
+## King of the Hill
+
+At every difficulty, the computer prioritizes getting into the active ring and
+holds position inside it. The same swept grid planner finds paths around cover
+toward the objective. Targeting, threat reactions and defensive building still
+use each difficulty's ordinary command logic. An unpowered computer may divert
+to a visible gift within three units when the opponent is farther than five units
+or knocked out. Incoming-shot reactions can interrupt the route. Default Free
+for All retains its existing combat and navigation priorities.

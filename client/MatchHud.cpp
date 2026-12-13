@@ -1,7 +1,6 @@
 #include "MatchHud.hpp"
 #include "BitmapFont.hpp"
 #include "MatchPoint.hpp"
-#include "PlayerStyle.hpp"
 #include "MenuStyle.hpp"
 #include "SceneRenderer.hpp"
 #include "TitleEffects.hpp"
@@ -74,6 +73,8 @@ class HudPixels
                     bits = 4;
                 else if (c == '/' && row >= 1 && row <= 5)
                     bits = 1U << (row - 1);
+                else if (c=='+' && row>=1 && row<=5)
+                    bits=row==3 ? 31U : 4U;
                 else if (c == '-' && row == 3)
                     bits = 31;
                 else if (c == '.' && row == 6)
@@ -211,6 +212,12 @@ std::string_view noticeText(snowstorm::NoticeKind kind)
         return "BULBS HIT / DUCKING";
     case N::TreeBump:
         return "TREE BUMP / STUNNED";
+    case N::ShieldBlock:
+        return "FROST SHIELD BLOCK";
+    case N::GiantHit:
+        return "GIANT SNOWBALL HIT";
+    case N::TripleHit:
+        return "TRIPLE SHOT HIT";
     case N::None:
         return {};
     }
@@ -268,13 +275,13 @@ void demoFooter(HudPixels &pixels, const snowstorm::World &world, bool animated)
     if (result != snowstorm::MatchResult::Playing)
     {
         const auto winner = result == snowstorm::MatchResult::Draw ? "DRAW" :
-                            result == snowstorm::MatchResult::Player1 ? "P1 WINS" : "P2 WINS";
+                            "P"+std::to_string(winnerSlot(result)+1)+" WINS";
         pixels.centered(std::string("DEMO / ") + winner + " / ENTER OR A TO PLAY", 320, 342, gold, 2);
         return;
     }
     // One glyph at a time lets the chrome baseline ripple across the copper rail.
     constexpr std::string_view message =
-        "SNOWSTORM PVP    /    TWO BOTS ON THIN ICE    /    BUILD A FORT    /    "
+        "SNOWSTORM PVP    /    BOTS ON THIN ICE    /    BUILD A FORT    /    "
         "SLIDE PAST THE VOLLEY    /    NEVER TRUST A SNOWMAN    /    "
         "GREETINGS TO THE DEMOSCENE    /    KEEP THE PIXELS FLYING    /    ";
     if (!animated)
@@ -438,9 +445,97 @@ void prepareMenuBackground(sf::RenderTarget &target, bool preserveBackground)
     drawMenuScrim(target);
 }
 
+namespace
+{
+void drawCompactPlayers(HudPixels& pixels, const World& world,
+                        const std::array<std::string,maxPlayers>& controllers,
+                        const PlayOverlay& overlay, Tick decorationTick,
+                        unsigned matchPoint, bool showNotices)
+{
+    const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
+    constexpr std::array<int,maxPlayers> positions{5,122,406,523};
+    for (std::size_t slot=0;slot<world.players().size();++slot)
+    {
+        const int x=positions[slot];
+        const auto& player=world.players()[slot];
+        const auto& profile=overlay.players[slot];
+        const auto color=playerAccent(profile);
+        const auto role="P"+std::to_string(slot+1);
+        const auto seconds=[&](Tick deadline) {
+            return deadline>world.tick() ? (deadline-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
+        };
+        festiveFrame(pixels,x,4,112,47,color,decorationTick);
+        for (int hp=0;hp<3;++hp)
+            ornament(pixels,x+58+hp*14,10,color,hp<player.health);
+        pixels.text(role,x+7,9,color,2);
+        pixels.rect(x+32,8,25,17,shadow);
+        if (matchPoint & (1U<<slot)) pixels.rect(x+32,24,25,1,gold);
+        const auto value=survival ? player.health : player.score;
+        pixels.centered(std::to_string(value),x+44,9,ice,2,true);
+        const auto name=profile.name==role ? (controllers[slot].empty() ? "KEYBOARD" : controllers[slot]) : profile.name;
+        pixels.text(name,x+7,26,color);
+        const auto walls=std::count_if(world.walls().begin(),world.walls().end(),[slot](const auto& wall) {
+            return wall.owner==slot;
+        });
+        const auto slide=seconds(player.slideReady);
+        if (player.health==0)
+            pixels.text(survival ? "KNOCKED OUT" : "BACK "+std::to_string(seconds(player.respawnAt))+"S",x+7,36,color);
+        else if (world.tick()<player.stunnedUntil)
+            pixels.text("STUNNED",x+7,36,color);
+        else if (world.tick()<player.slideUntil)
+            pixels.text("SLIDING",x+7,36,color);
+        else
+        {
+            pixels.text(slide ? "SLIDE "+std::to_string(slide)+"S" : "SLIDE OK",x+7,36,color);
+            pixels.text("WALL "+std::to_string(walls)+"/3",x+60,36,color);
+        }
+        if (const auto& hill=world.hill())
+        {
+            const int progress=static_cast<int>(98*hill->progress[slot]/World::hillPointTicks);
+            pixels.rect(x+7,44,98,2,shadow);
+            pixels.rect(x+7,44,progress,2,color);
+        }
+        else
+        {
+            const auto bar=[&](int left, Tick start, Tick ready, C tint) {
+                const auto total=ready-start;
+                const auto remaining=ready>world.tick() ? ready-world.tick() : 0;
+                const int width=remaining && total ? 45-static_cast<int>(45*remaining/total) : 45;
+                pixels.rect(left,44,45,2,shadow);
+                pixels.rect(left,44,width,2,tint);
+            };
+            bar(x+7,player.slideReady ? player.slideReady-world.rules().slideCooldownTicks() : 0,player.slideReady,color);
+            bar(x+58,player.buildStartedAt,player.buildReady,gold);
+        }
+
+        if (!showNotices) continue;
+        int captionY=56;
+        if (player.power.kind!=PowerUp::None)
+        {
+            constexpr std::array<std::string_view,5> labels{"","GIANT","TRIPLE","SHIELD","QUICK BUILD"};
+            auto label=std::string(labels[static_cast<std::size_t>(player.power.kind)])+" "+
+                std::to_string(seconds(player.power.expiresAt))+"S";
+            if (player.power.throwsRemaining) label+=" "+std::to_string(player.power.throwsRemaining)+"X";
+            pixels.rect(x,captionY,112,10,shadow);
+            pixels.text(label,x+5,captionY+1,gold);
+            captionY+=10;
+        }
+        const auto& notice=overlay.notices[slot];
+        auto caption=notice.until>world.tick() ? noticeText(notice.kind) :
+            player.buildFeedbackUntil>world.tick() ? buildMessage(player.lastBuildStatus) :
+            overlay.aimLocked[slot] ? "AIM LOCKED" : "";
+        if (showNotices && !caption.empty())
+        {
+            pixels.rect(x,captionY,112,10,shadow);
+            pixels.text(caption.substr(0,17),x+5,captionY+1,color);
+        }
+    }
+}
+} // namespace
+
 void drawMatchHud(sf::RenderTarget &target, const World &world,
-                  const std::array<std::string, 2> &controllers, const PlayOverlay &overlay,
-                  bool effects, bool muted)
+                  const std::array<std::string, maxPlayers> &controllers, const PlayOverlay &overlay,
+                  bool effects, bool muted, bool showNotices)
 {
     HudPixels pixels;
     const Tick decorationTick = effects ? world.tick() : 0;
@@ -449,29 +544,30 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     pixels.rect(0, 0, 640, 56, midnight);
     for (int y = 0; y < 52; y += 3)
         pixels.rect(0, y, 640, 1, C(20, 32, 51));
-    festiveFrame(pixels, 236, 4, 168, 47, gold, decorationTick);
+    festiveFrame(pixels, 240, 4, 160, 47, gold, decorationTick);
     const auto seconds = (world.remainingTicks() + ticksPerSecond - 1) / ticksPerSecond;
     const std::string timer = std::to_string(seconds / 60) + ":" + (seconds % 60 < 10 ? "0" : "") +
                               std::to_string(seconds % 60);
     const bool hurry = seconds <= 30;
-    const bool survival = world.rules().mode == MatchMode::LastSnowmanStanding;
-    if (scale == 1)
-        pixels.centered(survival ? "LAST SNOWMAN STANDING" : "SNOWBALL DUEL", 320, 9, gold);
-    pixels.centered(timer, 320, scale == 2 ? 11 : 19, hurry ? orange : ice, 3, !hurry);
+    const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
+    const unsigned matchPoint=showNotices ? matchPointMask(world) : 0;
+    if (world.hill())
+        pixels.centered("KING OF THE HILL",320,8,gold);
+    else if (survival)
+        pixels.centered("LAST SNOWMAN STANDING",320,8,gold);
+    else if (scale == 1)
+        pixels.centered(world.players().size()==2 ? "SNOWBALL DUEL" : "FREE FOR ALL", 320, 9, gold);
+    const bool compactTimer=(world.hill() || survival) && scale==2;
+    const int timerY=compactTimer ? 19 : (world.hill() || survival) ? 17 : scale==2 ? 11 : 19;
+    pixels.centered(timer,320,timerY,hurry ? orange : ice,compactTimer ? 2 : 3,!hurry);
     holly(pixels, 255, scale == 2 ? 16 : 24, false);
     holly(pixels, 374, scale == 2 ? 16 : 24, true);
-    const unsigned matchPoint = matchPointMask(
-        {world.players()[0].score, world.players()[1].score}, world.rules().scoreLimit,
-        !survival && world.result() == MatchResult::Playing);
-    const auto pointLabel = matchPointLabel(matchPoint, controllers[1] == "CPU", large);
-    const int goalY = large ? 35 : 42;
-    if (survival)
-        pixels.centered(large ? "ONE LIFE" : "ONE LIFE / NO RESPAWNS", 320, goalY, gold, scale);
-    else if (pointLabel.empty())
-        pixels.centered((large ? "TO " : "FIRST TO ") + std::to_string(world.rules().scoreLimit),
-                        320, goalY, gold, scale);
-    else
-        pixels.centered(pointLabel, 320, goalY, gold, scale);
+    std::string goal=survival ? "ONE LIFE" :
+        std::string(large ? "TO " : "FIRST TO ") + std::to_string(world.rules().scoreLimit);
+    if (matchPoint)
+        goal=world.players().size()==2 ? std::string(matchPointLabel(matchPoint,controllers[1]=="CPU",large)) :
+            large ? "MATCH PT" : "MATCH POINT";
+    pixels.centered(goal,320,large ? 35 : 42,gold,scale);
     if (hurry)
     {
         const int height = large ? 16 : 18;
@@ -479,26 +575,42 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         pixels.rect(391, 18, 2, height, orange);
     }
 
-    for (std::size_t i = 0; i < 2; ++i)
+    if (const auto& hill=world.hill(); hill && showNotices)
+    {
+        const auto capturer=hill->capturer();
+        const std::string state=hill->contested() ? "CONTESTED" :
+            capturer ? "P"+std::to_string(*capturer+1)+" CAPTURING" : "HILL OPEN";
+        const int half=textWidth(state,scale)/2+5;
+        pixels.rect(320-half,56,half*2,8*scale+4,shadow);
+        pixels.centered(state,320,58,hill->contested() ? orange : gold,scale);
+        if (hill->movesAt>world.tick() && hill->movesAt-world.tick()<=World::hillWarningTicks)
+        {
+            const auto next="NEXT HILL "+std::to_string((hill->movesAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S";
+            const int nextHalf=textWidth(next,scale)/2+5;
+            const int y=60+8*scale;
+            pixels.rect(320-nextHalf,y,2*nextHalf,8*scale+4,shadow);
+            pixels.centered(next,320,y+2,gold,scale);
+        }
+    }
+    if (world.players().size()>2)
+        drawCompactPlayers(pixels,world,controllers,overlay,decorationTick,matchPoint,showNotices);
+    else for (std::size_t i = 0; i < world.players().size(); ++i)
     {
         const auto &p = world.players()[i];
         const int left = i == 0 ? 8 : 412;
-        const auto &tone = playerStyle::palette(overlay.outfits[i]).hud;
-        const C color{tone[0], tone[1], tone[2]};
+        const C color=playerAccent(overlay.players[i]);
         festiveFrame(pixels, left, 5, 220, 45, color, decorationTick);
-        const std::string name = controllers[i] == "CPU" ? "CPU" : i == 0 ? "P1" : "P2";
-        pixels.text(name, left + 11, 13, color, 2);
-        pixels.rect(left + 59, 11, 57, 19, shadow);
-        pixels.rect(left + 60, 12, 55, 1, C(61, 91, 116));
-        if (matchPoint & (1U << i))
-            pixels.rect(left + 60, 29, 55, 1, gold);
-        const std::string score = survival ? std::to_string(p.health) + " HP" :
-                                  (p.score < 10 ? "0" : "") + std::to_string(p.score);
-        pixels.centered(score, left + 87, 15, ice, 2, true);
-        for (int hp = 0; hp < 3; ++hp)
-            ornament(pixels, left + 168 + hp * 14, 13, color, hp < p.health);
-        if (muted && i == 0)
-            pixels.text("MUTE", left + 126, 19, C(156, 184, 190));
+        const auto& name=overlay.players[i].name;
+        pixels.text(name,left+11,13,color,2);
+        pixels.rect(left+131,11,34,19,shadow);
+        pixels.rect(left+132,12,32,1,color);
+        if (matchPoint & (1U<<i)) pixels.rect(left+132,29,32,1,gold);
+        const std::string score=survival ? std::to_string(p.health)+" HP" :
+            (p.score<10 ? "0" : "")+std::to_string(p.score);
+        pixels.centered(score,left+148,15,ice,score.size()>2 ? 1 : 2,true);
+        for (int hp=0;hp<3;++hp)
+            ornament(pixels,left+169+hp*14,11,color,hp<p.health);
+        pixels.centered(i==0 ? (muted ? "P1 MUTE" : "P1") : controllers[i]=="CPU" ? "P2 CPU" : "P2",left+188,24,color);
         const auto cooldown = [&](Tick until)
         {
             return until > world.tick()
@@ -527,9 +639,33 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         const bool disabled = p.health == 0 || world.tick() < p.stunnedUntil;
         meter(pixels, left + 10, 94,
               disabled ? 0 : progress(p.slideReady, world.rules().slideCooldownTicks()), color);
-        meter(pixels, left + 118, 92, disabled ? 0 : progress(p.buildReady, World::buildCooldown),
+        meter(pixels, left + 118, 92, disabled ? 0 : progress(p.buildReady,p.buildReady-p.buildStartedAt),
               gold);
 
+        int captionY=58;
+        if (showNotices && p.power.kind!=PowerUp::None)
+        {
+            const auto title=powerUpName(p.power.kind);
+            const auto compact=p.power.kind==PowerUp::GiantSnowball ? "GIANT" : title;
+            const auto label=std::string(scale==2 ? compact : title)+" "+
+                std::to_string(cooldown(p.power.expiresAt))+"S"+
+                (p.power.throwsRemaining ? " "+std::to_string(p.power.throwsRemaining)+"X" : "");
+            const int width=textWidth(label,scale);
+            const int x=i==0 ? left+5 : left+215-width-13;
+            pixels.rect(x-3,58,width+19,7*scale+4,shadow);
+            pixels.rect(x,60,10,7*scale,C(145,65,57));
+            pixels.text(title.substr(0,1),x+2,61,gold);
+            pixels.text(label,x+13,60,gold,scale);
+            captionY+=7*scale+5;
+        }
+        if (const auto& hill=world.hill())
+        {
+            const float capture=static_cast<float>(hill->progress[i])/World::hillPointTicks;
+            const int leftEdge=i==0 ? 231 : 403;
+            pixels.rect(leftEdge,9,6,40,shadow);
+            const int filled=static_cast<int>(capture*38);
+            pixels.rect(leftEdge+1,48-filled,4,filled,color);
+        }
         const auto &notice = overlay.notices[i];
         std::string_view caption;
         if (notice.until > world.tick())
@@ -538,13 +674,16 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
             caption = buildMessage(p.lastBuildStatus);
         else if (overlay.aimLocked[i])
             caption = "AIM LOCKED";
-        if (!caption.empty())
+        if (showNotices && !caption.empty())
         {
-            const int width = textWidth(caption, scale);
+            const bool hit=notice.until>world.tick();
+            const int width=std::max(textWidth(caption,scale),hit ? textWidth(name,scale) : 0);
+            const int extra=hit ? 8*scale : 0;
             const int x = i == 0 ? left + 6 : left + 214 - width;
-            pixels.rect(x - 3, 58, width + 6, 7 * scale + 4, shadow);
-            pixels.rect(x - 3, 58, 2, 7 * scale + 4, color);
-            pixels.text(caption, x, 60, color, scale);
+            pixels.rect(x - 3, captionY, width + 6, 7 * scale + 4 + extra, shadow);
+            pixels.rect(x - 3, captionY, 2, 7 * scale + 4 + extra, color);
+            if (hit) pixels.text(name,x,captionY+2,color,scale);
+            pixels.text(caption,x,captionY+2+extra,color,scale);
         }
     }
     garland(pixels, decorationTick);

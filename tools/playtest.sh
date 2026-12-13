@@ -69,9 +69,9 @@ echo "Playtest output: $out"
     for map in "$root"/data/maps/*.{json,ldtk}; do
         "$game" --validate-map "$content/data/maps/${map##*/}"
     done
-    for mode in points last_snowman_standing; do
+    for mode in free-for-all king-of-the-hill last-snowman-standing; do
         scale=1
-        if [[ $mode == last_snowman_standing ]]; then scale=2; fi
+        if [[ $mode == last-snowman-standing ]]; then scale=2; fi
         printf '{"version":1,"match_mode":"%s","ui_scale":%s}\n' "$mode" "$scale" > "$mode.json"
         "$game" --settings "$mode.json" --save-settings
         grep -Eq "\"match_mode\"[[:space:]]*:[[:space:]]*\"$mode\"" "$mode.json"

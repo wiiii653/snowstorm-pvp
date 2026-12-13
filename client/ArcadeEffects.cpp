@@ -59,7 +59,7 @@ C faded(C color, float opacity)
 namespace snowstorm
 {
 void drawArcadeEffects(sf::RenderTarget& target, const World& world,
-                       const std::vector<SnowBurst>& bursts, bool animated)
+                       const std::vector<SnowBurst>& bursts, bool animated, const std::array<sf::Color,maxPlayers>& colors)
 {
     Pixels pixels;
     if (animated)
@@ -74,7 +74,7 @@ void drawArcadeEffects(sf::RenderTarget& target, const World& world,
             const bool arrival = cue == ArcadeCue::Respawn;
             const bool building = cue == ArcadeCue::Build;
             const bool slide = cue == ArcadeCue::Slide;
-            const C accent = burst.event.player == 0 ? ice : C(255,182,105);
+            const C accent = burst.event.player<colors.size() ? colors[burst.event.player] : ice;
             const V ground = project(burst.event.position);
             const V center = ground - V{0,8};
             // A low, expanding snow-pressure ring grounds every accepted action.
@@ -119,7 +119,7 @@ void drawArcadeEffects(sf::RenderTarget& target, const World& world,
     for (const auto& ball : world.snowballs())
     {
         const V p = project(ball.position,8);
-        const C accent = ball.owner == 0 ? ice : ball.owner == 1 ? C(255,182,105) : C(192,204,221);
+        const C accent = ball.owner<colors.size() ? colors[ball.owner] : C(192,204,221);
         if (animated)
             for (int segment=6; segment>0; --segment)
             {
@@ -131,6 +131,15 @@ void drawArcadeEffects(sf::RenderTarget& target, const World& world,
             }
         const V ground = project(ball.position);
         pixels.box(ground-V{3,0},{7,2},C(44,72,96,65));
+        if (ball.power==snowstorm::PowerUp::GiantSnowball)
+        {
+            pixels.box(p-V{5,7},{11,15},ink);
+            pixels.box(p-V{7,5},{15,11},ink);
+            pixels.box(p-V{5,5},{11,11},accent);
+            pixels.box(p-V{4,5},{8,7},cream);
+            pixels.box(p-V{3,4},{4,2},C::White);
+            continue;
+        }
         pixels.box(p-V{2,3},{5,7},ink);
         pixels.box(p-V{3,2},{7,5},ink);
         pixels.box(p-V{2,2},{5,5},accent);

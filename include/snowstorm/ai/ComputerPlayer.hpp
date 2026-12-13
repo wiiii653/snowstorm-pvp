@@ -31,6 +31,7 @@ private:
     Tick nextDecision_{0};
     Tick observedTick_{0};
     Vector2 previousTarget_{};
+    std::size_t targetSlot_{maxPlayers};
     bool trackingTarget_{false};
     ComputerCommand command_{};
     std::vector<Vector2> route_;

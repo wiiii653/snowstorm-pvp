@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/core/Movement.hpp"
+#include "snowstorm/core/PlayerSlot.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -94,12 +95,12 @@ enum class PadControl { A,B,X,Y,LB,RB,LT,RT,LS,RS,Count };
 inline constexpr std::array<std::string_view,10> padControlNames{"A","B","X","Y","LB","RB","LT","RT","LS","RS"};
 using PadMask=std::uint16_t;
 inline constexpr PadMask padBit(PadControl control) { return static_cast<PadMask>(1U<<static_cast<unsigned>(control)); }
-using PadBindings=std::array<std::array<PadMask,3>,2>; // Throw, Build, Slide.
+using PadBindings=std::array<std::array<PadMask,3>,maxPlayers>; // Throw, Build, Slide.
 inline constexpr std::array<PadMask,3> defaultPadActions{
     padBit(PadControl::A)|padBit(PadControl::RB),
     padBit(PadControl::X)|padBit(PadControl::LB)|padBit(PadControl::RT),
     padBit(PadControl::LT)};
-inline constexpr PadBindings defaultPadBindings{defaultPadActions,defaultPadActions};
+inline constexpr PadBindings defaultPadBindings{defaultPadActions,defaultPadActions,defaultPadActions,defaultPadActions};
 inline void validateBindings(const PadBindings& bindings)
 {
     for (const auto& player:bindings)

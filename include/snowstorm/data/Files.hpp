@@ -11,27 +11,36 @@
 namespace snowstorm
 {
 enum class Opponent { Human, Computer };
-// Presentation-only outfit palettes. They never change collision, hit radii or rules.
-enum class Outfit { Blue, Orange, Green, Red, Purple, Pink };
-inline constexpr int outfitCount=6;
-inline constexpr std::array<std::string_view,outfitCount> outfitNames{"blue","orange","green","red","purple","pink"};
-[[nodiscard]] constexpr bool validOutfit(Outfit outfit) noexcept
+inline constexpr std::array<std::string_view,6> playerColorIds{"blue","orange","green","pink","red","purple"};
+inline constexpr std::array<std::string_view,3> playerHatIds{"classic","stripe","contrast"};
+inline constexpr std::size_t playerNameLimit=10;
+struct PlayerProfile
 {
-    return static_cast<int>(outfit)>=0 && static_cast<int>(outfit)<outfitCount;
-}
-// Steps through the palette list, skipping the other player's outfit so both stay distinct.
-[[nodiscard]] constexpr Outfit cycleOutfit(Outfit current, Outfit taken, int direction) noexcept
-{
-    const int step=direction<0 ? outfitCount-1 : 1;
-    int next=static_cast<int>(current);
-    do next=(next+step)%outfitCount; while (next==static_cast<int>(taken));
-    return static_cast<Outfit>(next);
-}
+    std::string name;
+    std::size_t colorId{};
+    std::size_t hatId{};
+};
+using PlayerProfiles=std::array<PlayerProfile,maxPlayers>;
+inline const PlayerProfiles defaultPlayerProfiles{{{"P1",0,0},{"P2",1,0},{"P3",2,1},{"P4",3,2}}};
+[[nodiscard]] char playerNameCharacter(char32_t c); // Zero for unsupported glyphs.
+[[nodiscard]] std::string sanitizePlayerName(std::string_view name);
+void cycleProfileColor(PlayerProfiles& profiles, std::size_t slot, int direction);
+void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent);
+
 struct Settings
 {
+    std::size_t playerCount{2};
+    // P2 retains the legacy opponent/difficulty fields.
+    std::array<Opponent,maxPlayers> slotTypes{};
+    std::array<ComputerDifficulty,maxPlayers> slotDifficulties{
+        ComputerDifficulty::Normal,ComputerDifficulty::Normal,ComputerDifficulty::Normal,ComputerDifficulty::Normal};
+    std::array<bool,maxPlayers> controllerOnly{false,false,true,true};
+    [[nodiscard]] Opponent type(std::size_t slot) const { return slot==1 ? opponent : slotTypes.at(slot); }
+    [[nodiscard]] ComputerDifficulty aiLevel(std::size_t slot) const { return slot==1 ? difficulty : slotDifficulties.at(slot); }
+    [[nodiscard]] bool keyboard(std::size_t slot) const { return slot<2 && !controllerOnly[slot] && type(slot)==Opponent::Human; }
     Opponent opponent{Opponent::Human};
+    PlayerProfiles players{defaultPlayerProfiles};
     ComputerDifficulty difficulty{ComputerDifficulty::Normal};
-    MatchMode mode{MatchMode::Points};
     int scoreLimit{10};
     int durationSeconds{300};
     float movementDeadzone{0.18F};
@@ -41,13 +50,15 @@ struct Settings
     SlideBalance slideBalance{SlideBalance::Classic};
     WeatherMode weather{WeatherMode::Dynamic};
     std::uint32_t weatherSeed{0};
+    MatchMode mode{MatchMode::FreeForAll};
+    std::optional<bool> presentDrops; // Absent uses the selected mode default.
+    std::uint32_t objectiveSeed{0};
     int pixelScale{2};
     int uiScale{1};
     int musicVolume{25};
     int effectsVolume{35};
     KeyboardBindings keyboardBindings{defaultKeyboardBindings};
     PadBindings padBindings{defaultPadBindings};
-    std::array<Outfit,2> outfits{Outfit::Blue,Outfit::Orange};
     std::string map{"frosty-crossroads.json"};
     std::string level; // Optional LDtk level identifier.
     [[nodiscard]] MatchRules matchRules() const;
@@ -61,6 +72,5 @@ void saveArena(const std::filesystem::path& path, Arena arena);
 void saveSettings(const std::filesystem::path& path, const Settings& settings);
 // Merge preferences without changing active map, rules, opponent or difficulty.
 [[nodiscard]] Settings accessibilitySettings(Settings active, const Settings& edited);
-// Merge only player outfits, so a mid-match style save never restarts the match.
-[[nodiscard]] Settings playerStyleSettings(Settings active, const Settings& edited);
+[[nodiscard]] Settings profileSettings(Settings active, PlayerProfiles edited);
 } // namespace snowstorm
