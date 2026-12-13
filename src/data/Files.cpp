@@ -312,6 +312,7 @@ void validateSettings(const Settings& s)
          s.mode!=MatchMode::CaptureTheFlag) ||
         s.objectiveSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Invalid match mode or objective seed");
+    if (static_cast<std::size_t>(s.rumble)>=rumbleIds.size()) fail("Invalid rumble setting");
     validateBindings(s.keyboardBindings);
     validateBindings(s.padBindings);
     if (static_cast<std::size_t>(s.displayStyle)>=displayStyleIds.size()) fail("Invalid display style");
@@ -441,6 +442,14 @@ Settings parseSettings(std::string_view source)
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
         if (root.contains("match_log")) s.matchLog=root.at("match_log").get<bool>();
         if (root.contains("tutorial_stars")) s.tutorialStars=integer(root.at("tutorial_stars"));
+        if (root.contains("rumble"))
+        {
+            const auto value=root.at("rumble").get<std::string>();
+            const auto found=std::find(rumbleIds.begin(),rumbleIds.end(),value);
+            if (found==rumbleIds.end()) fail("rumble must be off, low or normal");
+            s.rumble=static_cast<Rumble>(found-rumbleIds.begin());
+        }
+        if (root.contains("auto_replay")) s.autoReplay=root.at("auto_replay").get<bool>();
         if (root.contains("screen_shake")) s.screenShake=root.at("screen_shake").get<bool>();
         if (root.contains("animations")) s.animations=root.at("animations").get<bool>();
         if (root.contains("keyboard_auto_fire")) s.keyboardAutoFire=root.at("keyboard_auto_fire").get<bool>();
@@ -530,6 +539,8 @@ Settings accessibilitySettings(Settings active, const Settings& edited)
     active.uiScale=edited.uiScale;
     active.matchLog=edited.matchLog;
     active.screenShake=edited.screenShake;
+    active.rumble=edited.rumble;
+    active.autoReplay=edited.autoReplay;
     active.musicVolume=edited.musicVolume;
     active.effectsVolume=edited.effectsVolume;
     active.keyboardAutoFire=edited.keyboardAutoFire;
@@ -587,6 +598,7 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"weather",weather},{"weather_seed",s.weatherSeed},
         {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},
         {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
+        {"rumble",rumbleIds.at(static_cast<std::size_t>(s.rumble))},{"auto_replay",s.autoReplay},
         {"display_style",displayStyleIds.at(static_cast<std::size_t>(s.displayStyle))},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
         {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)},

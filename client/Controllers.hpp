@@ -75,6 +75,7 @@ public:
     [[nodiscard]] std::array<std::string, maxPlayers> names() const;
     void blockUntilNeutral();
     void swapPlayers();
+    void rumble(std::size_t slot, std::uint16_t low, std::uint16_t high, unsigned milliseconds);
     void resetPressCounts();
     void setDeadzones(float movement, float aim);
     void setBindings(const PadBindings& bindings);

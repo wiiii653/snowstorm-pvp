@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <string>
 
 namespace
@@ -25,6 +26,14 @@ public:
         desc.vendor_id=vendor;
         desc.product_id=product;
         desc.name=name;
+        desc.userdata=this;
+        desc.Rumble=[](void* data,Uint16 low,Uint16 high) {
+            auto& pad=*static_cast<VirtualPad*>(data);
+            pad.lowMotor=low;
+            pad.highMotor=high;
+            ++pad.calls;
+            return 0;
+        };
         const int index=SDL_JoystickAttachVirtualEx(&desc);
         REQUIRE(index>=0);
         stick_=SDL_JoystickOpen(index);
@@ -39,6 +48,8 @@ public:
         REQUIRE(SDL_GameControllerAddMapping(mapping.c_str())>=0);
         axis(4,-32768); axis(5,-32768);
     }
+    Uint16 lowMotor{}, highMotor{};
+    unsigned calls{};
     ~VirtualPad() { disconnect(); }
     void axis(int index, Sint16 value) { REQUIRE(SDL_JoystickSetVirtualAxis(stick_,index,value)==0); }
     void button(int index, bool held) { REQUIRE(SDL_JoystickSetVirtualButton(stick_,index,held?1:0)==0); }
@@ -560,4 +571,29 @@ TEST_CASE("Multiplayer pads fill controller slots and late Start joins require r
     REQUIRE(frame.players[2].aim.x==0);
     late.disconnect();
     REQUIRE(controllers.poll().disconnected);
+}
+
+TEST_CASE("SDL rumble follows the assigned virtual pad across swaps", "[controllers][rumble]")
+{
+    snowstorm::Controllers controllers({},snowstorm::ControllerDevices::VirtualOnly);
+    VirtualPad a("Virtual Xbox",0x045e,0x0b13,"XboxOne");
+    VirtualPad b("Virtual DualSense",0x054c,0x0ce6,"PS5");
+    const auto frame=controllers.poll();
+    REQUIRE(frame.players[1].connected);
+    controllers.rumble(1,36500,18000,125);
+    CHECK(a.calls==0);
+    CHECK(b.calls==1);
+    CHECK(b.lowMotor==36500);
+    CHECK(b.highMotor==18000);
+    std::cout<<"P2 DualSense motors "<<b.lowMotor<<" "<<b.highMotor<<" calls "<<b.calls<<'\n';
+    controllers.swapPlayers();
+    controllers.rumble(1,29000,18500,260);
+    CHECK(a.calls==1);
+    CHECK(a.lowMotor==29000);
+    CHECK(a.highMotor==18500);
+    std::cout<<"P2 after swap Xbox motors "<<a.lowMotor<<" "<<a.highMotor<<" calls "<<a.calls<<'\n';
+    controllers.rumble(1,0,0,0);
+    controllers.rumble(3,123,456,100);
+    CHECK(a.calls==1);
+    CHECK(b.calls==1);
 }

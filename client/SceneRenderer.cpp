@@ -1310,6 +1310,9 @@ void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& 
         std::string("DISPLAY STYLE  ")+(settings.displayStyle==DisplayStyle::Clean ? "CLEAN" :
             settings.displayStyle==DisplayStyle::CRT ? "CRT" : "ARCADE"),
         std::string("SCREEN SHAKE  ")+(settings.screenShake ? "ON" : "OFF")+
+            (settings.animations ? "" : " / ANIMATIONS OFF"),
+        std::string("RUMBLE  ")+(settings.rumble==Rumble::Normal ? "NORMAL" : settings.rumble==Rumble::Low ? "LOW" : "OFF"),
+        std::string("AUTO REPLAY  ")+(settings.autoReplay ? "ON" : "OFF")+
             (settings.animations ? "" : " / ANIMATIONS OFF")};
     optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground,motion_.tick());
 }

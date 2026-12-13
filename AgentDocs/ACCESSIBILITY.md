@@ -116,3 +116,17 @@ F4 **Screen Shake** saves the optional version-1 boolean `screen_shake`
 (default true). Turn it off to keep the camera fixed during knockouts and
 wall shatters. F2 Animations Off always suppresses shake and sprite hit flashes
 while preserving the F4 preference. HUD and menus never shake.
+
+## Rumble and Auto Replay
+
+F4 Rumble defaults to Normal. Low halves both motor strengths while keeping
+the same brief durations. Off suppresses all pulses. This tactile cue stays
+available with Animations Off and muted sound. Hits and knockouts take
+priority over objectives, nearby wall shatters (within three arena units)
+and light throws. Gift pickups, hill points, flag pickups and captures,
+match point and win/loss have distinct pulses. Replays never repeat rumble.
+
+Auto Replay defaults to On. Animations Off bypasses automatic highlights
+to avoid unexpected slow motion and zoom, preserving the saved choice.
+Manual Replay remains available at normal speed with a fixed camera.
+See [replay controls](UI_UX_GUIDELINES.md#instant-replay).

@@ -1,5 +1,6 @@
 #include "SceneRenderer.hpp"
 #include "InstantReplay.hpp"
+#include "Rumble.hpp"
 #include "ReplayView.hpp"
 #include "TrainingPanel.hpp"
 #include "TitleEffects.hpp"
@@ -70,7 +71,7 @@ int run(int argc, char* argv[])
                          "Pads: LS walk / RS aim and shoot / R2 or RT build / R1 or RB alternate throw / L2 or LT slide / Start pause / A rematch.\n"
                          "F1 how to play. F2 selects Free for All, King of the Hill, Last Snowman Standing or Capture the Flag, 2-4 players, presents and weather.\n"
                          "F5 or Players on the title or in F2 saves local names, outfit colors and hats.\n"
-                         "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI, display style, screen shake.\n"
+                         "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI, display style, screen shake, rumble, auto replay.\n"
                          "F6 or --demo starts a live CPU exhibition on the title. Enter/A plays. Esc returns.\n"
                          "F3 tests pads. Tab swaps pad slots. Default: first to 10 points or 5 minutes.\n";
             std::cout << "Title: Left/Right or pad left stick/D-pad chooses Human/Computer opponent;\n"
@@ -395,6 +396,9 @@ int run(int argc, char* argv[])
                     (static_cast<int>(accessDraft.displayStyle)+count+direction)%count);
             }
             if (menu.selected==8) accessDraft.screenShake=!accessDraft.screenShake;
+            if (menu.selected==9) accessDraft.rumble=static_cast<snowstorm::Rumble>(
+                (static_cast<int>(accessDraft.rumble)+direction+3)%3);
+            if (menu.selected==10) accessDraft.autoReplay=!accessDraft.autoReplay;
             return;
         }
         using Row = snowstorm::SetupRow;
@@ -450,17 +454,30 @@ int run(int argc, char* argv[])
         }
         setupStatus=practice ? "NO SCORE LIMIT / STARTS A NEW ROUND" : "CHANGES START A NEW MATCH";
     };
+    const auto pulse=[&](std::size_t slot, snowstorm::Pulse cue) {
+        if (roster().type(slot)!=snowstorm::Opponent::Human) return;
+        const auto p=snowstorm::pattern(cue,settings.rumble);
+        if (p.milliseconds) controllers.rumble(slot,p.low,p.high,p.milliseconds);
+    };
+    const auto results=[&] {
+        show(Screen::Results);
+        if (settings.animations) transition.start(Screen::Results);
+        for (std::size_t i=0;i<world.players().size();++i)
+            pulse(i,snowstorm::resultPulse(world.result(),i));
+    };
+    const auto beginReplay=[&](bool automatic) {
+        resetControls();
+        // Preserve the live finish cue even when the highlight is skipped.
+        if (automatic && audio) audio->observe(world);
+        replay.emplace(tape,settings.animations,automatic);
+        if (audio) audio->beginMatch(replay->world());
+    };
     const auto act=[&](Action action) {
         const auto origin=menu.screen;
         switch (action)
         {
         case Action::Replay:
-            if (tape.size())
-            {
-                resetControls();
-                replay.emplace(tape,settings.animations);
-                if (audio) audio->beginMatch(replay->world());
-            }
+            if (tape.size()) beginReplay(false);
             break;
         case Action::Tutorial:
             if (menu.screen==Screen::Offer) saveProgress();
@@ -684,7 +701,7 @@ int run(int argc, char* argv[])
     };
     const auto replayInput=[&](snowstorm::MenuCommand command) {
         replay->input(command);
-        if (!audio) return;
+        if (replay->automatic() || !audio) return;
         if (command.horizontal<0 || command.confirm) audio->silence();
         if (command.horizontal<0 && !command.confirm) audio->beginMatch(replay->world());
     };
@@ -981,11 +998,14 @@ int run(int argc, char* argv[])
         if (replay)
         {
             if (!window.hasFocus() || pads.disconnected) replay->pause();
+            else if (replay->automatic()) replay->resume();
             replay->advance(elapsed,[&](const auto& frame) { if (audio) audio->observe(frame); });
             if (replay->finished())
             {
+                const bool automatic=replay->automatic();
                 replay.reset();
-                show(Screen::Results);
+                if (automatic) results();
+                else show(Screen::Results);
             }
         }
         else if (menu.screen==Screen::Results && window.hasFocus() && settings.animations)
@@ -1065,7 +1085,13 @@ int run(int argc, char* argv[])
                 }
                 // Isolate incoming fire so only the scripted thrower can damage the training wall.
                 if (menu.tutorial && tutorial.lesson==snowstorm::Lesson::Wall) pendingThrows[0]=false;
+                std::optional<snowstorm::AudioFrame> before;
+                if (settings.rumble!=snowstorm::Rumble::Off && std::any_of(pads.players.begin(),pads.players.end(),
+                    [](const auto& pad){ return pad.connected; })) before.emplace(world);
                 tape.recordAndStep(world,{input,pendingThrows,pendingBuilds,aim,twinStick,pendingSlides});
+                if (before)
+                    for (std::size_t i=0;i<world.players().size();++i)
+                        if (pads.players[i].connected) pulse(i,snowstorm::tickPulse(*before,world,i));
                 feedback.observe(world);
                 pendingThrows={}; pendingBuilds={}; pendingSlides={};
                 accumulator-=snowstorm::tickSeconds;
@@ -1101,9 +1127,16 @@ int run(int argc, char* argv[])
                             std::cerr<<"Could not append the local match log.\n";
                     }
                     victorySeconds=0;
-                    show(Screen::Results);
-                    if (settings.animations) transition.start(Screen::Results);
-                    if (audio) audio->observe(world);
+                    if (!trainingRoster && snowstorm::autoHighlight(world.endReason(),settings.autoReplay,settings.animations))
+                    {
+                        menu.show(Screen::Results);
+                        beginReplay(true);
+                    }
+                    else
+                    {
+                        results();
+                        if (audio) audio->observe(world);
+                    }
                     break;
                 }
                 if (audio) audio->observe(world);

@@ -383,3 +383,12 @@ tick. Training tests cover all CTF practice rosters and the results menu.
 See the [integration gallery](../screenshots/integration/) for the Xvfb
 keyboard checks and the music-free CTF preview. Virtual pad tests cover menu
 input edges. Physical controllers and listening tests remain pending.
+
+## Arcade polish
+
+The replay matrix checks the playable ten-second window and reconstruction
+after eviction. Automatic clip tests cover end reasons, motion settings,
+half speed, one-shot playback and skip commands. Run the `[rumble]` filter
+in both test binaries for tick selection, motor scaling, team outcomes and
+virtual SDL routing across a swap. See [visual and callback checks](../screenshots/polish/).
+Physical strength and comfort remain unverified.

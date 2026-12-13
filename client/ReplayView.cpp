@@ -55,7 +55,7 @@ void frame(sf::RenderTarget& target, const InstantReplay& replay, const Settings
     const std::string_view status=replay.paused() ? "PAUSED" : !replay.remaining() ? "FINISH" :
                                   replay.slow() ? "SLOW 1/2" : "PLAY 1X";
     drawBitmapText(target,status,{624-12.0F*status.size(),19},gold,2,0);
-    const std::string_view hint=settings.animations ?
+    const std::string_view hint=replay.automatic() ? "ENTER / ESC / START / A / B  SKIP" : settings.animations ?
         "SPACE/A PAUSE  LEFT RESET  RIGHT SPEED  ESC/B EXIT" :
         "SPACE/A PAUSE   LEFT RESET   ESC/B EXIT";
     const int scale=settings.uiScale;

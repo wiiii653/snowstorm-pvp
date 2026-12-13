@@ -101,6 +101,9 @@ TEST_CASE("Recorded bot commands reproduce every retained tick after snapshot ev
             REQUIRE(tape.size()<=ReplayTape::capacity);
             REQUIRE(tape.size()>=std::min<Tick>(world.tick(),10*ticksPerSecond));
         }
+        InstantReplay clip(tape,true);
+        REQUIRE(clip.remaining()==std::min<Tick>(world.tick(),10*ticksPerSecond));
+        REQUIRE(stateHash(clip.world())==hashes.at(world.tick()-clip.remaining()));
         World copy=tape.first();
         REQUIRE(copy.tick()+tape.size()==world.tick());
         REQUIRE(stateHash(copy)==hashes.at(copy.tick()));
@@ -146,7 +149,7 @@ TEST_CASE("Results replay isolates input, warm-up, speed, pause, skip and finish
     replay.input({-1});
     previous=AudioFrame(replay.world());
     REQUIRE(replay.progress()==0);
-    for (int i=0;i<135;++i) replay.advance(tickSeconds,play);
+    for (int i=0;i<255;++i) replay.advance(tickSeconds,play);
     REQUIRE(replay.slow());
     replay.advance(tickSeconds,play);
     REQUIRE(replay.remaining()==45);
@@ -158,10 +161,10 @@ TEST_CASE("Results replay isolates input, warm-up, speed, pause, skip and finish
     REQUIRE(replay.finished());
     REQUIRE(stateHash(replay.world())==original);
     REQUIRE(finishes==1);
-    REQUIRE(observations==181);
+    REQUIRE(observations==301);
     InstantReplay plain(tape,false);
     plain.input({1});
-    for (int i=0;i<179;++i) plain.advance(tickSeconds,play);
+    for (int i=0;i<299;++i) plain.advance(tickSeconds,play);
     REQUIRE_FALSE(plain.slow());
     REQUIRE(plain.remaining()==1);
     plain.input({0,0,false,true});
@@ -229,4 +232,44 @@ TEST_CASE("Short rematch replaces the previous tape and needs no replay settings
     REQUIRE(replay.finished());
     REQUIRE_FALSE(settings.matchLog);
 }
+}
+
+TEST_CASE("Automatic highlights require a decisive event and enabled motion", "[replay]")
+{
+    for (auto reason:{MatchEnd::ScoreLimit,MatchEnd::LastSurvivor,MatchEnd::NoSurvivors})
+    {
+        CHECK(autoHighlight(reason,true,true));
+        CHECK_FALSE(autoHighlight(reason,false,true));
+        CHECK_FALSE(autoHighlight(reason,true,false));
+    }
+    CHECK_FALSE(autoHighlight(MatchEnd::TimeLimit,true,true));
+    CHECK_FALSE(autoHighlight(MatchEnd::Playing,true,true));
+}
+
+TEST_CASE("Automatic highlights run once at half speed and any confirm, start or back skips", "[replay]")
+{
+    ReplayTape tape;
+    World live;
+    for (int i=0;i<500;++i) tape.recordAndStep(live,{});
+    InstantReplay replay(tape,true,true);
+    REQUIRE(replay.remaining()==4*ticksPerSecond);
+    const auto silent=[](const World&) {};
+    replay.advance(tickSeconds,silent);
+    REQUIRE(replay.remaining()==120);
+    replay.advance(tickSeconds,silent);
+    replay.input({-1});
+    replay.input({1});
+    REQUIRE(replay.slow());
+    REQUIRE(replay.remaining()==119);
+    for (int i=0;i<300;++i) replay.advance(tickSeconds,silent);
+    REQUIRE(replay.finished());
+    REQUIRE(stateHash(replay.world())==stateHash(live));
+    for (auto command:{MenuCommand{0,0,true},MenuCommand{0,0,false,true},MenuCommand{0,0,false,false,true}})
+    {
+        InstantReplay clip(tape,true,true);
+        clip.input(command);
+        clip.advance(tickSeconds,silent);
+        CHECK(clip.finished());
+        CHECK(clip.remaining()==120);
+    }
 }
