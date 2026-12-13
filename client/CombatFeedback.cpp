@@ -17,6 +17,7 @@ void CombatFeedback::reset(const World &world)
     previous_ = world.players();
     tick_ = world.tick();
     weather_.reset(world);
+    particles_.reset(world);
 }
 void CombatFeedback::observe(const World &world)
 {
@@ -29,6 +30,7 @@ void CombatFeedback::observe(const World &world)
     if (world.tick() == tick_)
         return; // Paused/results renders cannot advance effects.
     weather_.observe(world);
+    particles_.observe(world,previous_);
     for (auto &notice : notices_)
         if (world.tick() >= notice.until)
             notice = {};

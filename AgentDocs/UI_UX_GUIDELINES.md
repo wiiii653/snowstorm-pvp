@@ -14,6 +14,13 @@ uses a vertical screen offset for a pixel-art 2.5D look. Keep the whole arena vi
 camera; all players must remain visible. Collision and facing use world coordinates.
 Do not make gameplay speed or aiming depend on viewport size or render frame rate.
 
+The ground cache combines map colour, fixed shadows and light pools. Tracks,
+moving shadows, puddles and placement guides stay below depth-sorted scenery.
+Draw hit and knockout effects below the active hill boundary and actors.
+Flush scenery at each outlined player. Draw projectile cores, foreground
+weather and the remaining particles before sights, name tags and health. Reset the camera before HUD, notices
+and menus. Apply the monitor shader once to the finished frame.
+
 ## MVP controls and screens
 
 | Player | Movement | Throw | Build | Slide |
@@ -104,10 +111,10 @@ silhouettes and gradually build uneven snow caps, bounded to keep the name reada
 Foreground snow stays clear of menu rows and instructions. This cosmetic animation
 has its own seeded, fixed-step client state; it runs only on the focused title,
 freezes in other screens, and resumes on return. F2 Animations Off shows a static
-logo and ribbons without falling snow or caps. Both UI sizes use the same logo.
+logo and ribbons with fixed caps and no falling snow. Both UI sizes use the same logo.
 
 The full-width arena uses sparse falling snow, compact score cards, slide countdowns, a final-30-seconds timer accent,
-and a striped results card. Snow bursts mark hits, knockouts, slide starts,
+and a results recap with award ribbons. Snow bursts mark hits, knockouts, slide starts,
 building, bulb shattering and respawns; knockout labels distinguish eliminations.
 Longer projectile trails retain the dark-outlined snowball head. The existing F2
 effects toggle disables these ambient/burst/trail animations alongside combat
@@ -169,9 +176,9 @@ freezes during pause/results, with no camera shake or flashes. See [weather](WEA
 
 ## Christmas demoscene HUD
 
-Three frosted metal scoreboard panels use dark scanline faces, copper trim,
+Three to five riveted copper scoreboard panels use dark scanline faces, copper trim,
 candy-cane side rails, holly and a thin pine/light garland. Player names and slot labels use their chosen identity colours. Scores have recessed two-digit chrome displays;
-the shared three-times-size timer turns amber in the final 30 seconds. Three
+the shared chrome timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
 Last Snowman Standing replaces the scoreboard's point value and baubles with
@@ -188,9 +195,12 @@ A gold underline identifies eligible slots and the timer panel names the cue.
 The indicator works with Animations Off. Transient hit, build, power and capture
 text clears when pause, results, or a nested match menu is visible.
 
-Player panels are 45 pixels tall in both UI sizes; Large doubles status lettering
-inside the same 56-pixel header. `SLIDE OK` means ready; `W0/3` is the active wall
-count, with a seconds suffix while building recharges. Segmented player-coloured and
+Duel panels are 45 pixels tall in both UI sizes; Large doubles status lettering
+inside the same 56-pixel header. The slide and wall readouts align with their
+meters. The fraction beside the bricks counts active walls out of three.
+Each ability displays OK when ready or its remaining seconds rounded up with
+an S suffix. SLIDING shows one snowball pip per rapid shot allowed. A bright
+pip is available and a hollow pip is spent. Segmented player-coloured and
 gold meters show slide and build recharge; they dim during death/stun. Respawn,
 stun and active slides temporarily replace the ability line. Build feedback, hit
 notices and aim lock appear in dark badges below the appropriate panel.
@@ -206,16 +216,21 @@ full 640x280 arena; only essential notice badges overlay its top edge.
 ## Translucent Christmas menu windows
 
 Title, pause, results, setup, accessibility, bindings, help, controller diagnostics
-and release prompts share a dark glass window style. The body is 80 percent
-opaque; a restrained full-screen dimmer leaves about 15 percent of the backdrop
+and release prompts share a dark glass window style. The body is 90 percent
+opaque. A restrained full-screen dimmer leaves about 7 percent of the backdrop
 visible through pause and settings windows. Shadows occupy only the edges so
 they do not accidentally make the glass opaque. Copper/candy-cane borders, snow
 caps, holly, chrome headings and gold focus brackets match the scoreboard.
 
 Menus opened from a match show its frozen arena behind the glass. Nested windows
 from results suppress the results card in the underlay to avoid stacked menus.
-Title-side menus use the frozen winter backdrop. Frames and highlights are static,
-both UI sizes retain existing pagination, and no simulation/input rules change.
+Title-side menus use the frozen winter backdrop. The visible panel has a snowflake cursor
+and a slow selection sweep. Changing menus slides the previous panel out
+and the new panel in over 150 ms. Returning to gameplay clears panels
+immediately. Unfocused and nested menu clocks freeze. Animations Off makes
+transitions immediate and keeps the selected row clearly marked.
+F2 and Players show mode, arena schematic, weather and active slot inputs
+alongside the text. Custom maps use a generic schematic.
 
 Trees use five asymmetric branch whorls, drooping needle tips, shaded bark and
 broken snow pillows. Tree hits
@@ -223,7 +238,7 @@ shed their current snow from all five layers and leave clumps around the trunk;
 rain melts these piles and snowfall can recoat the branches. Later hits shed
 regrown powder in independent 24-tick showers; bare hits do not restart old falls
 or remove existing piles. Snowmen
-use three shaded snowballs, twig arms, charcoal felt hats, muted woven scarves
+use three shaded snowballs, twig arms, charcoal felt hats, striped red scarves
 and small coal features. The raised-arm windup, target cross, bulb lights and
 recharge feedback remain visible. All geometry is native pixel art; collision
 footprints, depth ordering and simulation behavior are unchanged.
@@ -234,8 +249,8 @@ The snowfield fills a 640x280 pixel rectangle at (0,56). Its northern 36 pixels
 provide headroom for taller actors; the complete 24x24 ground plane maps to
 640x244 pixels at (0,92). A character standing against the north boundary keeps
 its full hat below the scoreboard. Labels move to the side near that boundary.
-The decorative outer trees, lamps, crates, floating ice rim and aurora border
-are removed from gameplay. The top scoreboard and bottom weather/help footer
+A snowy fence with lanterns and distant pines occupies only the headroom,
+behind players and labels. Navy shadows soften the other edges. The top scoreboard and bottom weather/help footer
 remain outside the ground surface. Camera scales and controller screen-to-world
 projection share constants in `InputProjection.hpp`; world size, collision and
 simulation speeds are unchanged. Weather covers the expanded surface, and player
@@ -266,22 +281,46 @@ Animations Off retains static slide/reaction cues but removes optional gait,
 idle, throwing and slide motion. Pause/results freeze all character motion;
 rematch clears it. Human two-player readability and animation-feel testing remains pending.
 
+## Player and object readability
+
+The cap slouch and single or double pompom distinguish slots alongside outlined
+cross, diamond, square and triangle sights and one to four inset badge bars.
+The same shapes remain with Animations Off. Standing idle breath, throws,
+slide poses, knockout cushion and victory arms reuse existing animation clocks.
+
+Gifts have a gold bow. Red wrapping hints at Giant Snowball, violet at Triple
+Shot, blue at Frost Shield and green at Quick Build. The hint is optional and
+the pickup notice identifies the power. The hill border has four gold markers
+and a dashed preview. Three pine variants retain five snow-bearing tiers.
+Snowmen narrow their eyes and raise an arm during the existing windup.
+An observed new wall rises through dust in three stages over eight ticks. The rise scales only
+the raised profile, leaving the full footprint and mass meter intact. Animations Off shows the full height immediately. Health cracks,
+rain-darkened bases and actual remaining mass are visible in both settings.
+
 ## Crystal combat effects
 
-Client-only `ArcadeEffects` batches clipped pixel geometry for accepted-action
-snow rings, shaded powder, crystal stars and initial hit splinters. Knockouts
-use a larger double ring and more fragments; bulb breaks scatter pink, gold and
-blue glass; respawns lift crystals; building narrows the powder plume. Snowballs
-have shaded ice cores, ground shadows and six fading owner-coloured trail samples.
-Projectile art is cosmetic and does not enlarge collision radii.
+The client batches native-pixel effects in `ArcadeEffects`. Snowballs stretch
+along the throw direction for two ticks and leave short dithered trails. Giant
+shots leave heavier ten-tick trails against seven ticks for normal shots. Blizzard wind carries the powder. Impacts throw
+flakes that settle, and damage turns only the victim's silhouette white for
+one tick before the usual tint fades. Knockouts add spinning stars and a
+radial burst with a hollow shock wave. A five-tick scale accent stays anchored
+at the boots. The KO badge shares a plate with the respawn timer. Slides spray snow, new walls rise through dust, damaged walls
+emit rings and destroyed walls scatter ice. Natural melts stay quiet.
 
-All ages come from existing World ticks and bounded CombatFeedback bursts. Pause
-and results therefore freeze effects. Animations Off hides bursts and trails,
-retaining the snowball core and shadow. Quads are batched into one draw and clipped
-to the snowfield; KO labels are clamped clear of the scoreboard. No camera shake,
-full-screen flash, gameplay change or additional dependency is introduced.
+Gifts sparkle and release a ring of stars and confetti on collection. Giant, triple, shield and
+quick build use frosty glows, three orbiting flakes, hexagonal shells and
+rising sparks respectively. Hill energy follows the capturer's colour,
+crackles on contests and sends out a 16-tick pulse per point. Scoring adds gold panel sparks
+and a larger +1 badge. Match-point players shimmer gold.
 
-## Snowfort Courtyard visual prototype
+All effects use observed match ticks. Pause and results freeze them.
+Animations Off keeps projectiles, objective outlines, power markers and HUD
+cues while suppressing optional motion and flashes. F4 Screen Shake controls
+a four-tick, two-pixel maximum arena jolt on knockouts and wall shatters.
+HUD and menus stay fixed. There are no full-screen flashes.
+
+## Decorated cover
 
 The native `snowfort-courtyard` map selects a client-only winter-diorama treatment:
 a cooler snowfield tint, stepped blue cover shadows, cream footing drifts and
@@ -292,7 +331,7 @@ Animations Off. Weather coatings and melting still render over the decorated ice
 
 Decoration stays attached to existing cover. Arena geometry, spawns, collision,
 weather rules and projection are unchanged. The remaining built-in maps now use related presentation palettes; custom maps
-retain their original appearance. Physical
+use neutral lighting and undecorated cover. Physical
 controller and two-person readability/feel checks remain outstanding.
 
 ## Character action polish
@@ -302,14 +341,17 @@ pompom sway while retaining walking legs. Slide entry/recovery tuck the leading
 boot in profiles and overhead poses (including baked diagonal directions).
 Knockouts use four native 28x36 atlas poses: collapse, airborne cap, falling cap,
 and a settled snow cushion. Their age derives from the existing respawn deadline;
-they settle after 18 ticks and never delay respawning. The countdown sits below
-the silhouette in a dark foreground badge and clamps at the arena edges. Animations Off immediately displays
+the client samples poses at two-thirds speed so they settle after 27 ticks and never delay respawning. Names prefer a spot above the player and respawn timers below.
+Living names get first choice. The renderer offsets or stacks tags, excluding
+previously occupied rectangles and favouring space clear of actors, reticles,
+the active hill and HUD notices. A fallen sprite yields to a nearby survivor. Animations Off immediately displays
 the final pose; pause/results retain the current pose. No combat timings change.
 
 ## Match introduction and podium
 
 New matches, restarts/rematches and applied match setups begin with a three-second
 client presentation: profile-coloured portraits, local names and a large 3/2/1 count.
+GO occupies the final 300 ms of the same three seconds. Animations Off skips the stamp bounce.
 World, AI, combat timers and weather do not step during this introduction. It starts
 after the existing neutral-input gate, pauses in menus/on focus loss and resumes
 from its remaining time. Countdown clicks are discarded; on completion the normal
@@ -317,7 +359,7 @@ neutral gate prevents carried input from becoming an accidental first action.
 The count remains visible with Animations Off because it communicates match start.
 
 Accepted scoring briefly shows a player-coloured +1 badge when animations are on.
-Results show an animated winner portrait and a recap of all active slots. Both
+Results show an animated winner portrait and a row card for each active slot, with award ribbons below. Both
 UI sizes show scores (lives in Last Snowman Standing), hits/throws, accuracy,
 knockouts dealt/taken, walls, slide dodges, gifts and mode-specific time on one
 screen. Measure each column across all active rows and its header, including
@@ -332,30 +374,39 @@ navigation with Rematch selected first. The four-pose raised-mitten triumph
 uses a client clock that freezes in nested menus/on focus loss and is static
 with Animations Off. The frozen arena does not step.
 
-## Completed winter presentation pass
+## Title and map lighting
 
 Title scenery adds dithered green/violet aurora curtains, a shaded pixel moon, three
-rolling snow/forest layers with slow parallax and a copper footrail. Existing
-chrome lettering and accumulating snow remain. The title clock drives all motion;
+rolling snow/forest layers with slow parallax and a copper footrail. The ice logo has bevels,
+snow caps, gold glints and a shine sweep. PRESS START blinks beside the
+immediately usable menu without adding a screen. F5 opens Players. The title clock drives all motion;
 Animations Off uses a fixed scene and nested menus retain the frozen backdrop.
 
 Map styles are selected only for known built-in IDs: Courtyard uses blue ice and
 amber, Split Ridge blue-violet snow and gold, Polar Loop turquoise snow/lighting,
 Frosty Clearing warm cream, and Crossroads lavender. Existing props receive small
 wind-packed snow footings. Cover maps share decorated ice and themed trim; open
-maps gain no cover or collision. Custom maps keep their existing palette.
+maps gain no cover or collision. Ground lighting adds dawn in Clearing,
+golden afternoon at Crossroads, blue hour in Courtyard, twilight on the Ridge
+and aurora reflections on Polar Loop. Custom maps use daylight. The title
+shares the lit fence and ordered dithering around the moon.
+
+Packed paths and ice are cosmetic. Shadows sit below actors and objectives.
+Tree sway, lamp glints and ice sheen use match ticks and stop with Animations
+Off. A one-pixel rim separates players from textured snow. Human readability
+checks with two to four players remain pending.
 
 ## Local player profiles
 
 Choose Players on the title, the last F2 setup row, or press F5. Up/Down selects a field.
-On Player, Left/Right switches between the P1 and P2 pages. Name accepts
+On Player, Left/Right switches among all four slot pages. Name accepts
 keyboard text via Enter and cycles presets with Left/Right or the D-pad.
 Color cycles through available swatches. The outlined swatch is selected,
 and a crossed swatch belongs to another slot. Hat selects a classic cap,
 scarf-coloured stripe or contrasting pompom and cuff. The preview alternates
 standing and walking on a menu clock. Animations Off holds the idle portrait.
 
-Both UI sizes show one player per page. Save Players or pad Start commits both
+Both UI sizes show one player per page. Save Players or pad Start commits all four
 profiles. Escape/B discards the page draft. From F2, saving returns to setup,
 where Escape/B returns to pause and Resume passes through the usual release gate.
 Names appear above players, on the HUD, in hit notices, and in the countdown and
@@ -394,8 +445,12 @@ and marker counts identify players without color.
 Three and four players use compact scoreboard panels within the existing HUD
 rail at both UI sizes. Score, health, wall status, capture progress, power and
 hit notices follow each slot. A contested hill turns red regardless of which
-slots occupy it. The countdown shows all portraits and results show the ranked
-scores beside the winner. Tied scores share a rank. The arena uses the same full
+slots occupy it. The countdown shows all portraits and the recap stays in slot
+order. Compact Large replaces the word SLIDE with a skate and stacks the
+active count under the bricks to leave room for both doubled timers. The two
+segmented meters remain visible during hill capture. Portrait chips use the
+profile’s idle sprite. Short bauble cracks and gold score changes use existing
+damage and score feedback. Match point adds crowns beside the timer. The arena uses the same full
 shared projection. Human readability and controller validation remain pending.
 
 
@@ -409,3 +464,14 @@ scroller replaces the weather footer and results hold for three seconds.
 Enter/A or Start begins a fresh local match using the saved settings. Escape/B
 dismisses the exhibition. Animations Off disables autoplay, the title volley,
 and scrolling. Explicit exhibitions still run. Focus loss suspends play.
+
+## Cabinet display
+
+PostProcess presents the completed native frame to the window or screenshot.
+[Display style](ACCESSIBILITY.md#display-style) controls this single pass.
+Match point uses the HUD's mask to add a warm edge pulse every three seconds
+of match ticks in Arcade and CRT. No camera movement or gameplay clock changes
+are involved. A 360 ms scanline roll introduces the title. A dithered iris
+opens over the first countdown and results frames, independently of controls
+and release gating. These reveals advance on focused client time only while
+their destination screen is visible. Animations Off cuts immediately.

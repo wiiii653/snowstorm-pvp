@@ -1,9 +1,11 @@
 #pragma once
 
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/Texture.hpp>
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 namespace snowstorm
@@ -21,10 +23,10 @@ public:
 
 private:
     static constexpr std::string_view logo = "SNOWSTORM";
-    static constexpr int logoScale = 6;
-    static constexpr int logoWidth = static_cast<int>(logo.size()) * 6 * logoScale - logoScale;
+    static constexpr int logoScale = 5;
+    static constexpr int logoWidth = static_cast<int>(logo.size()) * 9 * logoScale - logoScale;
     static constexpr int logoLeft = (640 - logoWidth) / 2;
-    static constexpr int logoTop = 34;
+    static constexpr int logoTop = 29;
 
     struct Flake
     {
@@ -46,5 +48,6 @@ private:
     std::uint32_t seed_{0x534E4F57U};
     std::uint64_t tick_{};
     double accumulator_{};
+    mutable std::optional<sf::Texture> bank_;
 };
 } // namespace snowstorm

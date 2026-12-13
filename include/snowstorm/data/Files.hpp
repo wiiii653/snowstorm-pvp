@@ -10,6 +10,8 @@
 
 namespace snowstorm
 {
+enum class DisplayStyle { Clean, Arcade, CRT };
+inline constexpr std::array<std::string_view,3> displayStyleIds{"clean","arcade","crt"};
 enum class Opponent { Human, Computer };
 inline constexpr std::array<std::string_view,6> playerColorIds{"blue","orange","green","pink","red","purple"};
 inline constexpr std::array<std::string_view,3> playerHatIds{"classic","stripe","contrast"};
@@ -47,6 +49,7 @@ struct Settings
     float movementDeadzone{0.18F};
     float aimDeadzone{0.22F};
     bool animations{true};
+    bool screenShake{true};
     bool matchLog{false};
     bool keyboardAutoFire{true};
     SlideBalance slideBalance{SlideBalance::Classic};
@@ -56,6 +59,7 @@ struct Settings
     std::optional<bool> presentDrops; // Absent uses the selected mode default.
     std::uint32_t objectiveSeed{0};
     int pixelScale{2};
+    DisplayStyle displayStyle{DisplayStyle::Arcade};
     int uiScale{1};
     int musicVolume{25};
     int effectsVolume{35};

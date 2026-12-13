@@ -66,6 +66,12 @@ UI size. Precipitation, drips and ripples freeze with simulation ticks and are
 suppressed by Animations Off; coatings, ground cues and the weather HUD remain
 visible. Pause and results freeze weather. No camera shake or flashing is added.
 
+Blizzard precipitation dims the ground toward blue-grey. Rain brightens the
+moving sheen on ice. WeatherFeedback records alternating footsteps by distance
+and paired slide grooves from consecutive positions. Up to 384 marks persist
+for eight seconds, fading by tick age. Reset clears them and Animations Off
+hides them. They have no effect on movement, collisions or AI.
+
 ## Settings and boundaries
 
 Optional version-1 fields: `weather` is `dynamic` (default), `clear`, `rain`, `snow`

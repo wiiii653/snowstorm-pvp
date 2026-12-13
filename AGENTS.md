@@ -85,17 +85,17 @@ frames, chrome headings and gold focus brackets. Pause and nested match menus
 show the frozen arena; title-side menus use a frozen winter backdrop. Both UI
 sizes retain pagination and readability; rendering does not advance gameplay.
 
-Snowfort Courtyard has a client-only visual prototype: cooler snowfield, blue
+Snowfort Courtyard uses a client-only lighting palette: cooler snowfield, blue
 cover shadows, cream drifts, faceted ice, evergreen front garlands, red ribbons
 and small warm lights. Lamp highlights use match ticks and freeze with Animations
 Off. Weather coating remains layered on top. Built-in maps now share this treatment with individual snow/light palettes;
-custom maps keep the classic style. Gameplay geometry and collision are unchanged. Live two-player visual
+custom maps use neutral daylight and plain cover. Gameplay geometry and collision are unchanged. Live two-player visual
 readability testing remains pending.
 
 Character action polish articulates throw mittens and pompom follow-through,
 tucks the lead boot on slide entry/recovery, and adds four knockout atlas poses
 (collapse, cap bounce and settling into snow). Knockouts use the existing respawn
-deadline, settle after 18 ticks and show the final pose with Animations Off.
+deadline, settle after 27 ticks and show the final pose with Animations Off.
 Standing/action atlas rows are now 47 per player; cell sizes are unchanged.
 
 New matches/rematches and applied setup now show a three-second client-only
@@ -143,3 +143,22 @@ F4 Local Match Log and --match-log opt into JSON Lines beside settings.json.
 The headless snowstorm_sweep tool compares seeded bot matches across native
 arenas and modes. The session script and sweep findings are in AgentDocs.
 Human balance, colour readability and physical pad checks remain pending.
+
+## Client presentation
+
+The 640×360 scene combines cached map lighting and tracks with depth-sorted
+ArenaPixels scenery, outlined atlas players and clipped combat effects. Flush
+scenery around each player. Keep impacts behind the hill and players, then
+draw sights and non-overlapping tags above weather. Wall construction uses
+an eight-tick rise. The HUD uses seconds and rapid-shot pips. Restore
+the view before drawing the portrait HUD, notices and sliding menu panels.
+The same PostProcess pass presents the complete scene in live play and captures.
+See AgentDocs/ASSET_PIPELINE.md for the terrain, sprite and cabinet generators.
+
+F4 saves Display Style (Clean, default Arcade, CRT) and Screen Shake (default
+on) independently. Missing shader support falls back to Clean. CombatFeedback
+owns a 1,500-particle pool driven by observed ticks. Pause and results freeze
+arena effects. Animations Off suppresses shake, optional motion and reveals,
+keeps static power and objective cues and holds match-point warmth steady.
+See screenshots/gfx/combined/ for visual checks and timing. Physical monitor
+readability, motion comfort and multiplayer playtests remain pending.

@@ -32,6 +32,7 @@ echo "Playtest output: $out"
         mkdir -p "$lib/assets/"{audio,sprites,terrain}
         cp -R "$out/stage/bin" "$package/"
         cp -R "$installed"/{data,licenses,snowstorm_client} "$lib/"
+        cp -R "$installed/assets/shaders" "$lib/assets/"
         cp "$installed/assets/sprites/"{players,players_slide}.png "$lib/assets/sprites/"
         cp "$installed/assets/audio/"{build,finish,hit,knockout,respawn,shatter,slide,throw}.wav "$lib/assets/audio/"
         cp "$out/generated/"*.wav "$lib/assets/audio/"

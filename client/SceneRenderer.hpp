@@ -2,7 +2,9 @@
 
 #include "snowstorm/simulation/World.hpp"
 #include "CombatFeedback.hpp"
+#include "Lighting.hpp"
 #include "LocalPlay.hpp"
+#include "MenuAnimation.hpp"
 #include "PlayerSprite.hpp"
 #include <optional>
 #include "snowstorm/data/Files.hpp"
@@ -22,8 +24,11 @@ inline sf::Color playerAccent(const PlayerProfile& profile)
 struct PlayOverlay
 {
     PlayerProfiles players{defaultPlayerProfiles};
+    const Particles* particles{};
+    bool screenShake{true};
     int selected{0};
     int introCount{0};
+    double introRemaining{};
     Tick victoryTick{0};
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
@@ -41,14 +46,15 @@ class ResourceManager
 public:
     explicit ResourceManager(const std::filesystem::path& root);
     [[nodiscard]] const sf::Texture& playerTexture(std::size_t slot, const PlayerProfile& profile,
-                                                   bool sliding=false) const;
-    sf::Texture snowfield;
+                                                   bool sliding=false, bool flash=false) const;
+    sf::Image snowfield;
 private:
     struct Atlas
     {
         sf::Image source;
-        // Only requested variants occupy GPU storage. Both slots retain their own geometry.
-        mutable std::array<std::optional<sf::Texture>,2*playerColorIds.size()*playerHatIds.size()> variants{};
+        mutable std::array<std::optional<sf::Texture>,maxPlayers> masks{};
+        // Only requested variants occupy GPU storage. Each slot has its own cap silhouette.
+        mutable std::array<std::optional<sf::Texture>,maxPlayers*playerColorIds.size()*playerHatIds.size()> variants{};
     };
     Atlas standing_, sliding_;
 };
@@ -59,6 +65,9 @@ public:
     static constexpr unsigned pixelWidth = 640;
     static constexpr unsigned pixelHeight = 360;
     explicit SceneRenderer(const ResourceManager& resources);
+    void beginMenuFrame(LocalScreen screen, double elapsed, bool focused, bool enabled);
+    sf::RenderTarget& menuTarget(sf::RenderTarget& fallback) const;
+    void finishMenuFrame(sf::RenderTarget& target) const;
     void drawTitle(sf::RenderTarget& target, const TitleEffects& effects, bool muted,
                    const Settings& settings, int selected,
                    const std::array<std::string,maxPlayers>& controllers) const;
@@ -92,5 +101,10 @@ private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,
                 Tick tick, const PlayerFeedback& feedback, const PlayerProfile& profile) const;
     const ResourceManager& resources_;
+    MenuAnimation motion_;
+    mutable std::array<std::optional<sf::RenderTexture>,2> panels_;
+    std::size_t front_{};
+    bool outgoing_{};
+    mutable Lighting lighting_;
 };
 } // namespace snowstorm

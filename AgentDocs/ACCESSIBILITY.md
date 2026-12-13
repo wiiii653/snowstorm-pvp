@@ -39,10 +39,11 @@ percent) doubles body text using whole pixels. Menus and help paginate; a compac
 HUD keeps health, score, timer, slide/build readiness, wall counts and essential
 notices inside the existing margins. Detailed controls remain in How to Play.
 The Christmas scoreboard keeps filled/hollow health baubles and uses doubled
-status/weather lettering in Large. The three-times-size timer is shared by both
-sizes. Animations Off makes copper glints and garland lighting static.
-Menu windows use lightly translucent dark glass with solid festive borders,
-chrome headings and gold focus brackets. The frozen match or winter backdrop
+status/weather lettering in Large. The timer uses a compact 2× register for long times and Large
+objective layouts. Compact name chips and notices keep the 5×7 body size
+so four slots fit. F1 explains the short recharge labels. Animations Off makes copper glints and garland lighting static.
+Menu windows use 90 percent opaque navy glass with solid festive borders,
+chrome headings, snowflake cursor and gold focus brackets. The frozen match or winter backdrop
 shows through; foreground text and selection indicators retain strong contrast.
 The entire arena, world sprite scale, camera projection and simulation stay the
 same. UI size is independent of Window Scale and fullscreen. The developer F3
@@ -91,3 +92,26 @@ human readability still require [physical playtests](CONTROLLER_PLAYTEST.md).
 The toggle applies immediately to future completions, including the active
 match. Logs stay beside settings.json. See the
 [playtest session script](LOCAL_PLAYTEST.md) for fields and collection steps.
+
+## Display style
+
+The eighth F4 row cycles Clean, Arcade and CRT. The ninth controls Screen Shake.
+Settings without either field load Arcade and shake enabled. The optional
+`display_style` string accepts `clean`, `arcade` or `crt`. Save to apply the choice to the
+entire window, including menus. Clean uses the original nearest-neighbour
+pixels. Arcade (default) adds a curved edge, phosphor highlights and fine
+scanlines. CRT increases curvature, mask contrast and glow. At 1x or smaller
+the monitor styles omit curvature, colour fringing, mask and scanlines to
+protect small lettering. Missing shader support or a failed shader load uses
+Clean for the session without overwriting the preference.
+
+F2 Animations Off skips title rolls and match/results reveals in all styles.
+In Arcade and CRT it holds the warm match-point vignette steady. The existing
+match-point labels remain available in every style.
+
+## Screen shake
+
+F4 **Screen Shake** saves the optional version-1 boolean `screen_shake`
+(default true). Turn it off to keep the camera fixed during knockouts and
+wall shatters. F2 Animations Off always suppresses shake and sprite hit flashes
+while preserving the F4 preference. HUD and menus never shake.

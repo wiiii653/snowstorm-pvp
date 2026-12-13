@@ -128,8 +128,12 @@ This title clock never advances World or CombatFeedback and freezes off-screen.
 CombatFeedback also exposes tick-local accepted-action cues and a bounded set of
 24-tick snow bursts. Re-observing a tick clears cues without advancing animation;
 reset clears both. Respawn timer resets must not be interpreted as throws.
-SceneRenderer derives particle motion from burst age; no rendering randomness or
-wall clock enters gameplay. Ambient copper bands and snow freeze with the world.
+CombatFeedback owns a headless `Particles` pool. Each observed tick expires
+old entries and compares wall IDs, health and pickup counters to spawn effects.
+Motion is sampled from birth tick and native pixel velocity, with a landing
+deadline for debris. At 1,500 live particles new cosmetic spawns are skipped.
+Projectile bodies, warnings and player labels remain outside this budget.
+No rendering randomness or wall clock enters gameplay. Ambient copper bands and snow freeze with the world.
 The effects setting disables the new ambient/particle/trail animation.
 
 CombatFeedback consumes tick-local natural-melt events and retains up to 64
@@ -236,7 +240,7 @@ passes, with roof/canopy landing estimates and integrated cosmetic wind travel.
 Neither feedback nor rendering writes to World; no dependencies are added.
 
 `ArcadeEffects` is a stateless client renderer for the existing bounded combat
-bursts and projectiles. It batches native-pixel quads, clips them to the board,
+bursts, particles and projectiles. It batches native-pixel quads, clips them to the board or HUD,
 and samples only World ticks. It owns no history, clock, random source or gameplay
 state. SceneRenderer retains text labels and delegates combat geometry to it.
 

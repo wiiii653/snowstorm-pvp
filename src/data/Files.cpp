@@ -312,6 +312,7 @@ void validateSettings(const Settings& s)
         fail("Invalid match mode or objective seed");
     validateBindings(s.keyboardBindings);
     validateBindings(s.padBindings);
+    if (static_cast<std::size_t>(s.displayStyle)>=displayStyleIds.size()) fail("Invalid display style");
     if ((s.uiScale!=1 && s.uiScale!=2) || s.musicVolume<0 || s.musicVolume>100 || s.effectsVolume<0 || s.effectsVolume>100)
         fail("UI scale must be 1 or 2; music/effects volume must be 0..100");
     if (s.opponent!=Opponent::Human && s.opponent!=Opponent::Computer)
@@ -352,6 +353,13 @@ Settings parseSettings(std::string_view source)
             const auto value=root.at("ai_difficulty").get<std::string>();
             if (value!="easy" && value!="normal" && value!="hard") fail("ai_difficulty must be easy, normal or hard");
             s.difficulty=value=="easy" ? ComputerDifficulty::Easy : value=="hard" ? ComputerDifficulty::Hard : ComputerDifficulty::Normal;
+        }
+        if (root.contains("display_style"))
+        {
+            const auto style=root.at("display_style").get<std::string>();
+            const auto found=std::find(displayStyleIds.begin(),displayStyleIds.end(),style);
+            if (found==displayStyleIds.end()) fail("display_style must be clean, arcade or crt");
+            s.displayStyle=static_cast<DisplayStyle>(found-displayStyleIds.begin());
         }
         if (root.contains("ui_scale")) s.uiScale=integer(root.at("ui_scale"));
         if (root.contains("music_volume")) s.musicVolume=integer(root.at("music_volume"));
@@ -429,6 +437,7 @@ Settings parseSettings(std::string_view source)
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
         if (root.contains("match_log")) s.matchLog=root.at("match_log").get<bool>();
+        if (root.contains("screen_shake")) s.screenShake=root.at("screen_shake").get<bool>();
         if (root.contains("animations")) s.animations=root.at("animations").get<bool>();
         if (root.contains("keyboard_auto_fire")) s.keyboardAutoFire=root.at("keyboard_auto_fire").get<bool>();
         if (root.contains("slide_balance"))
@@ -513,8 +522,10 @@ Settings parseSettings(std::string_view source)
 Settings loadSettings(const std::filesystem::path& path) { return parseSettings(read(path)); }
 Settings accessibilitySettings(Settings active, const Settings& edited)
 {
+    active.displayStyle=edited.displayStyle;
     active.uiScale=edited.uiScale;
     active.matchLog=edited.matchLog;
+    active.screenShake=edited.screenShake;
     active.musicVolume=edited.musicVolume;
     active.effectsVolume=edited.effectsVolume;
     active.keyboardAutoFire=edited.keyboardAutoFire;
@@ -563,13 +574,15 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
             {"controller_only",slot>=2 || s.controllerOnly[slot]}});
     }
     J root={{"version",1},{"players",std::move(players)},{"slots",std::move(slots)},{"player_count",s.playerCount},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
-        {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},{"match_log",s.matchLog},
+        {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"screen_shake",s.screenShake},
+        {"animations",s.animations},{"match_log",s.matchLog},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},
         {"keyboard_auto_fire",s.keyboardAutoFire},
         {"weather",weather},{"weather_seed",s.weatherSeed},
         {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},
         {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
+        {"display_style",displayStyleIds.at(static_cast<std::size_t>(s.displayStyle))},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
         {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)},
         {"match_mode",s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" :

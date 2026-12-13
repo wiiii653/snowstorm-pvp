@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WeatherFeedback.hpp"
+#include "Particles.hpp"
 #include "snowstorm/simulation/World.hpp"
 #include <array>
 #include <tweeny/tweeny.h>
@@ -75,6 +76,7 @@ class CombatFeedback
     void reset(const World &world);
     // Called once after every simulation tick, never from rendering.
     void observe(const World &world);
+    [[nodiscard]] const Particles& particles() const { return particles_; }
     [[nodiscard]] std::array<PlayerFeedback, maxPlayers> values() const;
     [[nodiscard]] const std::vector<ArcadeEvent> &events() const
     {
@@ -119,5 +121,6 @@ class CombatFeedback
     std::array<CombatNotice, maxPlayers> notices_{};
     std::array<bool, maxPlayers> moving_{};
     WeatherFeedback weather_;
+    Particles particles_;
 };
 } // namespace snowstorm

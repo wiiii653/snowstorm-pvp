@@ -1,3 +1,7 @@
+#include "TagLayout.hpp"
+#include "MenuAnimation.hpp"
+#include "BitmapFont.hpp"
+#include "DisplayFeedback.hpp"
 #include "Exhibition.hpp"
 #include "LocalPlay.hpp"
 #include "MatchPoint.hpp"
@@ -69,6 +73,15 @@ TEST_CASE("Accessibility and binding menus save without requesting a new match",
     menu.show(LocalScreen::Accessibility);
     command={}; command.horizontal=1;
     REQUIRE(menu.input(command)==MenuAction::NextValue);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Apply);
+    command={}; command.vertical=-1;
+    REQUIRE(menu.input(command)==MenuAction::None);
+    REQUIRE(menu.selected==8);
+    REQUIRE(menu.input(command)==MenuAction::None);
+    REQUIRE(menu.selected==7);
+    command={}; command.horizontal=-1;
+    REQUIRE(menu.input(command)==MenuAction::PreviousValue);
     command={}; command.confirm=true;
     REQUIRE(menu.input(command)==MenuAction::Apply);
     menu.selected=4;
@@ -333,4 +346,116 @@ TEST_CASE("Title exhibition respects idle time and runs an isolated fixed step m
     REQUIRE(mode.current()->world.result()!=MatchResult::Playing);
     for (int i=0;i<12;++i) mode.advance(.25,arena,false);
     REQUIRE_FALSE(mode.current());
+}
+
+TEST_CASE("Screen reveals freeze off screen and cut instantly without motion", "[local-play][display]")
+{
+    using S=LocalScreen;
+    ScreenTransition transition;
+    REQUIRE(transition.progress(S::Title)==0);
+    transition.advance(0.5,true,S::Title,true);
+    REQUIRE(transition.progress(S::Title)==1);
+    for (auto screen:{S::Playing,S::Results})
+    {
+        transition.start(screen);
+        transition.advance(0.1,true,screen,true);
+        const auto first=transition.progress(screen);
+        REQUIRE(first>0);
+        REQUIRE(first<1);
+        transition.advance(0.5,false,screen,true);
+        transition.advance(0.5,true,S::Accessibility,true);
+        REQUIRE(transition.progress(S::Accessibility)==1);
+        REQUIRE(transition.progress(screen)==first);
+        transition.advance(0,true,screen,false);
+        REQUIRE(transition.progress(screen)==1);
+    }
+    REQUIRE(matchPointWarmth(0,false)==matchPointWarmth(22,false));
+    REQUIRE(matchPointWarmth(22,true)>matchPointWarmth(67,true));
+    REQUIRE(matchPointWarmth(0,true)==matchPointWarmth(3*ticksPerSecond,true));
+}
+
+TEST_CASE("Menu motion follows only the visible focused panel", "[local-play][hud]")
+{
+    MenuAnimation menu;
+    menu.update(LocalScreen::Title,0,true,true);
+    REQUIRE(menu.offset()==18);
+    menu.update(LocalScreen::Title,0.05,true,true);
+    REQUIRE(menu.offset()==8);
+    REQUIRE(menu.tick()==3);
+    menu.update(LocalScreen::Title,1,false,true);
+    REQUIRE(menu.offset()==8);
+    REQUIRE(menu.tick()==3);
+    menu.update(LocalScreen::Players,1,true,true);
+    REQUIRE(menu.offset()==0);
+    REQUIRE(menu.tick()==60);
+    menu.update(LocalScreen::Title,0,true,true);
+    REQUIRE(menu.tick()==3);
+    menu.update(LocalScreen::Title,0,true,false);
+    REQUIRE(menu.offset()==0);
+    REQUIRE(menu.tick()==0);
+}
+
+TEST_CASE("Cabinet font covers printable ASCII, arrows, caps and timer", "[local-play][hud]")
+{
+    const auto visible=[](const auto& glyph) {
+        return std::any_of(glyph.begin(),glyph.end(),[](auto row){ return row!=0; });
+    };
+    REQUIRE(bitmap::body.size()==95+4);
+    REQUIRE_FALSE(visible(bitmap::body.front()));
+    REQUIRE(std::all_of(bitmap::body.begin()+1,bitmap::body.end(),visible));
+    REQUIRE(std::all_of(bitmap::plate.begin(),bitmap::plate.end(),visible));
+    REQUIRE(std::all_of(bitmap::dial.begin(),bitmap::dial.end(),visible));
+}
+
+TEST_CASE("Crowded names and KO captions stack inside the playable area", "[local-play][hud]")
+{
+    for (int x:{0,25,320,620,640})
+        for (int y:{92,130,220,310,336})
+        {
+            TagLayout layout;
+            layout.avoid({x-16,y-36,32,40});
+            layout.avoid({x-46,y-20,92,40});
+            std::vector<TagBox> boxes;
+            for (int i=0;i<4;++i)
+            {
+                const auto box=layout.place(x,y,82,i%2 ? 11 : 18,i%2!=0);
+                REQUIRE(box.width==82);
+                CHECK(box.x>=4);
+                CHECK(box.y>=79);
+                CHECK(box.x+box.width<=636);
+                CHECK(box.y+box.height<=333);
+                for (auto other:boxes) CHECK_FALSE(box.overlaps(other));
+                boxes.push_back(box);
+            }
+        }
+}
+
+TEST_CASE("Identity tags prefer the owner and move clear of sights", "[local-play][hud]")
+{
+    TagLayout layout;
+    const auto normal=layout.place(200,220,40,18,false);
+    CHECK(normal.x==180);
+    CHECK(normal.y==165);
+    const TagBox sight{295,169,10,10};
+    layout.avoid(sight);
+    const auto moved=layout.place(300,220,40,18,false);
+    CHECK_FALSE(moved.overlaps(sight));
+    CHECK_FALSE(moved.overlaps(normal));
+}
+
+TEST_CASE("Crowded tags clear the Large relocation and score notices", "[local-play][hud]")
+{
+    TagLayout layout;
+    layout.reserveHeader(235,405,98);
+    layout.reserveHeader(235,405,133);
+    const TagBox notices{235,0,170,133};
+    std::vector<TagBox> tags;
+    for (int i=0;i<4;++i)
+    {
+        const auto box=layout.place(320,100,82,i<2 ? 18 : 11,i>=2);
+        REQUIRE(box.width==82);
+        CHECK_FALSE(box.overlaps(notices));
+        for (const auto& previous:tags) CHECK_FALSE(box.overlaps(previous));
+        tags.push_back(box);
+    }
 }

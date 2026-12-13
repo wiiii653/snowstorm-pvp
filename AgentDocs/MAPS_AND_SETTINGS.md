@@ -86,7 +86,8 @@ Version 1 files without these fields retain Free for All with drops off.
 
 Additional optional fields are `ai_difficulty` (`easy`, `normal`, `hard`; default
 `normal`), `music_volume` (integer 0..100, default 25), `effects_volume` (0..100,
-default 35), and `ui_scale` (1 or 2; default 1). UI scale is independent of window
+default 35), `ui_scale` (1 or 2; default 1), `screen_shake` (boolean, default true) and `display_style` (`clean`, `arcade`
+or `crt`, default `arcade` even for legacy files). UI scale is independent of window
 pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus;
 it saves presentation/input preferences without starting a fresh match.
 Difficulty is a per-slot F2 match choice and P2's level also appears on the two-player Computer title entry.

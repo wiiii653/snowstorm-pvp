@@ -1,5 +1,7 @@
 #include "SceneRenderer.hpp"
 #include "TitleEffects.hpp"
+#include "PostProcess.hpp"
+#include "MatchPoint.hpp"
 #include "Exhibition.hpp"
 #include "ArcadeAudio.hpp"
 #include "Controllers.hpp"
@@ -25,24 +27,6 @@
 namespace
 {
 using Key = sf::Keyboard::Key;
-
-void present(sf::RenderTarget& target, const sf::Texture& pixels)
-{
-    const auto size = target.getSize();
-    const float fit = std::min(static_cast<float>(size.x) / snowstorm::SceneRenderer::pixelWidth,
-                               static_cast<float>(size.y) / snowstorm::SceneRenderer::pixelHeight);
-    // Whole-number enlargement preserves evenly sized pixels. Tiny windows use
-    // nearest-neighbor downscaling to keep the entire arena available.
-    const float scale = fit >= 1.0F ? std::floor(fit) : fit;
-    target.setView(sf::View(sf::FloatRect({0, 0},
-        {static_cast<float>(size.x), static_cast<float>(size.y)})));
-    target.clear(sf::Color(13, 29, 44));
-    sf::Sprite screen(pixels);
-    screen.setScale({scale, scale});
-    screen.setPosition({std::floor((size.x - snowstorm::SceneRenderer::pixelWidth * scale) / 2),
-                        std::floor((size.y - snowstorm::SceneRenderer::pixelHeight * scale) / 2)});
-    target.draw(screen);
-}
 } // namespace
 
 int run(int argc, char* argv[])
@@ -83,7 +67,7 @@ int run(int argc, char* argv[])
                          "Pads: LS walk / RS aim and shoot / R2 or RT build / R1 or RB alternate throw / L2 or LT slide / Start pause / A rematch.\n"
                          "F1 how to play. F2 selects Free for All, King of the Hill or Last Snowman Standing, 2-4 players, presents and weather.\n"
                          "F5 or Players on the title or in F2 saves local names, outfit colors and hats.\n"
-                         "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI.\n"
+                         "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI, display style, screen shake.\n"
                          "F6 or --demo starts a live CPU exhibition on the title. Enter/A plays. Esc returns.\n"
                          "F3 tests pads. Tab swaps pad slots. Default: first to 10 points or 5 minutes.\n";
             std::cout << "Title: Left/Right or pad left stick/D-pad chooses Human/Computer opponent;\n"
@@ -164,14 +148,16 @@ int run(int argc, char* argv[])
     if (writeSettings) { snowstorm::saveSettings(settingsPath,settings); return 0; }
     if (exportMap) { snowstorm::saveArena(*exportMap,selectedArena); return 0; }
     const snowstorm::ResourceManager resources(assetRoot);
-    const snowstorm::SceneRenderer renderer(resources);
+    snowstorm::SceneRenderer renderer(resources);
     snowstorm::TitleEffects titleEffects;
     sf::RenderTexture pixelFrame({snowstorm::SceneRenderer::pixelWidth,
                                    snowstorm::SceneRenderer::pixelHeight});
     pixelFrame.setSmooth(false);
+    snowstorm::PostProcess display(assetRoot);
     if (screenshot)
     {
         sf::RenderTexture frame({1280, 720});
+        float warmth=0;
         if (controllerTest)
         {
             snowstorm::Controllers pads(controllerMappings);
@@ -189,6 +175,8 @@ int run(int argc, char* argv[])
             overlay.keyboardBindings=settings.keyboardBindings;
             overlay.padBindings=settings.padBindings;
             const snowstorm::World initialWorld(settings.matchRules(),selectedArena);
+            if (snowstorm::matchPointMask(initialWorld))
+                warmth=snowstorm::matchPointWarmth(initialWorld.tick(),settings.animations);
             snowstorm::WeatherFeedback initialWeather;
             initialWeather.reset(initialWorld);
             std::array<std::string,snowstorm::maxPlayers> labels{};
@@ -198,7 +186,7 @@ int run(int argc, char* argv[])
                           {},{},settings.animations,noAudio,{},overlay,initialWeather);
         }
         pixelFrame.display();
-        present(frame, pixelFrame.getTexture());
+        display.present(frame,pixelFrame.getTexture(),settings.displayStyle,warmth);
         frame.display();
         return frame.getTexture().copyToImage().saveToFile(*screenshot) ? 0 : 1;
     }
@@ -271,6 +259,8 @@ int run(int argc, char* argv[])
     sf::Clock clock;
     double accumulator=0.0;
     snowstorm::MatchIntro matchIntro;
+    snowstorm::ScreenTransition transition;
+    bool showingTitle=false;
     double victorySeconds=0;
     bool waitForRelease=false;
     std::array<bool,snowstorm::maxPlayers> pendingThrows{}, pendingBuilds{}, pendingSlides{};
@@ -292,6 +282,7 @@ int run(int argc, char* argv[])
         resetComputers();
         feedback.reset(world);
         matchIntro.reset();
+        transition.start(Screen::Playing);
         victorySeconds=0;
         show(Screen::Playing);
     };
@@ -354,6 +345,13 @@ int run(int argc, char* argv[])
             if (menu.selected==2) accessDraft.uiScale=3-accessDraft.uiScale;
             if (menu.selected==3) accessDraft.keyboardAutoFire=!accessDraft.keyboardAutoFire;
             if (menu.selected==6) accessDraft.matchLog=!accessDraft.matchLog;
+            if (menu.selected==7)
+            {
+                constexpr int count=static_cast<int>(snowstorm::displayStyleIds.size());
+                accessDraft.displayStyle=static_cast<snowstorm::DisplayStyle>(
+                    (static_cast<int>(accessDraft.displayStyle)+count+direction)%count);
+            }
+            if (menu.selected==8) accessDraft.screenShake=!accessDraft.screenShake;
             return;
         }
         using Row = snowstorm::SetupRow;
@@ -548,6 +546,7 @@ int run(int argc, char* argv[])
                 if (audio) audio->setVolumes(settings.musicVolume,settings.effectsVolume);
                 feedback.reset(world);
                 matchIntro.reset();
+                transition.start(Screen::Playing);
                 victorySeconds=0;
                 windowedSize={snowstorm::SceneRenderer::pixelWidth*static_cast<unsigned>(settings.pixelScale),
                               snowstorm::SceneRenderer::pixelHeight*static_cast<unsigned>(settings.pixelScale)};
@@ -838,6 +837,10 @@ int run(int argc, char* argv[])
             attract.advance(elapsed,selectedArena,settings.animations,world.rules());
             if (!attract.current() && settings.animations) titleEffects.update(elapsed);
         }
+        const bool titleVisible=menu.screen==Screen::Title && !attract.current();
+        if (titleVisible && !showingTitle) transition.start(Screen::Title);
+        showingTitle=titleVisible;
+        transition.advance(elapsed,window.hasFocus(),menu.screen,settings.animations);
         std::array<snowstorm::Vector2,snowstorm::maxPlayers> input{}, aim{};
         std::array<bool,snowstorm::maxPlayers> twinStick{}, aimLocked{}, keyboardThrowHeld{};
         if (window.hasFocus())
@@ -923,6 +926,7 @@ int run(int argc, char* argv[])
                     }
                     victorySeconds=0;
                     show(Screen::Results);
+                    if (settings.animations) transition.start(Screen::Results);
                     if (audio) audio->play(feedback.events());
                     break;
                 }
@@ -942,12 +946,15 @@ int run(int argc, char* argv[])
             snowstorm::PlayOverlay overlay;
             overlay.selected=menu.selected;
             overlay.introCount=matchIntro.count();
+            overlay.introRemaining=matchIntro.remaining;
             overlay.victoryTick=static_cast<snowstorm::Tick>(victorySeconds*30);
             overlay.backgroundOnly=backgroundOnly;
             overlay.waitingForRelease=waitForRelease && menu.screen==Screen::Playing;
             overlay.keyboardAutoFire=settings.keyboardAutoFire;
             overlay.aimLocked=aimLocked;
             overlay.notices=feedback.notices();
+            overlay.particles=&feedback.particles();
+            overlay.screenShake=settings.screenShake;
             overlay.players=settings.players;
             overlay.uiScale=settings.uiScale;
             overlay.keyboardBindings=settings.keyboardBindings;
@@ -960,6 +967,9 @@ int run(int argc, char* argv[])
         const bool menuWindow=menu.screen==Screen::Players || menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
             menu.screen==Screen::PadBindings || menu.screen==Screen::Settings ||
             menu.screen==Screen::Controls || menu.screen==Screen::ControllerTest;
+        renderer.beginMenuFrame(attract.current() ? Screen::Playing : menu.screen,elapsed,
+                                window.hasFocus(),settings.animations);
+        auto& menuFrame=renderer.menuTarget(pixelFrame);
         if (menuWindow)
         {
             if (titleMusic)
@@ -970,19 +980,19 @@ int run(int argc, char* argv[])
             else drawMatchFrame(false,true);
         }
         if (menu.screen==Screen::Players)
-            renderer.drawPlayers(pixelFrame,playersDraft,profileSlot,menu.selected,nameEntry,
+            renderer.drawPlayers(menuFrame,playersDraft,profileSlot,menu.selected,nameEntry,
                                  static_cast<snowstorm::Tick>(previewSeconds*30),profileStatus);
         else if (menu.screen==Screen::Accessibility)
-            renderer.drawAccessibility(pixelFrame,accessDraft,menu.selected,accessStatus,true);
+            renderer.drawAccessibility(menuFrame,accessDraft,menu.selected,accessStatus,true);
         else if (menu.screen==Screen::KeyBindings || menu.screen==Screen::PadBindings)
-            renderer.drawBindings(pixelFrame,accessDraft,menu.screen==Screen::PadBindings,
+            renderer.drawBindings(menuFrame,accessDraft,menu.screen==Screen::PadBindings,
                                   menu.selected,capturingBinding,bindingStatus,true);
         else if (menu.screen==Screen::Settings)
-            renderer.drawSettings(pixelFrame,draft,menu.selected,setupStatus,true,controllers.labels());
+            renderer.drawSettings(menuFrame,draft,menu.selected,setupStatus,true,controllers.labels());
         else if (menu.screen==Screen::Controls)
-            renderer.drawControls(pixelFrame,settings,menu.controlsPage,true);
+            renderer.drawControls(menuFrame,settings,menu.controlsPage,true);
         else if (menu.screen==Screen::ControllerTest)
-            renderer.drawControllerTest(pixelFrame,pads,controllers.labels(),controllers.names(),true,diagnosticsFirst);
+            renderer.drawControllerTest(menuFrame,pads,controllers.labels(),controllers.names(),true,diagnosticsFirst);
         else if (const auto* exhibition=attract.current())
         {
             snowstorm::PlayOverlay overlay;
@@ -993,6 +1003,8 @@ int run(int argc, char* argv[])
             std::array<std::string,snowstorm::maxPlayers> labels{};
             for (std::size_t slot=0;slot<settings.playerCount;++slot) labels[slot]="CPU";
             const auto& cues=exhibition->feedback;
+            overlay.particles=&cues.particles();
+            overlay.screenShake=settings.screenShake;
             renderer.draw(pixelFrame,exhibition->world,false,labels,
                           settings.animations ? cues.values() : std::array<snowstorm::PlayerFeedback,snowstorm::maxPlayers>{},
                           cues.bursts(),settings.animations,!audio || audio->muted(),
@@ -1002,8 +1014,13 @@ int run(int argc, char* argv[])
             renderer.drawTitle(pixelFrame,titleEffects,!audio || audio->muted(),settings,
                                menu.selected,controllers.labels());
         else drawMatchFrame(menu.screen==Screen::Paused);
+        renderer.finishMenuFrame(pixelFrame);
+        if (!attract.current()) display.reveal(pixelFrame,menu.screen,transition);
+        const auto& visibleWorld=attract.current() ? attract.current()->world : world;
+        const float warmth=(attract.current() || menu.screen==Screen::Playing) && snowstorm::matchPointMask(visibleWorld)
+            ? snowstorm::matchPointWarmth(visibleWorld.tick(),settings.animations) : 0.0F;
         pixelFrame.display();
-        present(window,pixelFrame.getTexture());
+        display.present(window,pixelFrame.getTexture(),settings.displayStyle,warmth);
         window.display();
     }
     return 0;

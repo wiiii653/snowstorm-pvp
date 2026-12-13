@@ -29,9 +29,10 @@ class Canvas:
 
 def palette(player):
     colors = {
-        'O': (28, 43, 65), 'B': (41, 58, 79), 'N': (48, 70, 94),
-        'P': (93, 117, 141), 'S': (227, 160, 117), 'F': (250, 205, 158),
-        'R': (215, 113, 96), 'W': (251, 254, 237), 'I': (169, 211, 215),
+        'O': (20, 23, 54), 'B': (39, 43, 82), 'N': (56, 68, 109),
+        'q': (20, 23, 55), 'u': (250, 254, 236), 'v': (168, 211, 214),
+        'P': (91, 126, 179), 'S': (226, 138, 106), 'F': (250, 205, 158),
+        'R': (239, 97, 88), 'W': (251, 254, 237), 'I': (169, 211, 215),
         'T': (77, 58, 58), 'J': (155, 112, 83),
     }
     colors.update(zip('HLDAYEG', (
@@ -49,15 +50,16 @@ def palette(player):
 
 
 def boot(c, x, y, width=7):
-    # Big rounded snow boots, with one small highlight instead of a bright sole.
-    c.box(x+1, y, width-2, 1, 'O')
+    c.box(x+1, y-1, width-3, 5, 'O')
     c.box(x, y+1, width, 3, 'O')
+    c.box(x+2, y, width-4, 1, 'J')
     c.box(x+1, y+1, width-2, 2, 'B')
-    c.box(x+1, y+1, min(3, width-2), 1, 'P')
+    c.stamp(x+1, y+1, ['PPNN', 'NNB.'])
+    c.box(x+width-2, y+3, 1, 1, 'N')
 
 
 def mitten(c, x, y):
-    c.stamp(x, y, ['.OOO.', 'OWWWO', 'OWWWO', 'OWWIO', '.OOO.'])
+    c.stamp(x, y, ['.OOOO.', 'OWWWIO', 'OWWWIO', 'OWIIPO', 'OIIIPO', '.OOOO.'])
 
 
 def cap_key(value, y):
@@ -68,78 +70,70 @@ def cap_key(value, y):
     return value
 
 
+def pompom(c, x, y, player):
+    c.stamp(x, y, ['..OOOO..', '.OUUUUO.', 'OUUUUUVO', 'OUUUUVVO',
+                   'OUVUVVPO', '.OVVVPO.', '..OOOO..'])
+    # An additional tassel emerges from the opposite fold on slots 3/4.
+    left = x-10 if player else x+10
+    for j, row in enumerate(['..qq..', '.quuq.', 'quuuvq', 'quuvvq', '.qvvq.']):
+        for i, key in enumerate(row):
+            if c.rows[y+1+j][left+i] == '.':
+                c.rows[y+1+j][left+i] = key
+
+
 def head(c, facing, player, bob=0, blink=False, sway=0, cheeky=False):
-    # A lopsided bobble cap, broad cheeky face and tiny chin are the silhouette.
-    # The two caps lean opposite ways; their faces remain readable at 1x.
     h = Canvas()
-    h.stamp(5, 1, ['..WWWW..', '.WWWWWW.', 'WWWWWWWW', 'IWWWWWWW', 'IIWWWWWI', '.IIWWW..'])
-    for y, left, right in [(6, 9, 18), (7, 7, 20), (8, 5, 22),
-                           (9, 4, 23), (10, 3, 24), (11, 3, 24)]:
-        h.box(left, y, right-left+1, 1, 'O')
-        h.box(left+1, y, right-left-1, 1, 'H')
-        h.box(left+2, y, min(6, right-left-3), 1, 'L')
-    # A single chunky fold, kept deliberately as simple as the original hat.
-    h.box(6, 8, 4, 2, 'L')
-    h.box(22, 10, 2, 2, 'D')
-    h.stamp(2, 12, ['.OWWWWWWWWWWWWWWWWWWWWO.',
-                    'OWWWWWWWWWWWWWWWWWWWWWWO',
-                    '.OIIWWWWWWWWWWWWWWWWIIO.'])
+    # Slouch, twisted cable knit and a folded fleece cuff.
+    h.stamp(2, 4, [
+        '......OOOOOO............',
+        '....OOALLLLHOOOOO.......',
+        '...OALLLHHHHHHHHHOO.....',
+        '..OALLHHHLHHHHHDHHDOO...',
+        '..OLLHLLHHHLHHHHHHHDDO..',
+        '.OLLHHLLHHHLHHHHHHHDDO..',
+        '.OHHHHHHHHDHHHHDHHHDDDO.',
+        '.OHDOOOOOOOOOOOOOOOODDO.',
+        '.OOIWWWWWWWWWWWWIWWIIOO.',
+        'OIIWWIWWIWWIWWIWWIWIIPPO',
+        '.OIIIIIIIIIWWIIIIIPPPOO.',
+    ])
     for y, row in enumerate(h.rows[:15]):
         h.rows[y] = [cap_key(value, y) for value in row]
-    if player:
-        h.rows = [row[::-1] for row in h.rows]
-    # Only the pompom moves sideways, a small delayed wobble over the hat.
-    if sway:
-        for y in range(6):
-            row = h.rows[y]
-            h.rows[y] = (['.']+row[:-1]) if sway>0 else (row[1:]+['.'])
+    pompom(h, (15 if player else 5)+sway, 1, player)
     c.stamp(0, bob, h.pattern()[:15])
-    c.stamp(4, 15+bob, [
-        'OSFFFFFFFFFFFFFFFFSO', 'OSFFFFFFFFFFFFFFFFSO',
-        '.SFFFFFFFFFFFFFFFFS.', '.OSFFFFFFFFFFFFFFSO.',
-        '..OSFFFFFFFFFFFFSO..', '...OSFFFFFFFFFFSO...',
-        '....OSFFFFFFFFSO....', '......OSSSSSSO......',
-    ])
+    y = 15+bob
     if facing == 1:
-        c.box(5, 15+bob, 18, 3, 'H')
-        c.box(6, 18+bob, 16, 1, 'H')
-        c.box(7, 19+bob, 14, 1, 'D')
-        c.box(8, 20+bob, 12, 1, 'D')
-        c.box(10, 21+bob, 8, 1, 'O')
-        c.box(7, 15+bob, 4, 2, 'L')
-    elif facing == 2:
-        c.box(5, 15+bob, 7, 4, 'H')
-        c.box(6, 15+bob, 3, 3, 'L')
-        c.box(11, 16+bob, 1, 3, 'S')
-        c.box(18, 16+bob, 2, 1 if blink else 3, 'O')
-        if not blink:
-            c.box(18, 16+bob, 1, 1, 'W')
-        c.box(20, 18+bob, 3, 2, 'F')
-        c.box(17, 19+bob, 2, 1, 'R')
-        c.box(19, 21+bob, 2, 1, 'O')
-        c.box(21, 20+bob, 1, 1, 'O')
+        c.stamp(4, y, [
+            'ODDDDDDDDDDDDDDDDDDO', 'OLLLLHHHHHHHHHHHDDDO',
+            'OLLLHHHHHHHHHHHDDDDO', '.OHHHHHHHHHHHHDDDDO.',
+            '..ODHHHHHHHHDDDDDO..', '...OODDDDDDDDDDOO...',
+            '.....OOOOOOOOOO.....'])
+        return
+    c.stamp(4, y, [
+        'OTJSSSSSSSSSSSSSSJTO', 'OJSFFFFFFFFFFFFFFSJO',
+        'OSFFFFFFFFFFFFFFFFSO', 'OSFFFFFFFFFFFFFFFFSO',
+        '.OSFFFFFFFFFFFFFFSO.', '..OSFFFFFFFFFFFFSO..',
+        '...OOSSSFFFFSSSOO...', '.....OOOOOOOOOO.....'])
+    if facing == 2:
+        c.stamp(4, y, ['ODDDDDDDDTO', 'OLLLHHHDTT.', 'OLLHHHDTS..',
+                       'OHHHHDTS...', '.ODDHDSS...', '..ODDDT....', '...OOO.....'])
+        c.stamp(21, y+2, ['.OO.', 'FFSO', 'SSO.', 'OO..'])
+        c.stamp(15, y+4, ['RRR', '.R.'])
+        c.stamp(18, y+5, ['.OOO', 'OO..'])
         if cheeky:
-            c.box(20, 21+bob, 1, 1, 'W')
+            c.stamp(18, y+5, ['OWWO', '.OO.'])
     else:
-        for x in (8, 18):
-            c.box(x, 16+bob, 2, 1 if blink else 3, 'O')
-            if blink:
-                c.box(x-1, 17+bob, 1, 1, 'O')
-            else:
-                c.box(x, 16+bob, 1, 1, 'W')
-        for x in (6, 20):
-            c.box(x, 19+bob, 2, 1, 'R')
-        c.box(13, 18+bob, 2, 2, 'S')
-        c.box(13, 18+bob, 2, 1, 'F')
-        if player == 0:
-            c.stamp(11, 20+bob, ['OWWWWO', '.ORRO.'])
-        else:
-            c.box(11, 21+bob, 4, 1, 'O')
-            c.box(15, 20+bob, 2, 1, 'O')
-            c.box(9, 15+bob, 2, 1, 'O')
-        if cheeky:
-            c.box(11, 20+bob, 6, 2, 'O')
-            c.box(12, 20+bob, 4, 1, 'W')
+        c.stamp(6, y+4, ['RRR', '.R.'])
+        c.stamp(19, y+4, ['RRR', '.R.'])
+        c.stamp(12, y+3, ['.FF.', 'SRRS'])
+        c.stamp(10, y+5, ['OWWWWWWO', '.ORRRRO.', '..OOOO..'] if cheeky else
+                ['.OWWWWO.', '..ORRO..'] if not player else ['.....OO', '.OOOOO.'])
+    for x in ((18,) if facing == 2 else (8, 17)):
+        c.stamp(x, y+1, ['.O.', 'OOO'] if blink else ['OWO', 'OOO', 'BOO'])
+    if cheeky:
+        c.box(17, y, 2, 1, 'T')
+        if facing == 0:
+            c.box(10, y, 2, 1, 'T')
 
 
 def standing(direction, frame, player, walk_frame=None):
@@ -147,15 +141,15 @@ def standing(direction, frame, player, walk_frame=None):
     facing = 2 if direction == 3 else direction
     step = walk_frame if walk_frame is not None else frame
     walking = step < 8
-    swing = (0, 1, 2, 1, 0, -1, -2, -1)[step] if walking else 0
+    swing = (0, 2, 3, 2, 0, -2, -3, -2)[step] if walking else 0
     bob = -1 if step in (1, 2, 5, 6) or frame == 9 else 0
-    sway = (0, -1, -1, 0, 0, 1, 1, 0)[step] if walking else 0
+    sway = (1, 0, -1, -1, -1, 0, 1, 1)[step] if walking else 0
     if 11 <= frame <= 13:
-        bob = (-1, 0, 0)[frame-11]
-        sway = (-1, 1, 0)[frame-11]
+        bob = (1, -1, 0)[frame-11]
+        sway = (1, -1, -1)[frame-11]
     # Tiny legs and broad boots make the body waddle, rather than march.
     if facing == 2:
-        feet = [(8-swing, int(swing<0)*2), (16+swing, int(swing>0)*2)]
+        feet = [(8-swing, max(0, -swing)), (16+swing, max(0, swing))]
     else:
         feet = [(6-int(swing<0), max(0, swing)),
                 (16+int(swing>0), max(0, -swing))]
@@ -166,7 +160,7 @@ def standing(direction, frame, player, walk_frame=None):
                                     (step == 4 and foot == 1)) else 8
         boot(c, x, 32-lift, width)
     # Scarf tail trails behind the body and flips with the waddling gait.
-    c.stamp(0, 23+bob+int(swing>0), ['....OOO.', '..OOYYO.', 'OOYYYYO.', 'OYYEO...', '.OO.....'])
+    c.stamp(0, 21+bob+swing, ['OOO....OO', 'OGYOOOOYO', 'OGYYYYYEO', 'OYEEEEOO.', '.OOOOO...'])
     for y, left, right in [(22, 9, 18), (23, 7, 20), (24, 5, 22),
                            (25, 4, 23), (26, 4, 23), (27, 4, 23),
                            (28, 4, 23), (29, 5, 22), (30, 6, 21),
@@ -177,48 +171,63 @@ def standing(direction, frame, player, walk_frame=None):
         c.box(left+1, y+bob, right-left-1, 1, 'H')
         if y<28:
             c.box(left+2, y+bob, min(4, right-left-3), 1, 'L')
-        c.box(right-1, y+bob, 1, 1, 'D')
+        c.box(right-3, y+bob, 3, 1, 'D')
+        if y >= 30:
+            c.box(left+1, y+bob, right-left-1, 1, 'D')
+        if y == 29:
+            c.box(left+1, y+bob, right-left-4, 1, 'L')
+    if facing != 1:
+        c.stamp(14 if facing == 0 else 19, 25+bob, ['DG','DH','DG','DH','DG'])
     # Sleeves bend inward, with big mittens held ready for a snowball fight.
     if facing == 2:
-        hands = [(3, 25+bob+swing//2), (21, 24+bob-swing//2)]
+        hands = [(3, 25+bob+swing//2), (20+swing//2, 24+bob-swing//2)]
     else:
-        hands = [(1, 25+bob+swing//2), (22, 22+bob-swing//2)]
+        hands = [(1, 25+bob+swing//2), (21, 23+bob-swing//2)]
     for hand_index, (x, y) in enumerate(hands):
         if 18 <= frame <= 21 or (11 <= frame <= 13 and hand_index == 1):
             continue
         c.stamp(x, y-2, ['.OOO.', 'OHHHO', 'OLHHO', 'OHHDO', '.WW..'])
-        mitten(c, x, y+1)
-    c.box(7, 22+bob, 15, 2, 'Y')
+        mitten(c, x, y)
+    c.stamp(6, 22+bob, ['OYYYYYYYYYYYYYEO','OGYYYYYYYYYYEEEO','.OEEEEEEEEEEEEO.'])
     c.box(8, 22+bob, 13, 1, 'G')
     if facing != 1:
-        knot = 18 if facing == 2 else (11 if player == 0 else 15)
+        knot = 18 if facing == 2 else (10 if player == 0 else 16)
         c.box(knot, 24+bob, 3, 6, 'Y')
         c.box(knot, 24+bob, 1, 5, 'G')
         c.box(knot, 28+bob, 3, 1, 'E')
         c.box(7, 29+bob, 3, 1, 'L')
     else:
         c.box(9, 29+bob, 9, 1, 'D')
-    head(c, facing, player, bob, frame == 10, sway, 11<=frame<=13)
+    head(c, facing, player ^ (direction == 3), bob, frame == 10, sway, 11<=frame<=13)
+    if frame == 9 and facing != 1:
+        c.stamp(22, 17, ['...II.', '..IWWI', '.IWWWI', 'WIWWI.', '..II..'])
     if 11 <= frame <= 13:
         phase = frame-11
         if facing == 2:
             c.box(21, 24+phase+bob, 6-phase, 4, 'O')
             c.box(22, 25+phase+bob, 4-phase, 2, 'H')
-            mitten(c, (23, 21, 20)[phase], (20, 24, 25)[phase]+bob)
+            mitten(c, (15, 22, 20)[phase], (19, 21, 26)[phase]+bob)
         elif facing == 1:
             c.box(21, 19+phase*2+bob, 5, 8-phase, 'O')
             c.box(22, 20+phase*2+bob, 3, 5-phase, 'H')
-            mitten(c, 21, 17+phase*2+bob)
+            mitten(c, (18, 22, 21)[phase], (20, 14, 21)[phase]+bob)
         else:
-            c.box(21, 25+bob, 6, 4, 'O')
-            c.box(22, 26+bob, 4, 2, 'H')
-            mitten(c, (21, 18, 20)[phase], (25, 27, 25)[phase]+bob)
+            c.box(15, 25+bob, 12, 4, 'O')
+            c.box(16, 26+bob, 10, 2, 'H')
+            mitten(c, (21, 16, 12)[phase], (18, 22, 25)[phase]+bob)
     if 18 <= frame <= 21:
+        if facing == 0:
+            for x in (8, 17):
+                c.stamp(x, 16+bob, ['FFF', '.O.', 'OFO'])
+            c.stamp(11, 20+bob, ['OWWWWO', 'ORRRRO','.OOOO.'])
         lift = (0, 2, 3, 1)[frame-18]
         for x in (1, 23):
-            c.box(x, 16-lift, 4, 12, 'O')
-            c.box(x+1, 17-lift, 2, 10, 'H')
-            mitten(c, x-1, 12-lift)
+            c.box(x, 13-lift*2, 4, 12+lift*2, 'O')
+            c.box(x+1, 14-lift*2, 2, 10+lift*2, 'H')
+            elbow = x if x == 1 else x-2
+            c.stamp(elbow, 22, ['OHHHHO', 'OLHHDO', '.OHHDO', '..OOO.'])
+            c.box(x+1, 17-lift*2, 2, 2, 'D')
+            mitten(c, x-1, 12-lift*2+(1 if x==1 else 0))
     if frame == 17:
         for x in (6, 18):
             c.box(x, 20, 4, 7, 'O')
@@ -238,7 +247,7 @@ def crouch(direction, depth, player):
         '..OOOOOOOOOOOOOO..',
     ])
     h = Canvas()
-    head(h, 1, player)
+    head(h, 1, player ^ (direction == 3))
     c.stamp(0, 4+depth, h.pattern()[:23])
     c.box(8, 27+depth, 12, 2, 'Y')
     for x in (5, 19):
@@ -274,21 +283,24 @@ def slide_profile(frame, player):
     polygon(c, [(24,31),(30,31),(35,33),(43-tuck,33),(44-tuck,38),(34-tuck//2,38),(27,36),(23,35)], 'O')
     polygon(c, [(26,32),(30,33),(35,34),(42-tuck,34),(42-tuck,36),(34-tuck//2,36),(27,35)], 'N')
     c.box(40-tuck, 33, 2, 4, 'I')
-    c.stamp(42-tuck, 29, ['.OOO.', 'OBBBO', 'OBPBO', 'OBBBO', 'OBBBO', 'OBBBO', 'OBBBO', '.OOOO', '..III'])
+    c.stamp(41-tuck, 29, ['.OOOO.', 'OPPNNO', 'ONNBBO', 'ONNBBO', 'OJJBBO',
+                           'OBBBBO', 'ONNBBO', 'OBBBBO', '.OOOO.'])
     # The rear hand braces against the snow behind the hip.
     polygon(c, [(13+lean,24-lift),(16+lean,27-lift),(9,31),(9,36),(5,36),(5,29)], 'O')
     polygon(c, [(13+lean,26-lift),(14+lean,27-lift),(7,31),(7,35),(6,30)], 'H')
-    mitten(c, 5, 35)
+    mitten(c, 5, 34)
     polygon(c, [(12+lean,22-lift),(19+lean,23-lift),(24,28),(30,32),(28,36),(23,36),(16,32),(11+lean,27-lift)], 'O')
     polygon(c, [(13+lean,24-lift),(19+lean,24-lift),(23,29),(28,33),(27,35),(23,34),(17,31),(13+lean,27-lift)], 'H')
     polygon(c, [(14+lean,24-lift),(18+lean,24-lift),(22,29),(20,30),(16,28)], 'L')
-    c.stamp(3, 23-lift+int(frame == 3), ['..OOOYYOO', '.OYYYYYYO', 'OYYEO....'])
+    c.stamp(3+lean, 23-lift+int(frame == 3), ['..OOOYYOO', '.OYYYYYYO', 'OYYEO....'])
     # Front arm balances the tackle, away from the bracing arm and tucked leg.
     polygon(c, [(21,26),(25,24),(31,26),(30,29),(25,28),(23,30)], 'O')
     polygon(c, [(22,27),(25,25),(29,27),(29,28),(25,27),(24,29)], 'H')
-    mitten(c, 29, 25+int(frame == 3))
+    polygon(c, [(25,25), (31+lift,24-lift), (33+lift,28-lift), (26,29)], 'O')
+    polygon(c, [(26,26), (31+lift,25-lift), (32+lift,27-lift), (26,28)], 'L')
+    mitten(c, 29+lift, 24-lift+int(frame == 3))
     h = Canvas()
-    head(h, 2, player, cheeky=True)
+    head(h, 2, player, sway=lean//4-1, cheeky=True)
     c.stamp(lean, 5-lift, h.pattern()[:23])
     c.box(13+lean, 26-lift, 8, 2, 'Y')
     c.box(13+lean, 26-lift, 8, 1, 'G')
@@ -312,16 +324,15 @@ def slide_overhead(frame, player):
     mitten(c, 4, 26)
     polygon(c, [(23,18),(29,16),(34,19),(32,23),(27,21),(25,23)], 'O')
     polygon(c, [(24,19),(29,18),(32,20),(31,21),(27,20),(25,22)], 'H')
-    mitten(c, 32, 18+int(frame == 3))
+    c.box(30, 18, 5, 4, 'O')
+    c.box(30, 19, 5, 2, 'H')
+    mitten(c, 32+lean, 18-lean+int(frame == 3))
     polygon(c, [(12+lean,16),(20+lean,14),(27,20),(30,27),(25,31),(19,28),(13+lean,23)], 'O')
     polygon(c, [(14+lean,17),(20+lean,16),(25,21),(28,26),(25,29),(20,26),(15+lean,22)], 'H')
     polygon(c, [(14+lean,18),(18+lean,17),(23,23),(20,24),(16+lean,21)], 'L')
     c.box(16+lean, 18, 9, 2, 'Y')
     c.box(20+lean, 19, 3, 5, 'Y')
     # A broad domed cap with the same floppy pompom, viewed from above.
-    pom = 9+lean if player == 0 else 21+lean
-    c.stamp(pom, 1, ['..UUUU..', '.UUUUUU.', 'UUUUUUUU',
-                      'VUUUUUUU', 'VVUUUUUV', '.VVUUU..'])
     for y, left, right in [(5, 13, 21), (6, 11, 23), (7, 9, 25),
                            (8, 8, 26), (9, 7, 27), (10, 7, 27),
                            (11, 7, 27), (12, 7, 27), (13, 8, 26),
@@ -331,6 +342,7 @@ def slide_overhead(frame, player):
         if right-left>=6:
             c.box(left+lean+2, y, right-left-3, 1, cap_key('H', y))
             c.box(left+lean+3, y, min(4, right-left-4), 1, cap_key('L', y))
+    pompom(c, (10 if player == 0 else 19)+lean, 1, player)
     return c.pattern()
 
 
@@ -365,13 +377,37 @@ def knockout(direction, phase, player):
                     'IWWWWWWWWWWWWWWWWWWWWII...',
                     '.IIIIIIIIIIIIIIIIIIII....'])
     h = Canvas()
-    head(h, 1, player)
-    cap_y = (0, 8, 12, 15)[phase]
+    head(h, 1, player ^ (direction == 3))
+    cap_y = (0, 4, 11, 15)[phase]
     c.stamp(0, cap_y, h.pattern()[:15])
+    c.stamp(5, 32, ['IIIIIIIIIIIIIIIIII', '.PPPIIIIIIIIIIPPP.', '...OOOOOOOOOOOO...'])
     if phase < 3:
+        c.stamp(7, 25, ['...PPPPPPPP...', '.PPWWWWWWWWPP.', 'PIWWWWWWWWWWIP',
+                         'PIWWWWWWWWWWIP', 'IIIIWWWWWWIIII'])
+        c.stamp(10, 27, ['O.O..O.O', '.O....O.', 'O.O..O.O'])
         c.box(3, 24, 2, 2, 'W')
         c.box(24, 22, 2, 2, 'W')
     return c.pattern(direction == 3)
+
+
+def illuminate(pattern):
+    # Re-cut bevels in final screen space, including rotated and mirrored poses.
+    lit = [list(row) for row in pattern]
+    for y, row in enumerate(pattern):
+        for x, key in enumerate(row):
+            if key not in 'HLD':
+                continue
+            left = x == 0 or row[x-1] not in 'HLD'
+            top = y == 0 or pattern[y-1][x] not in 'HLDKM'
+            right = x+1 == len(row) or row[x+1] not in 'HLD'
+            bottom = y+1 == len(pattern) or pattern[y+1][x] not in 'HLDKM'
+            if left and top:
+                lit[y][x] = 'A'
+            elif right or bottom:
+                lit[y][x] = 'D'
+            elif left or top:
+                lit[y][x] = 'L'
+    return [''.join(row) for row in lit]
 
 
 def generate_players(png, draw):
@@ -390,16 +426,16 @@ def generate_players(png, draw):
                 else:
                     pattern = standing(direction, 17 if frame == 38 else frame, player)
                 draw(pixels, 112, direction * 28, (player * 47 + frame) * 36,
-                     pattern, palette(player))
+                     illuminate(pattern), palette(player))
     png('players.png', 112, 3384, pixels)
     pixels = [(0, 0, 0, 0)] * (384 * 576)
     for player in range(2):
         for frame in range(6):
             top, side = slide_overhead(frame, player), slide_profile(frame, player)
             poses = (top, [line[::-1] for line in reversed(top)],
-                     side, [line[::-1] for line in side],
+                     side, [line[::-1] for line in slide_profile(frame, 1-player)],
                      *(diagonal_pose(top, angle) for angle in (-45, 45, 135, -135)))
             for direction, pattern in enumerate(poses):
                 draw(pixels, 384, direction * 48, (player * 6 + frame) * 48,
-                     pattern, palette(player))
+                     illuminate(pattern), palette(player))
     png('players_slide.png', 384, 576, pixels)

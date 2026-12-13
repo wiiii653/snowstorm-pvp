@@ -106,19 +106,24 @@ The original open arenas and three cover layouts are available; players can buil
 temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Players on the title or in F2 saves names, outfit colours and hats for all four local slots. Networking is deferred;
 its optional server is only a scaffold.
 
-The title features copper-style sine ribbons, an ice/chrome logo and layered pixel
-snowfall that gradually settles on the letters. F2 **Animations Off** disables
-the title animation; snow pauses when the title is hidden or the window loses focus.
+## Cabinet graphics
 
-![Title snowfall settling on the letters](screenshots/title-effects.png)
+![Snowstorm title and local play menu](screenshots/gfx/combined/standard-title.png)
 
-## In-game screenshot
+The shared arena has map-specific lighting, snow tracks and decorated ice.
+Outlined winter sprites, distinct sights and portrait scoreboards identify
+the four slots. Watch for the gold bow on a present and the aura around its
+collector. The hill pulses when a player scores.
 
-![Snowstorm PvP gameplay on Frosty Crossroads](screenshots/gameplay.png)
+![Four players at Frosty Crossroads](screenshots/gfx/combined/standard-frosty-crossroads-4-clear.png)
 
-The Players page previews the standing and walking outfits. Saving its draft
-preserves the current match. [Player editor](screenshots/players.png) ·
-[Customized match](screenshots/customized-match.png).
+**F4** saves Display Style and Screen Shake separately. Choose Clean for sharp
+pixels, Arcade (default) for light scanlines or CRT for a stronger mask and
+curvature. **F2 Animations Off** cuts transitions and disables shake and
+optional effects. Labels, health, power markers and the countdown remain.
+[Combined gallery and frame timings](screenshots/gfx/combined/README.md) ·
+[Players](screenshots/gfx/combined/large-players.png) ·
+[Four-player recap](screenshots/gfx/combined/large-results4.png).
 
 ## First playable release
 
@@ -212,7 +217,7 @@ The client opens the shared-screen combat prototype:
 | Left Shift / Right Shift | P1 / P2 slide dodge |
 | R | Start a fresh match, clearing scores, health, and projectiles |
 | F1 | Controls and combat rules, paginated for the selected UI size |
-| F4 | Accessibility: rebinding, separate volumes, UI size |
+| F4 | Accessibility: rebinding, separate volumes, UI size, display style and shake |
 | F5 | Players: edit all four local profiles |
 | F2 | Match setup, Quick/Standard presets, keyboard fire, slide balance |
 | F3 | Open/close the live controller check; pauses an active match |
@@ -254,7 +259,8 @@ CMake copies `assets/` next to the executable at build time. Pixel sprite textur
 relative to that executable, so launching from a different working directory works.
 Use `--assets DIR` to override the resource root. Missing required sprites produce a startup
 error. Sprites can be rebuilt with `python3 tools/generate_pixel_assets.py`.
-The renderer uses original 5x7 bitmap lettering and needs no system fonts.
+The cabinet font is embedded. See the [asset pipeline](AgentDocs/ASSET_PIPELINE.md)
+for the terrain and font generators.
 The scene renders at 640x360 with nearest-neighbor integer enlargement (2x at
 1280x720). Resizing adds margins when needed to keep pixels square and evenly
 sized; windows below 640x360 use nearest-neighbor downscaling.
@@ -288,12 +294,12 @@ The match HUD has a Christmas demoscene scoreboard: frosted copper frames,
 candy-cane trim, holly, health baubles, chrome digits and segmented recharge
 meters. A matching weather rail keeps forecasts below the arena. Garland lights
 and copper glints freeze with the match and respect **Animations Off**; both UI
-sizes retain the full board. [HUD preview](screenshots/christmas-hud.png).
+sizes retain the full board. [HUD preview](screenshots/gfx/combined/large-polar-loop-4-blizzard.png).
 
 Menu windows use lightly translucent dark glass, frosted copper/candy-cane frames,
 holly, chrome headings and gold selection brackets. The frozen match remains
 visible beneath pause and nested settings; title-side menus use the winter backdrop.
-[Menu preview](screenshots/christmas-menu.png).
+[Menu preview](screenshots/gfx/combined/large-setup.png).
 
 The new arenas offer different routes: **Snowfort Courtyard** has L-shaped bunkers
 and an open center; **Split Ridge** has broken ridges with a central crossing and

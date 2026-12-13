@@ -45,7 +45,7 @@ struct LocalMenu
     int selected{0};
     int controlsPage{0};
     static constexpr int settingsRows=setupRowCount(MatchMode::FreeForAll);
-    static constexpr int accessibilityRows=7;
+    static constexpr int accessibilityRows=9;
     static constexpr int titleRows=6;
     int controlsPages{2};
 

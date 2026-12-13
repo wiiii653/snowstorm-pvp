@@ -2,7 +2,7 @@
 
 ## Formats and ownership
 
-- PNG textures; PCM WAV sound cues and streamed MP3 music; TTF fonts.
+- PNG textures; PCM WAV sound cues and streamed MP3 music; bitmap fonts.
 - Version-1 JSON maps and embedded LDtk import; see [maps and settings](MAPS_AND_SETTINGS.md).
 - Client ResourceManager owns cached textures, fonts, and audio buffers. Entities
   store logical asset IDs only; shared simulation never loads rendering assets.
@@ -18,11 +18,10 @@ pine PNG is retained as a legacy asset and is no longer loaded.
 The original pixel patterns and palettes are editable in
 `tools/player_sprite_art.py` (players) and `tools/generate_pixel_assets.py` (entry
 point and legacy pine); running the latter regenerates PNGs using only
-the Python standard library. Bitmap lettering and remaining pixel geometry are
-in `client/SceneRenderer.cpp`. Legacy DejaVu font files are retained but unused.
+the Python standard library. Legacy DejaVu font files are retained but unused.
 Outfit recolouring matches the seven exact team colours of the shipped P1 Blue
 and P2 Orange palettes. If `palette()` in `player_sprite_art.py` changes, update
-`client/PlayerStyle.hpp` to match, or those pixels will no longer recolour.
+`client/PlayerSprite.hpp` to match, or those pixels will no longer recolour.
 
 ## Map contract
 
@@ -68,17 +67,44 @@ ArcadeAudio streams the user-supplied `audio/winter-bell.mp3` for the title and
 missing or invalid tracks log a diagnostic and leave that screen silent. No
 additional audio dependency is used. See the asset manifest for provenance.
 
-The board uses `assets/terrain/snowfield.png`, generated with the built-in image
-generation tool. Its prompt and provenance are recorded alongside the asset.
-ResourceManager loads it once; the renderer maps it across the board with nearest
-filtering and a pale overlay to preserve player/projectile contrast. Character
-sprites retain editable code-native patterns: 28x36 standing/action cells and
+## Native arena art
+
+Run `python3 tools/generate_snowfield.py` to recreate the 640×280
+`assets/terrain/snowfield.png` tile sheet using the Python standard library.
+ResourceManager loads the source image once. Lighting caches a nearest-sampled
+texture by map style and projected geometry. It paints dithered light and
+shadows, snowbanks and paths over the base before the dynamic layers render.
+The title reuses the lamp-lit fence and bank. See `assets/terrain/README.md`.
+
+## Character and object art
+
+Character sprites retain editable code-native patterns: 28x36 standing/action cells and
 48x48 slide cells. Eight walk poses per facing follow distance, with idle,
 coat puffing, blinking, three throwing phases retaining walk legs, and reaction
 poses. The original-inspired squat silhouettes use expressive faces, floppy caps,
 oversized mittens and a waddling gait with pompom wobble.
 Slides have six entry/glide/recovery poses in each of eight projected travel directions. See
 `assets/sprites/README.md` for exact atlas rows and anchors.
+
+Run `python3 tools/generate_pixel_assets.py` from the repository root. Native
+cell sizes, feet anchors and row order are unchanged. The generator cuts coat
+bevels in screen space after mirroring and baking diagonals. Both banks retain
+the seven profile keys. Three additional RGB keys (`141737`, `fafeec`, `a8d3d6`)
+encode outline, light and shade of a smaller second pompom on otherwise empty
+pixels. The client hides those pixels for slots 1–2. Slots 3–4 use the same
+source banks with both pompoms visible. Cache by full slot, palette, cap and
+atlas. See [sprite layout](../assets/sprites/README.md).
+
+Pines, snowmen, walls, gifts, hill markers and reticles are native-pixel meshes
+in `client/SceneRenderer.cpp`. Snowball cores in `client/SnowballArt.hpp` use the
+existing clipped effect batch. No extra textures or third-party assets are needed.
+
+
+SceneRenderer remaps slot colours and hides unused cap pixels before taking
+the alpha mask for a white hit frame. The standing and sliding atlases cache
+masks by slot. ArenaPixels batches scenery between player draws. ArcadeEffects
+adds the clipped snowball cores to the trail pass before identity labels.
+The HUD uses the same profile textures and embedded body masks as the menus.
 
 ## Competition assets
 
@@ -89,3 +115,29 @@ wraparound delay, plus a native 640x280 PNG snowfield. ArcadeAudio tries
 the matching WAV path when the MP3 is absent. The competition archive
 uses an explicit file list and its own [manifest](../packaging/COMPO_ASSETS.md).
 The source assets and ordinary install are unchanged.
+
+## Monitor shader
+
+Edit the original GLSL 1.20 fragment source in `assets/shaders/monitor.frag`
+directly. The client compiles it once through SFML and uses the same program
+for Arcade and CRT. The five nearest samples come from the finished native
+frame. The monitor mask uses output pixels. Clean bypasses the shader, as does
+a shader load failure. The standard build, stage and competition packages copy
+the source unchanged. Check all three styles with `--settings FILE --screenshot FILE.png`.
+
+## Cabinet lettering
+
+Run `python3 tools/cabinet_font.py` from the checkout to regenerate both
+`assets/fonts/cabinet.png` and `client/BitmapFont.hpp`. The standard-library
+script contains original hexadecimal row masks, with the highest used bit on
+the left. The preview has 16 columns of 10×10 cells. The first seven rows
+hold printable ASCII and left/up/right/down arrows, the next three contain
+A–Z and digits, and the final row holds score digits and a colon. The generated
+header embeds the same masks and metrics (5×7 body, 8×8 plate, 6×7 register,
+one extra pixel of advance). Commit both outputs when changing the lettering.
+
+The renderer batches integer rectangles from the header, so packaged builds
+need no external font or PNG decoding for text. The PNG is a reference sheet.
+MatchHud supplies the chrome and gold ramps. TitleEffects uses the plate masks
+for both the bevel and snow contacts. The menu icons are hand-drawn masks in
+MatchHud. No shading or animation is baked into the font.
