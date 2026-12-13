@@ -1335,7 +1335,7 @@ void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& 
         std::string("RUMBLE  ")+(settings.rumble==Rumble::Normal ? "NORMAL" : settings.rumble==Rumble::Low ? "LOW" : "OFF"),
         std::string("AUTO REPLAY  ")+(settings.autoReplay ? "ON" : "OFF")+
             (settings.animations ? "" : " / ANIMATIONS OFF"),
-        "RESET PROGRESS   < P"+std::to_string(resetSlot+1)+" "+settings.players[resetSlot].name+" >"};
+        "RESET PROGRESS   < "+slotLabel(settings.players[resetSlot],resetSlot)+" >"};
     const bool reset=selected==LocalMenu::accessibilityRows-1;
     if (reset && status=="CHANGES APPLY WHEN SAVED") status="RESET TAKES EFFECT ON CONFIRMATION";
     optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,

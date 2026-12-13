@@ -11,6 +11,7 @@ struct Career
     Total throws{}, projectiles{}, hits{}, knockouts{}, walls{}, dodges{}, gifts{};
     Total hillTicks{}, captures{}, returns{}, ticks{}, bestHill{}, bestHits{}, streak{}, bestWins{};
     Total maps{}, weather{}, flawless{}, lastLife{};
+    bool legacyTour{};
 };
 using Careers=std::array<Career,maxPlayers>;
 struct MatchExtras

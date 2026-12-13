@@ -113,7 +113,7 @@ covers focus loss, countdown resume, neutral gating, results and rematch.
 The title now has pixel aurora curtains, a moon, three winter landscape layers
 with slow parallax, and a copper footrail behind its existing chrome snow logo.
 Triumph uses four raised-mitten poses on a client-only results clock that freezes
-in nested menus/on focus loss; Animations Off is static. All five native maps
+in nested menus/on focus loss; Animations Off is static. All eight native maps
 have themed snow tints and prop-footing accents; cover maps retain decorated ice.
 
 Players opens from the title, F2 or F5 and saves four names, six base outfit
@@ -200,6 +200,8 @@ Human map balance and readability checks remain pending.
 
 Offline careers count completed local matches for human slots only. Title
 and Players open the Trophy Room with mode records, 24 achievements and
-eight cosmetic rewards. F4 confirms a per-slot reset. See
-[career rules](AgentDocs/PLAYER_STYLE.md#trophy-room) and screenshots/progression/.
+eight cosmetic rewards. Snow Tour tracks all eight native arenas. Version 2
+careers retain completed version 1 awards. Neither replay path credits stats.
+Results show unlocks after any highlight. F4 confirms a per-slot reset. See
+[career rules](AgentDocs/PLAYER_STYLE.md#trophy-room) and [integrated captures](screenshots/v0.4/).
 Human colour readability and physical pad checks remain pending.

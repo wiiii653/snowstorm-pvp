@@ -25,7 +25,7 @@ Trophies trophies(const Career& c)
         {"PEAK SEASON","60 HILL SEC IN A GAME",c.bestHill/ticksPerSecond,60},
         {"THIN ICE","WIN SURVIVAL / 1 LIFE",c.lastLife,1},
         {"ALL SEASONS","WIN IN EACH WEATHER",std::bitset<4>(c.weather).count(),4},
-        {"SNOW TOUR","PLAY 5 NATIVE MAPS",std::bitset<5>(c.maps).count(),5},
+        {"SNOW TOUR","PLAY 8 NATIVE MAPS",c.legacyTour ? 8 : std::bitset<8>(c.maps).count(),8},
         {"GIFT WRAP","COLLECT 10 PRESENTS",c.gifts,10},
         {"GRAND SLAM","WIN IN ALL 4 MODES",static_cast<Total>(std::count_if(c.won.begin(),c.won.end(),[](Total n){return n>0;})),4},
         {"POLAR NIGHT","25 KNOCKOUTS",c.knockouts,25},
@@ -91,7 +91,9 @@ std::vector<Unlock> finishMatch(Careers& careers,const World& world,const Settin
     std::vector<Unlock> unlocked;
     const auto result=world.result();
     if (!liveLocal || result==MatchResult::Playing) return unlocked;
-    constexpr std::array maps{"frosty-crossroads","frosty-clearing","polar-loop","snowfort-courtyard","split-ridge"};
+    // Bit positions are persisted in progress.json. Append new IDs only.
+    constexpr std::array maps{"frosty-crossroads","frosty-clearing","polar-loop","snowfort-courtyard","split-ridge",
+                              "candy-cane-village","frozen-harbor","workshop-yard"};
     const auto mode=static_cast<std::size_t>(world.rules().mode);
     for (std::size_t i=0;i<world.players().size();++i)
     {

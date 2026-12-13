@@ -56,7 +56,7 @@ Do not blend smooth vector text or filtered sprites into the retro scene.
 
 ## Original arcade sounds
 
-Run `python3 tools/generate_arcade_audio.py` to reproduce 43 one-shots and three
+Run `python3 tools/generate_arcade_audio.py` to reproduce 44 one-shots and three
 four-second loops in `assets/audio/` (22.05 kHz mono signed PCM16). The Python
 standard-library synth layers variable-duty pulses, triangle bass and seeded
 filtered noise. Envelopes, pitch sweeps, arpeggios, vibrato, sample holding,
@@ -187,4 +187,6 @@ the original six in greyscale. Player markers remain independent of colour.
 ArcadeEffects draws Star crystals or Mint stripes on existing trail particles,
 using the projectile owner's profile. Run `python3 tools/generate_arcade_audio.py`
 to rebuild the bank including the rising trophy arpeggio. AudioDirector
-emits the chime only when live results report new trophies.
+emits the priority-six chime only when live results report new trophies.
+ArcadeAudio holds it until Results, after any automatic highlight and any
+active victory, draw or capture cue. The chime lowers the music briefly.

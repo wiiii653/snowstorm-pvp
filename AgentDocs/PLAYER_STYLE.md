@@ -40,7 +40,7 @@ equips the selected styles. No reward changes simulation.
 Only human slots in completed local matches earn credit, including against
 bots. Quitting early, training (tutorial and practice), exhibitions and replay
 playback give no credit. Results show new trophies in order and play one
-chime per match with unlocks. Animations Off keeps the first toast and
+chime per match with unlocks, after any automatic highlight. Animations Off keeps the first toast and
 remaining count static and hides particle trails.
 
 - Time sums match ticks including respawns. Accuracy divides all damaging
@@ -54,4 +54,6 @@ remaining count static and hides particle trails.
   without an actor, so this is an attribution convention. Automatic returns
   give no credit.
 - Hill seconds use sole occupancy, including partial points. Weather wins
-  use the finishing tick. Snow Tour uses the five original native arena IDs.
+  use the finishing tick. Snow Tour counts each of the eight native arena
+  IDs once. A version 1 career that visited all five original arenas keeps
+  the award without recording visits to the three newer arenas.

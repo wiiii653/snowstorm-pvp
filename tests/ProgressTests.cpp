@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <fstream>
+#include <nlohmann/json.hpp>
 
 namespace
 {
@@ -106,6 +107,8 @@ TEST_CASE("Trophy thresholds use best single rounds and unique masks","[progress
     for (int i:{4,11,13,14,16}) CHECK_FALSE(trophies(c)[i].earned());
     ++c.bestHill;
     c.maps|=16;
+    CHECK_FALSE(trophies(c)[14].earned());
+    c.maps|=224;
     c.weather|=8;
     ++c.bestHits;
     ++c.won[3];
@@ -250,4 +253,49 @@ TEST_CASE("Earned coat midtones bracket the base coats in greyscale","[progress]
         CHECK(luma(palettes[6][0])>luma(palettes[i][0])+30);
         CHECK(luma(palettes[7][0])+30<luma(palettes[i][0]));
     }
+}
+
+TEST_CASE("Snow Tour records all eight distinct arenas and survives saves", "[progress]")
+{
+    Files files;
+    const auto path=files.dir/"progress.json";
+    Careers careers{};
+    MatchRules rules;
+    rules.duration=1;
+    for (const auto* id:{"custom","frosty-crossroads","frosty-clearing","polar-loop","snowfort-courtyard",
+                         "split-ridge","frozen-harbor","frozen-harbor","candy-cane-village","workshop-yard"})
+    {
+        auto arena=std::string_view(id)=="custom" ? course() :
+            loadArena(std::filesystem::path(SNOWSTORM_TEST_DATA_DIR)/"maps"/(std::string(id)+".json"));
+        if (std::string_view(id)=="custom") arena.id=id;
+        World world(rules,arena);
+        world.step({});
+        const auto unlocks=finishMatch(careers,world,Settings{},CareerTracker{},true);
+        const bool last=arena.id=="workshop-yard";
+        CHECK(std::any_of(unlocks.begin(),unlocks.end(),[](Unlock u){ return u.slot==0 && u.trophy==14; })==last);
+        REQUIRE(saveProgress(path,careers));
+        careers=loadProgress(path);
+        CHECK(trophies(careers[0])[14].earned()==last);
+    }
+    CHECK(careers[0].maps==255);
+}
+
+TEST_CASE("Legacy Snow Tour awards survive migration without adding visits", "[progress]")
+{
+    Files files;
+    const auto path=files.dir/"progress.json";
+    Careers careers{};
+    careers[0].maps=31;
+    careers[1].maps=30;
+    REQUIRE(saveProgress(path,careers));
+    auto json=nlohmann::json::parse(std::ifstream(path));
+    json["version"]=1;
+    for (auto& profile:json["profiles"]) profile.erase("legacyTour");
+    std::ofstream(path)<<json;
+    careers=loadProgress(path);
+    REQUIRE(saveProgress(path,careers));
+    careers=loadProgress(path);
+    CHECK(careers[0].maps==31);
+    CHECK(trophies(careers[0])[14].earned());
+    CHECK_FALSE(trophies(careers[1])[14].earned());
 }

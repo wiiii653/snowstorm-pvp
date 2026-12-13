@@ -34,7 +34,7 @@ and simultaneous final eliminations. King of the Hill scores one point per
 second of sole occupancy. Quick and Standard targets are 30/60 for two players,
 20/40 for three and 15/30 for four, with unchanged 180/300-second limits.
 The [bot sweep](BALANCE_SWEEP.md#player-count-targets) checks pacing across
-all five maps. Human balance testing remains pending.
+the original five maps. Human balance testing remains pending.
 Use the [readiness checklist](../packaging/PLAYTEST.md) and `tools/playtest.sh`
 for the Linux candidate. Human play, physical controllers and audio review
 remain open. Public distribution awaits music rights clearance.
@@ -113,7 +113,7 @@ F2 offers King of the Hill alongside the default Free for All and a mode-default
 Present Drops toggle. The headless world owns seeded hill placement, accumulated
 capture, gift pickups and timed power effects. Optional JSON and LDtk hill points
 support custom maps. All three AI levels can capture and win against an idle
-opponent on all five native arenas and the LDtk sample. The client shows the active hill,
+opponent on all eight native arenas and the LDtk sample. The client shows the active hill,
 next-ring warning, gift spawn, power status and score type at both UI sizes.
 Headless checks exercise rules and replay consistency. Human balance, live
 two-player readability and physical-controller testing remain pending.
@@ -133,7 +133,7 @@ generate extra spawns when reachable space permits. All four players have saved
 profiles, distinct reticles and numbered markers. The HUD, countdown and ranked
 results fit the shared-screen layout at both UI sizes. Headless checks exercise
 scoring, contests, spawn generation, respawn, wall/power independence, settings
-compatibility and four-computer matches on all five arenas at every difficulty.
+compatibility and four-computer matches on all eight arenas at every difficulty.
 Virtual SDL tests exercise assignment and Start joins. Human balance,
 readability, and physical controller playtests are pending.
 
@@ -185,7 +185,6 @@ World copies. See [controls](UI_UX_GUIDELINES.md#instant-replay) and
 highlights and per-slot rumble. CPU labels appear once per HUD panel.
 See [captures and virtual pad checks](../screenshots/polish/). File export
 is deferred. Physical pad and multiplayer viewing tests remain pending.
-
 
 ## Local progression — implemented
 

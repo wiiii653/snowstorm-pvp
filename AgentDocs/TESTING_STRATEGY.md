@@ -399,3 +399,13 @@ half speed, one-shot playback and skip commands. Run the `[rumble]` filter
 in both test binaries for tick selection, motor scaling, team outcomes and
 virtual SDL routing across a swap. See [visual and callback checks](../screenshots/polish/).
 Physical strength and comfort remain unverified.
+
+## Integrated careers and replay
+
+ProgressTests exercises all eight native IDs, a repeated arena, an unrelated
+custom ID and a version 1 migration with both complete and partial Snow Tour
+records. The [Xvfb walkthrough](../screenshots/v0.4/) covers both UI sizes,
+the automatic highlight, post-highlight rewards and a manual restart.
+A separate headless check ran a Hard CPU against idle P1 to five hill points
+on Candy Cane Village, Frozen Harbor and Workshop Yard. Both replay paths
+reached the recorded winning tick and score without producing a trophy cue.

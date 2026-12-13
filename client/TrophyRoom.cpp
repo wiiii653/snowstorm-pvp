@@ -37,11 +37,16 @@ void drawPodium(sf::RenderTarget& t,std::size_t id,sf::Vector2f center)
 {
     if (id) icon(t,id+3,center.x-11,center.y-14,id==1 ? gold : ice);
 }
+std::string slotLabel(const PlayerProfile& profile,std::size_t slot)
+{
+    const auto id="P"+std::to_string(slot+1);
+    return profile.name.empty() || profile.name==id ? id : id+" "+profile.name;
+}
 void drawReset(sf::RenderTarget& t,const PlayerProfile& p,std::size_t slot,int selected)
 {
     drawMenuPanel(t,{60,70},{520,220});
     drawMenuHeading(t,"RESET PROGRESS",{97,90});
-    label(t,"P"+std::to_string(slot+1)+"  "+p.name,98,129,gold,2);
+    label(t,slotLabel(p,slot),98,129,gold,2);
     label(t,"CLEAR STATS AND LOCK REWARDS AGAIN?",98,155,white,2);
     drawMenuSelection(t,{94,191+32.F*selected},{440,25},0);
     label(t,"CANCEL",112,196,ice,2);
@@ -72,7 +77,7 @@ void drawTrophyRoom(sf::RenderTarget& t,const Settings& s,const Career& c,std::s
     icon(t,6,437,34,gold);
     label(t,std::to_string(earned)+" / 24",474,36,gold,2);
     box(t,36,64,568,28,navy);
-    label(t,"< P"+std::to_string(slot+1)+" "+s.players[slot].name+" >",48,71,ice,2);
+    label(t,"< "+slotLabel(s.players[slot],slot)+" >",48,71,ice,2);
     const std::string section=page==0 ? "CAREER" : page==1 ? "FIELD STATS" : page==6 ? "GALLERY" : "ACHIEVEMENTS";
     label(t,section+"   "+std::to_string(page+1)+"/7",351,71,gold,2);
     if (page<2)

@@ -31,7 +31,8 @@ std::optional<Careers> read(const fs::path& path) noexcept
         const auto root=Json::parse(file,depthLimit);
         const auto& rows=root.at("profiles");
         Careers result{};
-        if (root.at("version")!=1 || !rows.is_array() || rows.size()!=result.size()) return {};
+        const auto version=root.at("version");
+        if ((version!=1 && version!=2) || !rows.is_array() || rows.size()!=result.size()) return {};
         const auto count=[](const Json& n) {
             if (!n.is_number_unsigned() || n.get<Total>()>1000000000000ULL)
                 throw std::invalid_argument("invalid career total");
@@ -42,7 +43,9 @@ std::optional<Careers> read(const fs::path& path) noexcept
             auto& c=result[i];
             const auto& row=rows[i];
             for (const auto& [key,field]:fields) c.*field=count(row.at(key));
-            if (c.weather>15 || c.maps>31 || c.hits>c.projectiles || c.flawless>1 || c.lastLife>1) return {};
+            if (c.weather>15 || c.maps>(version==1 ? 31U : 255U) || c.hits>c.projectiles || c.flawless>1 || c.lastLife>1) return {};
+            c.legacyTour=version==1 ? c.maps==31 : row.at("legacyTour").get<bool>();
+            if (c.legacyTour && (c.maps&31)!=31) return {};
             for (std::size_t j=0;j<c.won.size();++j)
             {
                 c.played[j]=count(row.at("played").at(j));
@@ -60,7 +63,7 @@ void write(const fs::path& path,const Careers& careers)
     Json profiles=Json::array();
     for (const auto& c:careers)
     {
-        Json row={{"played",c.played},{"won",c.won}};
+        Json row={{"legacyTour",c.legacyTour},{"played",c.played},{"won",c.won}};
         for (const auto& [key,field]:fields) row[key]=c.*field;
         profiles.push_back(row);
     }
@@ -71,7 +74,7 @@ void write(const fs::path& path,const Careers& careers)
         std::ofstream out;
         out.exceptions(std::ios::badbit|std::ios::failbit);
         out.open(temporary);
-        out<<Json{{"version",1},{"profiles",profiles}}.dump(2)<<'\n';
+        out<<Json{{"version",2},{"profiles",profiles}}.dump(2)<<'\n';
         out.close();
         fs::rename(temporary,path);
     }

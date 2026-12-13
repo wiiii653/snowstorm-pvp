@@ -41,8 +41,8 @@ Options are arena, score limit (1..50 in Free for All and Capture the Flag, 1..1
 steps), movement/aim radial deadzones (0..50%), combat animations, and window
 pixel scale (1..4). The default remains 10 points / 300 seconds / 18% movement /
 22% aim / animations on / 2x window size. The default arena is Frosty Crossroads;
-Frosty Clearing and Frosty Crossroads have no permanent rectangular cover. Both
-bundled native JSON maps contain six holiday props with different layouts.
+Frosty Clearing and Frosty Crossroads have no permanent rectangular cover. These
+two open arenas contain six holiday props with different layouts.
 The bundled LDtk map also has an empty Collision layer. Custom map collision
 rectangles remain supported; temporary player-built snow walls are unchanged.
 
@@ -361,10 +361,14 @@ snow and plain. The client checks earned items at startup and after reset.
 Duplicate colours fall back to unused base colours.
 
 `progress.json` lives beside settings, or `career.json` when the settings
-filename itself is progress.json or progress.json.bak. Version 1 stores four
+filename itself is progress.json or progress.json.bak. Version 2 stores four
 profiles in slot order. Renaming a slot preserves its career. Played and won
 arrays follow FFA, hill, survival and CTF order. Totals, best values and
-weather/map masks determine trophies and unlocks. No personal names are
+weather/map masks determine trophies and unlocks. The eight map bits follow
+Frosty Crossroads, Frosty Clearing, Polar Loop, Snowfort Courtyard, Split Ridge,
+Candy Cane Village, Frozen Harbor and Workshop Yard. Reading version 1 sets
+`legacyTour` for a complete five-bit map mask, preserving the original award.
+The next successful save writes version 2. No personal names are
 written there. A completed local match with humans commits via a closed
 same-directory temporary file and rename. A validated prior save is kept
 as `.bak` (the first save seeds both). An unreadable or unsupported file

@@ -483,7 +483,7 @@ int run(int argc, char* argv[])
         // Preserve the live finish cue even when the highlight is skipped.
         if (automatic && audio) audio->observe(world,!progress.unlocks.empty());
         replay.emplace(tape,settings.animations,automatic);
-        if (audio) audio->beginMatch(replay->world());
+        if (audio) audio->beginMatch(replay->world(),automatic);
     };
     const auto act=[&](Action action) {
         const auto origin=menu.screen;
@@ -1186,6 +1186,7 @@ int run(int argc, char* argv[])
             }
         }
         const bool titleMusic=snowstorm::titleMusicContext(menu.screen==Screen::Trophy ? trophyReturn : menu.screen,settingsReturn,controlsReturn,accessReturn,diagnosticsReturn,playersReturn);
+        if (audio && !replay && menu.screen==Screen::Results) audio->playPendingTrophy();
         if (audio) audio->updateMusic(titleMusic ? snowstorm::MusicTrack::Title : snowstorm::MusicTrack::Gameplay,
             !window.hasFocus() || (replay && replay->paused()) || (menu.screen!=Screen::Title && menu.screen!=Screen::Playing && menu.screen!=Screen::Results),
             elapsed,replay ? &replay->world() : menu.screen==Screen::Playing ? &world : nullptr);
