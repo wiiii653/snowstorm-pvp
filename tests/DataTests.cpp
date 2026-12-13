@@ -153,6 +153,20 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     REQUIRE(std::distance(std::filesystem::directory_iterator(path.parent_path()),std::filesystem::directory_iterator{})==1);
 }
 
+TEST_CASE("Legacy playback preferences survive a settings round trip", "[settings][replay]")
+{
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"settings.json";
+    std::ofstream(path)<<R"({"version":1,"animations":false,"ui_scale":2})";
+    const auto legacy=loadSettings(path);
+    saveSettings(path,legacy);
+    const auto restored=loadSettings(path);
+    REQUIRE_FALSE(restored.animations);
+    REQUIRE(restored.uiScale==2);
+    REQUIRE_FALSE(restored.matchLog);
+    REQUIRE(restored.playerCount==2);
+}
+
 TEST_CASE("Weather settings default to dynamic and strictly validate modes and seeds", "[settings][weather]")
 {
     REQUIRE(parseSettings(R"({"version":1})").weather==WeatherMode::Dynamic);

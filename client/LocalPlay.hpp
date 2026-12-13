@@ -10,7 +10,7 @@ enum class LocalScreen { Title, Playing, Paused, Results, Settings, Controls, Co
                          Accessibility, KeyBindings, PadBindings, Players };
 enum class MenuAction
 {
-    None, Start, Pause, Resume, Restart, Settings, Controls, Title, Quit,
+    None, Start, Pause, Resume, Restart, Replay, Settings, Controls, Title, Quit,
     Apply, Cancel, SwapControllers, Opponent, PreviousValue, NextValue,
     Accessibility, KeyboardBindings, ControllerBindings, CaptureBinding, ResetBindings, Players, EditName
 };
@@ -76,7 +76,7 @@ struct LocalMenu
         const int count=screen==LocalScreen::Settings ? setupRowCount(mode) :
                         screen==LocalScreen::Accessibility ? accessibilityRows :
                         screen==LocalScreen::KeyBindings ? 17 : screen==LocalScreen::PadBindings ? 13 :
-                        screen==LocalScreen::Title ? 6 : screen==LocalScreen::Paused ? 7 : 5;
+                        screen==LocalScreen::Title || screen==LocalScreen::Results ? 6 : screen==LocalScreen::Paused ? 7 : 5;
         selected=(selected+std::clamp(command.vertical,-1,1)+count)%count;
         if (screen==LocalScreen::Settings)
         {
@@ -111,7 +111,7 @@ struct LocalMenu
         constexpr std::array title{MenuAction::Start,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Players,MenuAction::Quit};
         constexpr std::array paused{MenuAction::Resume,MenuAction::Restart,MenuAction::Settings,
                                    MenuAction::Accessibility,MenuAction::Controls,MenuAction::SwapControllers,MenuAction::Title};
-        constexpr std::array results{MenuAction::Restart,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Title};
+        constexpr std::array results{MenuAction::Restart,MenuAction::Replay,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Title};
         const auto index=static_cast<std::size_t>(selected);
         return screen==LocalScreen::Title ? title[index] :
                screen==LocalScreen::Paused ? paused[index] : results[index];

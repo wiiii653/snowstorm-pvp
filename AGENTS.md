@@ -172,3 +172,9 @@ arena effects. Animations Off suppresses shake, optional motion and reveals,
 keeps static power and objective cues and holds match-point warmth steady.
 See screenshots/gfx/combined/ for visual checks and timing. Physical monitor
 readability, motion comfort and multiplayer playtests remain pending.
+
+Results offer Replay below Rematch. A bounded in-memory command history and
+two-second World copies reconstruct the final six seconds separately from
+live play. Animations Off disables zoom and slow motion. See
+[replay controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay) and
+screenshots/replay/. Human and physical pad checks remain pending.

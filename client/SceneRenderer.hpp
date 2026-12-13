@@ -33,6 +33,7 @@ struct PlayOverlay
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
     bool exhibition{false};
+    bool replay{false};
     bool backgroundOnly{false}; // Render the frozen arena beneath another menu window.
     std::array<bool,maxPlayers> aimLocked{};
     std::array<CombatNotice,maxPlayers> notices{};

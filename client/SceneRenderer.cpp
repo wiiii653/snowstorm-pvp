@@ -1568,6 +1568,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     const bool showNotices=!paused && (!overlay.backgroundOnly || overlay.exhibition) &&
         world.result()==MatchResult::Playing;
     target.setView(view);
+    if (overlay.replay) return; // ReplayView supplies the letterbox and compact scores.
     drawMatchHud(target,world,controllers,overlay,effects,muted,showNotices,resources_,feedback);
     if (effects && showNotices) drawScoreSparks(target,world,feedback);
     if (!overlay.backgroundOnly && !paused && world.result()==MatchResult::Playing &&
@@ -1627,7 +1628,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     {
         drawMenuScrim(face);
         const int scale=overlay.uiScale;
-        panel(face,{22,16},{596,328});
+        panel(face,{22,10},{596,340});
         drawMenuHeading(face,"MATCH COMPLETE",{194,28},2);
         const auto result=world.result();
         const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
@@ -1725,10 +1726,10 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         centered(face,survival ? "HITS/THROWS   KO/KO TAKEN   SURVIVAL SECONDS" :
                  world.hill() ? "HITS/THROWS   KO/KO TAKEN   HILL SECONDS" :
                  "HITS/THROWS   KO/KO TAKEN",220,blue,scale);
-        constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
+        constexpr std::array rows{"REMATCH","REPLAY","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
         for (std::size_t i=0;i<rows.size();++i)
         {
-            const float y=243+18.0F*i;
+            const float y=239+17.0F*i;
             const bool focus=static_cast<int>(i)==overlay.selected;
             if (focus) drawMenuSelection(face,{36,y-3},{222,17},motion_.tick());
             text(face,rows[i],{54,y},focus ? blue : white,scale);
