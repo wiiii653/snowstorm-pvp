@@ -361,7 +361,7 @@ int run(int argc, char* argv[])
         {
         case Row::Preset:
             snowstorm::applyMatchPreset(draft,
-                snowstorm::matchPreset(draft.mode,draft.scoreLimit,draft.durationSeconds)==snowstorm::MatchPreset::Quick ?
+                snowstorm::matchPreset(draft)==snowstorm::MatchPreset::Quick ?
                 snowstorm::MatchPreset::Standard : snowstorm::MatchPreset::Quick);
             break;
         case Row::Arena:
@@ -372,9 +372,15 @@ int run(int argc, char* argv[])
             draft.level.clear();
             break;
         }
-        case Row::Score: draft.scoreLimit=std::clamp(draft.scoreLimit+direction,1,snowstorm::maxScoreLimit(draft.mode)); break;
-        case Row::Duration: draft.durationSeconds=std::clamp(draft.durationSeconds+direction*30,30,1800); break;
-        case Row::PlayerCount: draft.playerCount=static_cast<std::size_t>(2+(static_cast<int>(draft.playerCount)-2+direction+3)%3); break;
+        case Row::Score:
+            snowstorm::applyMatchPreset(draft,snowstorm::MatchPreset::Custom);
+            draft.scoreLimit=std::clamp(draft.scoreLimit+direction,1,snowstorm::maxScoreLimit(draft.mode)); break;
+        case Row::Duration:
+            snowstorm::applyMatchPreset(draft,snowstorm::MatchPreset::Custom);
+            draft.durationSeconds=std::clamp(draft.durationSeconds+direction*30,30,1800); break;
+        case Row::PlayerCount:
+            snowstorm::changePlayerCount(draft,2+(static_cast<int>(draft.playerCount)-2+direction+3)%3);
+            break;
         case Row::P1: case Row::P2: case Row::P3: case Row::P4:
         {
             const auto slot=static_cast<std::size_t>(static_cast<int>(snowstorm::setupRow(menu.selected,draft.mode))-static_cast<int>(Row::P1));

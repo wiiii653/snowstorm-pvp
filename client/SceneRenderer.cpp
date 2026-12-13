@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numeric>
 #include <string_view>
 #include <string>
 #include <vector>
@@ -41,7 +42,7 @@ void rect(sf::RenderTarget& target, V pos, V size, C color)
     target.draw(shape);
 }
 
-void text(sf::RenderTarget& target, std::string_view value, V position, C color, int scale = 1)
+void text(sf::RenderTarget& target, std::string_view value, V position, C color, int scale = 1, int tracking = 0)
 {
     for (const char c : value)
     {
@@ -88,7 +89,7 @@ void text(sf::RenderTarget& target, std::string_view value, V position, C color,
                 rect(target, position + V{static_cast<float>((4-i)*scale), static_cast<float>((i+1)*scale)},
                      {static_cast<float>(scale), static_cast<float>(scale)}, color);
         }
-        position.x += static_cast<float>(6 * scale);
+        position.x += static_cast<float>(6 * scale + tracking);
     }
 }
 void panel(sf::RenderTarget& target, V position, V size)
@@ -1393,30 +1394,21 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         else centered(target,"MATCH DRAW",54,white,2);
         centered(target,reason(),76,blue,scale);
         centered(target,survival ? "LAST SNOWMAN STANDING" :
-                 world.hill() ? "KING OF THE HILL" : "FREE FOR ALL",94,snow,scale);
+                 world.hill() ? "KING OF THE HILL / FIRST TO "+std::to_string(world.rules().scoreLimit) : "FREE FOR ALL",94,snow,scale);
 
         rect(target,{34,111},{580,112},ink);
-        constexpr std::array<float,9> columns{40,216,269,323,375,418,477,536,590};
-        constexpr std::array<float,9> widths{156,48,64,48,48,48,60,48,60};
-        const std::array<std::string_view,9> headers{
-            "PLAYER",survival ? "LIFE" : "PTS","HITS","ACC","KO","WALL","DODGE","GIFT",
-            survival ? "TIME" : world.hill() ? "HILL" : ""};
-        const auto cell=[&](std::size_t column,std::string_view value,float y,sf::Color color)
-        {
-            const int size=value.size()*6*scale>widths[column] ? 1 : scale;
-            const float x=column==0 ? columns[column] : columns[column]-value.size()*3.0F*size;
-            text(target,value,{x,y+(size==scale ? 0.0F : 3.0F)},color,size);
-        };
-        for (std::size_t col=0;col<headers.size();++col) cell(col,headers[col],116,blue);
+        using RecapRow=std::array<std::string,9>;
+        std::array<RecapRow,maxPlayers+1> table;
+        table[0]={"PLAYER",survival ? "LIFE" : "PTS","HITS","ACC","KO","WALL","DODGE","GIFT",
+                  survival ? "TIME" : world.hill() ? "HILL" : ""};
         for (std::size_t slot=0;slot<world.players().size();++slot)
         {
             const auto& player=world.players()[slot];
             const auto& stat=world.stats().players[slot];
-            const float y=137+21.0F*slot;
             const auto timeTicks=survival ? stat.survivalTicks : stat.captureTicks;
             const auto seconds=std::to_string(timeTicks/ticksPerSecond)+"."+
                 std::to_string((timeTicks%ticksPerSecond)*10/ticksPerSecond);
-            const std::array values{
+            table[slot+1]={
                 playerLabel(slot,overlay.players[slot]),
                 std::to_string(survival ? player.lives : player.score),
                 std::to_string(stat.hits)+"/"+std::to_string(stat.throws),
@@ -1424,7 +1416,30 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 std::to_string(stat.knockouts)+"/"+std::to_string(stat.knockedOut),
                 std::to_string(stat.walls),std::to_string(stat.dodges),std::to_string(stat.presents()),
                 survival || world.hill() ? seconds : ""};
-            for (std::size_t col=0;col<values.size();++col) cell(col,values[col],y,col==0 ? accents[slot] : white);
+        }
+        // Measure once for the whole table. Large glyphs are ten pixels wide,
+        // so an eleven-pixel advance still leaves a clear pixel between them.
+        std::array<std::size_t,9> widths{};
+        for (const auto& row:table)
+            for (std::size_t col=0;col<widths.size();++col)
+                widths[col]=std::max(widths[col],row[col].size());
+        constexpr int available=568;
+        const int chars=std::accumulate(widths.begin(),widths.end(),0);
+        const int gaps=static_cast<int>(widths.size())-1;
+        const int size=scale==2 && chars*11+gaps*3<=available ? 2 : 1;
+        const int advance=size==2 ? 11 : 6;
+        const float gap=static_cast<float>(available-chars*advance)/gaps;
+        for (std::size_t row=0;row<=world.players().size();++row)
+        {
+            float left=40;
+            for (std::size_t col=0;col<widths.size();++col)
+            {
+                const auto& value=table[row][col];
+                const float x=left+(col==0 ? 0 : (widths[col]-value.size())*advance*0.5F);
+                const auto color=row==0 ? blue : col==0 ? accents[row-1] : white;
+                text(target,value,{x,116+21.0F*row},color,size,advance-6*size);
+                left+=widths[col]*advance+gap;
+            }
         }
         centered(target,survival ? "HITS / THROWS     KO / KO TAKEN     SURVIVAL IN SECONDS" :
                  world.hill() ? "HITS / THROWS     KO / KO TAKEN     HILL IN SECONDS" :
@@ -1564,7 +1579,7 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         return prefix+"HUMAN / "+controllers[slot];
     };
     const bool survival=settings.mode==MatchMode::LastSnowmanStanding;
-    const auto selectedPreset=matchPreset(settings.mode,settings.scoreLimit,settings.durationSeconds);
+    const auto selectedPreset=matchPreset(settings);
     std::string preset="CUSTOM";
     if (selectedPreset!=MatchPreset::Custom)
     {

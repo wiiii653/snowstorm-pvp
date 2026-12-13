@@ -276,14 +276,21 @@ MatchRules Settings::matchRules() const
 }
 void applyMatchPreset(Settings& settings, MatchPreset preset)
 {
+    settings.customHillLimits=settings.mode==MatchMode::KingOfTheHill && preset==MatchPreset::Custom;
     if (preset==MatchPreset::Custom) return;
     if (settings.mode!=MatchMode::LastSnowmanStanding)
-        settings.scoreLimit=presetScore(settings.mode,preset);
+        settings.scoreLimit=presetScore(settings.mode,preset,settings.playerCount);
     settings.durationSeconds=preset==MatchPreset::Quick ? 180 : 300;
+}
+void changePlayerCount(Settings& settings, std::size_t count)
+{
+    const auto preset=matchPreset(settings);
+    settings.playerCount=count;
+    applyMatchPreset(settings,preset);
 }
 void changeMatchMode(Settings& settings, MatchMode mode)
 {
-    const auto preset=matchPreset(settings.mode,settings.scoreLimit,settings.durationSeconds);
+    const auto preset=matchPreset(settings);
     settings.mode=mode;
     settings.scoreLimit=std::min(settings.scoreLimit,maxScoreLimit(mode));
     applyMatchPreset(settings,preset);
@@ -400,9 +407,25 @@ Settings parseSettings(std::string_view source)
             if (opponent!="human" && opponent!="computer") fail("opponent must be human or computer");
             s.opponent=opponent=="computer" ? Opponent::Computer : Opponent::Human;
         }
+        if (root.contains("player_count")) s.playerCount=integer(root.at("player_count"));
         s.scoreLimit=root.contains("score_limit") ? integer(root.at("score_limit")) :
-            presetScore(s.mode,MatchPreset::Standard);
+            presetScore(s.mode,MatchPreset::Standard,s.playerCount);
         if (root.contains("duration_seconds")) s.durationSeconds=integer(root.at("duration_seconds"));
+        if (s.mode==MatchMode::KingOfTheHill)
+        {
+            const auto preset=root.value("match_preset",std::string{});
+            if (preset=="quick") applyMatchPreset(s,MatchPreset::Quick);
+            else if (preset=="standard") applyMatchPreset(s,MatchPreset::Standard);
+            else if (preset=="custom") applyMatchPreset(s,MatchPreset::Custom);
+            else if (!preset.empty()) fail("Unknown match_preset");
+            else if (root.contains("score_limit"))
+            {
+                // Only complete two-player pairs denoted presets in older saves.
+                const auto legacy=root.contains("duration_seconds") ?
+                    matchPreset(s.mode,s.scoreLimit,s.durationSeconds,2) : MatchPreset::Custom;
+                applyMatchPreset(s,legacy);
+            }
+        }
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
         if (root.contains("match_log")) s.matchLog=root.at("match_log").get<bool>();
@@ -417,7 +440,6 @@ Settings parseSettings(std::string_view source)
         if (root.contains("pixel_scale")) s.pixelScale=integer(root.at("pixel_scale"));
         if (root.contains("map")) s.map=root.at("map").get<std::string>();
         if (root.contains("level")) s.level=root.at("level").get<std::string>();
-        if (root.contains("player_count")) s.playerCount=integer(root.at("player_count"));
         if (root.contains("slots"))
         {
             const auto& slots=root.at("slots");
@@ -553,6 +575,12 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"match_mode",s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" :
             s.mode==MatchMode::LastSnowmanStanding ? "last-snowman-standing" : "free-for-all"},
         {"objective_seed",s.objectiveSeed}};
+    if (s.mode==MatchMode::KingOfTheHill)
+    {
+        const auto preset=matchPreset(s);
+        root["match_preset"]=preset==MatchPreset::Quick ? "quick" :
+            preset==MatchPreset::Standard ? "standard" : "custom";
+    }
     if (s.presentDrops) root["present_drops"]=*s.presentDrops;
     write(path,root);
 }

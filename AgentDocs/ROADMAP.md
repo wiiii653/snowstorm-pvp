@@ -17,7 +17,10 @@ submission. See [competition instructions](../packaging/COMPO.txt).
 Last Snowman Standing joins Free for All and King of the Hill in F2. All support
 two to four local human or CPU slots. Survival starts with three lives per slot; lives and knockouts decide timeouts
 and simultaneous final eliminations. King of the Hill scores one point per
-second of sole occupancy and uses 30/60-point presets. See the [game rules](GAME_DESIGN_DOCUMENT.md#last-snowman-standing).
+second of sole occupancy. Quick and Standard targets are 30/60 for two players,
+20/40 for three and 15/30 for four, with unchanged 180/300-second limits.
+The [bot sweep](BALANCE_SWEEP.md#player-count-targets) checks pacing across
+all five maps. Human balance testing remains pending.
 Use the [readiness checklist](../packaging/PLAYTEST.md) and `tools/playtest.sh`
 for the Linux candidate. Human play, physical controllers and audio review
 remain open. Public distribution awaits music rights clearance.

@@ -29,13 +29,24 @@ Left/Right still toggles P2 Human/Computer for the session.
 
 Last Snowman Standing hides the score row. Its presets select Quick (180 seconds)
 or Standard (300 seconds). Free for All uses Quick (5 points/180 seconds) and
-Standard (10/300). King of the Hill uses Quick (30/180) and Standard (60/300).
+Standard (10/300). King of the Hill Quick lasts up to 180 seconds and targets
+30, 20 or 15 points for two, three or four players respectively. Standard lasts
+up to 300 seconds and targets 60, 40 or 30. Changing Player Count updates
+the selected preset immediately. Editing score or time in KotH selects Custom
+and keeps both limits fixed across player counts.
 Changing mode carries the selected preset to the new mode. Custom limits stay
 editable and show Custom. The target is capped at the destination mode's limit
 if a custom score is higher. Older KotH files with explicit 5- or 10-point
 targets retain them as custom targets, with the current one-second point rate.
-A KotH file without a score_limit uses 60 points. Other rows
-select keyboard firing (Hold or Press by default, or Press Only), slide
+
+KotH saves include `match_preset`. Values `quick` and `standard` resolve both
+limits from the preset and `player_count` on load. Use `custom` to specify
+`score_limit` and `duration_seconds` directly, even for values matching a
+preset. Without this field, the complete legacy pairs 30/180 and 60/300
+load as Quick and Standard. Other explicit scores remain custom. An omitted
+score defaults to the Standard target for the selected count.
+
+Other rows select keyboard firing (Hold or Press by default, or Press Only), slide
 balance (Classic by default, or Tactical), and weather. Classic uses three rapid shots and
 a 90-tick cooldown; Tactical uses one rapid shot and a 150-tick cooldown. Both
 use the same weather-dependent duration, speed, immunity, and collision rules;

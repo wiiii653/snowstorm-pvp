@@ -32,13 +32,51 @@ AI-vs-AI results do not replace human playtests.
 - King of the Hill had 805 timeouts and 60 draws in 2,400 matches.
   Ninety-three of 240 cells exceeded 30% timeouts. Standard timeouts by slot
   count were 4/400 with two slots, 179/400 with three and 374/400 with four.
-  The approved targets are the next human playtest settings.
+  See the player-count comparison below for the revised targets.
 - Last Snowman had 54 timeouts and 19 draws in 2,400 matches.
   Five of 240 cells exceeded 30% timeouts. All five were two Hard bots on
   Split Ridge or Polar Loop. The existing time presets and presents settings
   remain in use.
 - Restricting the follow-up to the original three seeds gives medians of
   180.0 seconds for KotH and 80.2 seconds for Last Snowman.
+
+### Player-count targets
+
+The Release KotH rerun used the same 240 cells and seeds 100–109 as the
+pacing follow-up. Each preset row covers 400 matches across all five native
+maps, Easy, Normal, Hard and Mixed bots, and presents off and on. Rows labelled Both
+combine 800 matches per player count. Weather stayed Dynamic,
+slides stayed Classic and each capture point still took 30 sole-occupancy
+ticks. The time limits stayed at 180 and 300 seconds.
+
+```sh
+for map in frosty-crossroads frosty-clearing snowfort-courtyard split-ridge polar-loop
+do
+    build-local/snowstorm_sweep data "/tmp/hill-$map.csv" "/tmp/hill-$map.md" 10 100 --koth "$map"
+done
+```
+
+The earlier run used 30/60 points for all counts. The rerun used Quick/Standard targets
+of 30/60, 20/40 and 15/30 for two, three and four players respectively.
+Durations are in seconds. Each comparison uses the same cells and seeds.
+
+| Players | Preset | Before median / P90 | Before timeout | Before draw | After median / P90 | After timeout | After draw |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 2 | Both | 117.5 / 219.0 | 0.62% | 0.25% | 117.5 / 219.0 | 0.62% | 0.25% |
+| 2 | Quick | 80.7 / 115.7 | 0.25% | 0.00% | 80.7 / 115.7 | 0.25% | 0.00% |
+| 2 | Standard | 172.8 / 238.9 | 1.00% | 0.50% | 172.8 / 238.9 | 1.00% | 0.50% |
+| 3 | Both | 180.0 / 300.0 | 26.88% | 1.62% | 118.7 / 221.3 | 0.00% | 0.00% |
+| 3 | Quick | 131.2 / 178.6 | 9.00% | 0.75% | 80.9 / 113.9 | 0.00% | 0.00% |
+| 3 | Standard | 291.6 / 300.0 | 44.75% | 2.50% | 186.5 / 237.6 | 0.00% | 0.00% |
+| 4 | Both | 191.1 / 300.0 | 73.12% | 5.62% | 123.7 / 221.5 | 0.38% | 0.12% |
+| 4 | Quick | 180.0 / 180.0 | 52.75% | 7.00% | 81.8 / 116.2 | 0.00% | 0.00% |
+| 4 | Standard | 300.0 / 300.0 | 93.50% | 4.25% | 183.5 / 245.1 | 0.75% | 0.25% |
+
+All 800 two-player rows matched the prior run. Three-player Standard timeouts
+fell from 179 to 0 and four-player Standard timeouts from 374 to 3 out of
+400 each. Quick had no timeouts with three or four players. Overall, 2,392
+of 2,400 matches ended on score, with eight timeouts and three draws. Human
+pacing and balance checks remain pending.
 
 ## Initial sweep
 

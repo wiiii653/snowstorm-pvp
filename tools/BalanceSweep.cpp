@@ -34,8 +34,11 @@ void stepBots(World& world, std::array<ComputerPlayer,maxPlayers>& bots)
 }
 
 void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& data,
-         unsigned matches, unsigned firstSeed, bool tiny, bool objectives, std::string_view onlyMap)
+         unsigned matches, unsigned firstSeed, std::string_view filter, std::string_view onlyMap)
 {
+    const bool tiny=filter=="--tiny";
+    const std::size_t firstMode=filter.empty() ? 0U : 1U;
+    const std::size_t modeEnd=tiny || filter=="--koth" ? 2U : modes.size();
     csv<<"map,mode,slots,difficulty,presents,preset,seed,winner,end_reason,ticks,contested_ticks,score_gap_ticks";
     for (std::size_t slot=1;slot<=maxPlayers;++slot)
         for (auto column:{"spawn","difficulty","score","health","lives","knockouts","knocked_out","capture_ticks","survival_ticks",
@@ -55,7 +58,7 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
     {
         if (!onlyMap.empty() && onlyMap!=map) continue;
         const auto arena=loadArena(data/"maps"/(std::string(map)+".json"));
-        for (std::size_t mode=tiny || objectives ? 1U : 0U;mode<(tiny ? 2U : modes.size());++mode)
+        for (std::size_t mode=firstMode;mode<modeEnd;++mode)
         for (std::size_t count=2;count<=(tiny ? 2U : maxPlayers);++count)
         for (std::size_t level=0;level<(tiny ? 1U : levels.size());++level)
         for (int gifts=tiny ? 1 : 0;gifts<=1;++gifts)
@@ -174,22 +177,22 @@ int main(int argc, char** argv)
     {
         if (argc<4 || argc>8)
         {
-            std::cerr<<"Usage: snowstorm_sweep DATA_DIR CSV MARKDOWN [MATCHES_PER_CELL=50] [FIRST_SEED=0] [--tiny|--objectives [MAP_ID]]\n";
+            std::cerr<<"Usage: snowstorm_sweep DATA_DIR CSV MARKDOWN [MATCHES_PER_CELL=50] [FIRST_SEED=0] [--tiny|--objectives|--koth [MAP_ID]]\n";
             return 1;
         }
         const unsigned matches=argc>4 ? number(argv[4]) : 50;
         const unsigned firstSeed=argc>5 ? number(argv[5]) : 0;
-        const bool tiny=argc>=7 && std::string_view(argv[6])=="--tiny";
-        const bool objectives=argc>=7 && std::string_view(argv[6])=="--objectives";
+        const std::string_view filter=argc>=7 ? argv[6] : "";
+        const bool objectives=filter=="--objectives" || filter=="--koth";
         const std::string_view onlyMap=argc==8 ? argv[7] : "";
         if (argc==8 && (!objectives || std::find(maps.begin(),maps.end(),onlyMap)==maps.end()))
-            throw std::invalid_argument("MAP_ID must be a native map and requires --objectives");
-        if (!matches || matches>10000 || firstSeed>std::numeric_limits<unsigned>::max()-(matches-1) || (argc>=7 && !tiny && !objectives))
+            throw std::invalid_argument("MAP_ID must be a native map and requires --objectives or --koth");
+        if (!matches || matches>10000 || firstSeed>std::numeric_limits<unsigned>::max()-(matches-1) || (argc>=7 && filter!="--tiny" && !objectives))
             throw std::invalid_argument("Invalid seed range, match count or mode");
         std::ofstream csv(argv[2]), report(argv[3]);
         csv.exceptions(std::ios::failbit|std::ios::badbit);
         report.exceptions(std::ios::failbit|std::ios::badbit);
-        run(csv,report,argv[1],matches,firstSeed,tiny,objectives,onlyMap);
+        run(csv,report,argv[1],matches,firstSeed,filter,onlyMap);
         csv.close();
         report.close();
     }

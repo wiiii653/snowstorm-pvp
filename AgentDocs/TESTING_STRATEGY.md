@@ -338,5 +338,6 @@ Display captures supplement automated checks. The
 [session script](LOCAL_PLAYTEST.md) covers the outstanding human tests.
 
 Pass `--objectives` after the seed to sweep King of the Hill and Last Snowman
-Standing only. An optional native map ID after that switch runs a single map
+Standing only, or `--koth` for King of the Hill alone. An optional native
+map ID after either switch runs a single map
 with the same cell and seed rules, so a long run can be split by map.

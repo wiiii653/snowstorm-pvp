@@ -205,7 +205,7 @@ Current flow: title -> local match -> results/rematch, with F2 setup available
 from the match. Q returns from pause/results to the title. Applying setup starts
 a fresh match and persists validated settings. Free for All Quick selects five points /
 180 seconds and Standard selects ten points / 300 seconds. King of the Hill
-uses 30 / 180 seconds and 60 / 300 seconds. Custom limits are also available.
+scales its point targets by player count. Custom limits are also available.
 Last Snowman Standing presets only change duration.
 Keyboard/controller menus offer setup, help, restart and title return. F1 opens
 paginated help explaining controls and combat/hazards with current bindings. Cancel returns to the originating
@@ -231,8 +231,15 @@ F2 selects Free for All (default) or King of the Hill. A hill is a circle with a
 inside the ring banks one capture tick. Two or more occupants contest the ring and bank no progress. Each player's progress carries through
 contests, being outside the ring, knockouts and relocations. Every 30 accumulated
 ticks (one second) earns one capture point. Knockouts award no points in this
-mode. Quick targets 30 points in 180 seconds and Standard targets 60 in 300.
-Custom score and time settings also work. A tied score at timeout is a draw.
+mode. More players can contest the hill, so preset targets decrease with
+player count. Custom score and time limits stay fixed. A tied score at timeout
+is a draw.
+
+| Players | Quick (180 seconds) | Standard (300 seconds) |
+|---|---:|---:|
+| 2 | 30 points | 60 points |
+| 3 | 20 points | 40 points |
+| 4 | 15 points | 30 points |
 
 The hill moves every 450 ticks (15 seconds), with the next location previewed
 for the last 60 ticks. The match seed selects from reachable, cover-free sites
@@ -267,8 +274,8 @@ when assigned a keyboard. P3 and P4 humans use controllers. Both modes are
 individual competition. Elimination points go to the last hitting player in Free
 for All. In three- and four-player matches, the first knockout that reaches the
 target, in projectile order, ends the match. At timeout the highest score wins
-and a tie for the highest score draws. King of the Hill uses the same score and
-time limits for capture points.
+and a tie for the highest score draws. King of the Hill uses the capture
+targets above and the same timeout tiebreaker.
 
 ## Deferred scope
 

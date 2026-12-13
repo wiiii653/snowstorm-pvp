@@ -122,8 +122,9 @@ P1/P2 retain their keyboard schemes and default pad behavior. Controller slots
 accept Start/Options joins. Legacy maps can generate deterministic extra spawns.
 The World owns seeded hills, capture points, presents, timed powers and survival
 resolution. Present drops default on in King of the Hill and off in other modes.
-KotH scores one point per 30 sole-occupancy ticks and uses 30/180 and
-60/300 presets. Last Snowman Standing gives each slot three lives with normal
+KotH scores one point per 30 sole-occupancy ticks. For two, three and four
+players, Quick targets 30, 20 and 15 points in 180 seconds and Standard
+targets 60, 40 and 30 in 300 seconds. Last Snowman Standing gives each slot three lives with normal
 respawns while lives remain. At timeout and simultaneous final eliminations,
 compare lives (before the final tick for simultaneous eliminations) then
 knockouts, with exact ties drawing. The match-point indicator covers all modes. Pause and results hide

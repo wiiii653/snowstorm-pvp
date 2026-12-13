@@ -41,6 +41,7 @@ struct Settings
     Opponent opponent{Opponent::Human};
     PlayerProfiles players{defaultPlayerProfiles};
     ComputerDifficulty difficulty{ComputerDifficulty::Normal};
+    bool customHillLimits{false}; // Preserve manual limits even when another slot count matches them.
     int scoreLimit{10};
     int durationSeconds{300};
     float movementDeadzone{0.18F};
@@ -65,22 +66,29 @@ struct Settings
     [[nodiscard]] MatchRules matchRules() const;
 };
 enum class MatchPreset { Quick, Standard, Custom };
-[[nodiscard]] constexpr int presetScore(MatchMode mode, MatchPreset preset) noexcept
+[[nodiscard]] constexpr int presetScore(MatchMode mode, MatchPreset preset, std::size_t players) noexcept
 {
-    const int standard=mode==MatchMode::KingOfTheHill ? 60 : 10;
+    const int hillStandard=players==4 ? 30 : players==3 ? 40 : 60;
+    const int standard=mode==MatchMode::KingOfTheHill ? hillStandard : 10;
     return preset==MatchPreset::Quick ? standard/2 : standard;
 }
 [[nodiscard]] constexpr int maxScoreLimit(MatchMode mode) noexcept
 {
     return mode==MatchMode::KingOfTheHill ? 100 : 50;
 }
-[[nodiscard]] constexpr MatchPreset matchPreset(MatchMode mode, int score, int seconds) noexcept
+[[nodiscard]] constexpr MatchPreset matchPreset(MatchMode mode, int score, int seconds, std::size_t players) noexcept
 {
     const bool survival=mode==MatchMode::LastSnowmanStanding;
-    if (seconds==180 && (survival || score==presetScore(mode,MatchPreset::Quick))) return MatchPreset::Quick;
-    if (seconds==300 && (survival || score==presetScore(mode,MatchPreset::Standard))) return MatchPreset::Standard;
+    if (seconds==180 && (survival || score==presetScore(mode,MatchPreset::Quick,players))) return MatchPreset::Quick;
+    if (seconds==300 && (survival || score==presetScore(mode,MatchPreset::Standard,players))) return MatchPreset::Standard;
     return MatchPreset::Custom;
 }
+[[nodiscard]] inline MatchPreset matchPreset(const Settings& settings) noexcept
+{
+    if (settings.mode==MatchMode::KingOfTheHill && settings.customHillLimits) return MatchPreset::Custom;
+    return matchPreset(settings.mode,settings.scoreLimit,settings.durationSeconds,settings.playerCount);
+}
+void changePlayerCount(Settings& settings, std::size_t count);
 void applyMatchPreset(Settings& settings, MatchPreset preset);
 void changeMatchMode(Settings& settings, MatchMode mode);
 void validateSettings(const Settings& settings);

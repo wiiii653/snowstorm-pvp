@@ -320,7 +320,11 @@ Accepted scoring briefly shows a player-coloured +1 badge when animations are on
 Results show an animated winner portrait and a recap of all active slots. Both
 UI sizes show scores (lives in Last Snowman Standing), hits/throws, accuracy,
 knockouts dealt/taken, walls, slide dodges, gifts and mode-specific time on one
-screen. Accuracy uses projectiles launched, so Triple Shot can land several
+screen. Measure each column across all active rows and its header, including
+the slot prefix and up to ten name characters. Use one font size throughout
+the table. Large uses tighter letter spacing for multi-digit counts and can
+fall back to Standard for the whole table if unusually long totals require it.
+Accuracy uses projectiles launched, so Triple Shot can land several
 hits from one throw. Awards follow a fixed category order and skip tied top
 values. Sharpshooter requires five throws. The end reason sits above the table,
 and the weather footer is hidden during results. All five menu actions remain available through keyboard and pad
@@ -364,7 +368,11 @@ Two-person readability on a moving, snowy board remains pending.
 The active hill uses a solid frosted ring with an accent for the capturing slot
 or a contested colour. A text badge gives the same state. Capture meters fill
 over 30 accumulated sole-occupancy ticks per point, and the timer shows the
-mode target. The recap HILL column shows total sole-occupancy seconds. The dashed preview ring and countdown appear two seconds before a
+resolved FIRST TO target. F2 updates the target when mode, preset or player
+count changes. For two, three and four players the Quick targets are 30, 20
+and 15 and the Standard targets are 60, 40 and 30. Match point is one below
+the active target, including custom limits. Results repeat the target above
+the table. The recap HILL column shows total sole-occupancy seconds. The dashed preview ring and countdown appear two seconds before a
 relocation. Gifts use a ribbon silhouette and a temporary NEW label. Each power
 shows a letter badge at the player and a named HUD badge with seconds and
 remaining throws where applicable. Combat notices identify powered hits and

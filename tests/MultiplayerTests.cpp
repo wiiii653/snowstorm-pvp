@@ -428,7 +428,7 @@ TEST_CASE("Simultaneous final survival hits use knockout totals or draw", "[mult
 TEST_CASE("Mode changes carry presets and preserve explicit legacy hill targets", "[multiplayer][settings]")
 {
     Settings settings;
-    CHECK(matchPreset(settings.mode,settings.scoreLimit,settings.durationSeconds)==MatchPreset::Standard);
+    CHECK(matchPreset(settings)==MatchPreset::Standard);
     applyMatchPreset(settings,MatchPreset::Quick);
     CHECK(settings.scoreLimit==5);
     CHECK(settings.durationSeconds==180);
@@ -456,6 +456,78 @@ TEST_CASE("Mode changes carry presets and preserve explicit legacy hill targets"
         CHECK(loaded.matchRules().scoreLimit==legacy);
         CHECK(loaded.durationSeconds==300);
     }
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("F2 carries each preset through slot counts and modes", "[multiplayer][settings]")
+{
+    for (const auto preset:{MatchPreset::Quick,MatchPreset::Standard})
+    {
+        Settings settings;
+        applyMatchPreset(settings,preset);
+        const bool quick=preset==MatchPreset::Quick;
+        const std::array targets=quick ? std::array{30,20,15} : std::array{60,40,30};
+        changeMatchMode(settings,MatchMode::KingOfTheHill);
+        for (const std::size_t count:{3,4,2})
+        {
+            changePlayerCount(settings,count);
+            const auto target=targets[count-2];
+            REQUIRE(matchPreset(settings)==preset);
+            REQUIRE(settings.scoreLimit==target);
+            REQUIRE(settings.durationSeconds==(quick ? 180 : 300));
+            auto arena=openArena();
+            arena.hillPoints={{4,4}};
+            World world(settings.matchRules(),arena);
+            until(world,(target-1)*ticksPerSecond);
+            REQUIRE(matchPointMask(world)==1);
+            until(world,target*ticksPerSecond);
+            CHECK(world.result()==MatchResult::Player1);
+            CHECK(world.endReason()==MatchEnd::ScoreLimit);
+
+            changeMatchMode(settings,MatchMode::FreeForAll);
+            CHECK(settings.scoreLimit==(quick ? 5 : 10));
+            CHECK(settings.durationSeconds==(quick ? 180 : 300));
+            changeMatchMode(settings,MatchMode::LastSnowmanStanding);
+            CHECK(settings.scoreLimit==(quick ? 5 : 10));
+            CHECK(settings.durationSeconds==(quick ? 180 : 300));
+            changeMatchMode(settings,MatchMode::KingOfTheHill);
+            CHECK(settings.scoreLimit==target);
+        }
+    }
+}
+
+TEST_CASE("Hill settings migrate legacy pairs and preserve custom limits", "[multiplayer][settings]")
+{
+    const std::string prefix=R"({"version":1,"match_mode":"king-of-the-hill","player_count":4,)";
+    CHECK(parseSettings(prefix+R"("score_limit":30,"duration_seconds":180})").scoreLimit==15);
+    CHECK(parseSettings(prefix+R"("score_limit":60,"duration_seconds":300})").scoreLimit==30);
+    CHECK(parseSettings(prefix+R"("match_preset":"quick"})").scoreLimit==15);
+    CHECK(parseSettings(prefix+R"("match_preset":"standard"})").scoreLimit==30);
+    CHECK(parseSettings(prefix+R"("score_limit":60})").scoreLimit==60);
+    CHECK(parseSettings(prefix+R"("score_limit":30,"duration_seconds":210})").scoreLimit==30);
+    CHECK(parseSettings(R"({"version":1,"match_mode":"king-of-the-hill","player_count":3})").scoreLimit==40);
+    REQUIRE_THROWS(parseSettings(prefix+R"("match_preset":"unknown"})"));
+
+    auto legacyCustom=parseSettings(prefix+R"("score_limit":15,"duration_seconds":180})");
+    changePlayerCount(legacyCustom,3);
+    CHECK(legacyCustom.scoreLimit==15);
+    CHECK(matchPreset(legacyCustom)==MatchPreset::Custom);
+    auto custom=parseSettings(prefix+R"("match_preset":"custom","score_limit":30,"duration_seconds":180})");
+    const auto path=std::filesystem::temp_directory_path()/"snowstorm-custom-hill.json";
+    changePlayerCount(custom,2);
+    CHECK(matchPreset(custom)==MatchPreset::Custom);
+    saveSettings(path,custom);
+    auto loaded=loadSettings(path);
+    changePlayerCount(loaded,3);
+    CHECK(loaded.scoreLimit==30);
+    CHECK(loaded.durationSeconds==180);
+    CHECK(matchPreset(loaded)==MatchPreset::Custom);
+    applyMatchPreset(loaded,MatchPreset::Quick);
+    saveSettings(path,loaded);
+    loaded=loadSettings(path);
+    CHECK(loaded.scoreLimit==20);
+    changePlayerCount(loaded,4);
+    CHECK(loaded.matchRules().scoreLimit==15);
     std::filesystem::remove(path);
 }
 

@@ -16,7 +16,8 @@ bool appendMatchLog(const std::filesystem::path& path, const World& world, const
         constexpr std::array modes{"free_for_all","king_of_the_hill","last_snowman_standing"};
         constexpr std::array weather{"dynamic","clear","rain","snow","blizzard"};
         const auto preset=[&]() {
-            switch (matchPreset(rules.mode,rules.scoreLimit,static_cast<int>(rules.duration/ticksPerSecond)))
+            if (rules.mode==MatchMode::KingOfTheHill && settings.customHillLimits) return "custom";
+            switch (matchPreset(rules.mode,rules.scoreLimit,static_cast<int>(rules.duration/ticksPerSecond),world.players().size()))
             {
             case MatchPreset::Quick: return "quick";
             case MatchPreset::Standard: return "standard";

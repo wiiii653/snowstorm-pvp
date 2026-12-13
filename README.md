@@ -57,7 +57,8 @@ three lives and respawns while any remain. At timeout, remaining lives rank
 first and knockouts break ties. Simultaneous final eliminations use lives
 before that tick, then knockouts. Exact ties draw. **Free for All** remains
 the default. King of the Hill scores one point per second of sole occupancy
-and offers Quick (30 points / 180 seconds) and Standard (60 / 300).
+and scales its targets for two, three and four players. Quick requires 30, 20
+or 15 points in 180 seconds. Standard requires 60, 40 or 30 in 300 seconds.
 
 On Linux, use a configured Release build with the client and tests enabled.
 Run `tools/playtest.sh build` on a graphical desktop or
@@ -257,7 +258,7 @@ paused match when opened during play). D-pad/left stick selects and changes
 settings; Cross/A or Start applies, Circle/B cancels.
 Choose Frosty Crossroads (default), Frosty Clearing, the editable LDtk sample,
 or one of three new cover arenas: Snowfort Courtyard, Split Ridge, and Polar Loop. Tune score/time limits, stick deadzones, combat effects, window scale,
-and whether P2 is human or computer-controlled, and Easy/Normal/Hard AI difficulty. Quick Match selects 5 points /
+and whether P2 is human or computer-controlled, and Easy/Normal/Hard AI difficulty. In Free for All, Quick Match selects 5 points /
 3 minutes and Standard selects 10 points / 5 minutes. In Last Snowman Standing
 these presets change only the timer. The saved points target is retained.
 Classic slides (default) grant three rapid shots with a three-second cooldown.
