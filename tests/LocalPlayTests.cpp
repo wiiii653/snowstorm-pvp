@@ -350,6 +350,28 @@ TEST_CASE("Title exhibition respects idle time and runs an isolated fixed step m
     REQUIRE_FALSE(mode.current());
 }
 
+TEST_CASE("CTF exhibitions only launch with equal teams", "[menus][demo][ctf]")
+{
+    AttractMode mode;
+    const auto arena=defaultArena();
+    MatchRules rules;
+    rules.mode=MatchMode::CaptureTheFlag;
+    rules.playerCount=3;
+    REQUIRE_THROWS_AS(mode.start(arena,rules),std::invalid_argument);
+    REQUIRE_FALSE(mode.current());
+    for (std::size_t count:{2,4})
+    {
+        rules.playerCount=count;
+        mode.start(arena,rules);
+        REQUIRE(mode.current()->world.players().size()==count);
+        mode.cancel();
+        for (int i=0;i<80;++i) mode.advance(.25,arena,true,rules);
+        REQUIRE(mode.current());
+        REQUIRE(mode.current()->world.players().size()==count);
+        mode.cancel();
+    }
+}
+
 TEST_CASE("Screen reveals freeze off screen and cut instantly without motion", "[local-play][display]")
 {
     using S=LocalScreen;

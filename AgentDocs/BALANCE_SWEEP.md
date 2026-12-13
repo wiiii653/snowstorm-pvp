@@ -1,9 +1,14 @@
 # AI balance sweep
 
-## Village, harbor and yard — 5,760 matches
+Capture the Flag now requires equal teams. The sweep skips three-player
+CTF cells, resolving the former roster imbalance. Each map now has 32 CTF
+cells and 176 cells across all modes.
+
+## Village, harbor and yard — 5,280 matches with current rosters
 
 The Release run used GNU C++ 15.2 on Linux, seeds 100–109, Dynamic weather
-and Classic slides. Each of the 576 cells has all ten seeds. Each summary row
+and Classic slides. The historical run covered 576 cells. The table below
+retains the 528 cells with legal rosters, each with all ten seeds. Each summary row
 pools 160 games across Easy, Normal, Hard and Mixed, presents off/on and
 Quick/Standard. To reproduce it, run the following for each new map ID.
 
@@ -29,7 +34,6 @@ rows were kept and the entire four-seed CTF subset rerun with `--ctf`.
 - Workshop four-player CTF favors B (120/160), especially Easy (39/40).
   Normal was close (19 B, 20 A, one draw). Harbor CTF duels favor B (106/160),
   including 34/40 Hard games. Village 2v2 was close (77 A, 78 B, five draws).
-  Team A swept all 480 three-player CTF games with two bots against one.
 - Harbor three-player FFA favors P2 (81/160). In LSS, P1 won 82/160 with
   three and 65/160 with four. Four-player Workshop LSS gave P1 just 18 wins.
   Two-player FFA hit time in 40% of Village and Harbor games and 50% in
@@ -46,7 +50,7 @@ overlap. Gap counts games with at least 60 seconds between scores, disabled
 for LSS. Durations use median and nearest-rank P90. Flags count cells out
 of 16 with a share outside 35–65% in duels or CTF, or above 1.5 times an
 equal share otherwise. Draws stay in the denominator. Small ten-game cells
-are noisy. See [all 576 cells](ARENA_SWEEP_CELLS.md).
+are noisy. See [the original 576 cells](ARENA_SWEEP_CELLS.md).
 
 | Map | Mode | Players | Wins | Draw | Timeout | Gap | Median / P90 s | Flags |
 |---|---|---:|---|---:|---:|---:|---|---:|
@@ -60,7 +64,6 @@ are noisy. See [all 576 cells](ARENA_SWEEP_CELLS.md).
 | candy-cane-village | LSS | 3 | 46 / 60 / 54 | 0 | 3 | 0 | 83.5 / 123.7 | 2 |
 | candy-cane-village | LSS | 4 | 38 / 56 / 22 / 42 | 2 | 8 | 0 | 82.5 / 141.1 | 16 |
 | candy-cane-village | CTF | 2 | 73 / 84 | 3 | 6 | 61 | 106.5 / 193.3 | 10 |
-| candy-cane-village | CTF | 3 | 160 / 0 | 0 | 0 | 12 | 50.8 / 87.7 | 16 |
 | candy-cane-village | CTF | 4 | 77 / 78 | 5 | 7 | 55 | 108.8 / 194.5 | 3 |
 | frozen-harbor | FFA | 2 | 59 / 91 | 10 | 64 | 45 | 180.0 / 300.0 | 12 |
 | frozen-harbor | FFA | 3 | 45 / 81 / 34 | 0 | 2 | 1 | 122.0 / 230.4 | 5 |
@@ -72,7 +75,6 @@ are noisy. See [all 576 cells](ARENA_SWEEP_CELLS.md).
 | frozen-harbor | LSS | 3 | 82 / 48 / 30 | 0 | 2 | 0 | 76.0 / 118.3 | 12 |
 | frozen-harbor | LSS | 4 | 65 / 48 / 18 / 29 | 0 | 7 | 0 | 77.8 / 132.9 | 16 |
 | frozen-harbor | CTF | 2 | 53 / 106 | 1 | 2 | 31 | 92.7 / 156.1 | 8 |
-| frozen-harbor | CTF | 3 | 160 / 0 | 0 | 0 | 4 | 44.4 / 72.3 | 16 |
 | frozen-harbor | CTF | 4 | 73 / 85 | 2 | 6 | 63 | 118.2 / 197.2 | 11 |
 | workshop-yard | FFA | 2 | 72 / 76 | 12 | 80 | 41 | 180.0 / 300.0 | 9 |
 | workshop-yard | FFA | 3 | 40 / 75 / 42 | 3 | 3 | 0 | 130.3 / 241.7 | 7 |
@@ -84,18 +86,17 @@ are noisy. See [all 576 cells](ARENA_SWEEP_CELLS.md).
 | workshop-yard | LSS | 3 | 50 / 78 / 32 | 0 | 5 | 0 | 79.2 / 120.9 | 10 |
 | workshop-yard | LSS | 4 | 18 / 55 / 55 / 32 | 0 | 2 | 0 | 93.8 / 151.9 | 14 |
 | workshop-yard | CTF | 2 | 88 / 72 | 0 | 0 | 25 | 84.9 / 146.4 | 13 |
-| workshop-yard | CTF | 3 | 160 / 0 | 0 | 0 | 12 | 58.2 / 110.2 | 16 |
 | workshop-yard | CTF | 4 | 39 / 120 | 1 | 1 | 41 | 92.4 / 169.9 | 12 |
 
 ## Capture the Flag smoke check
 
 Run `build/snowstorm_sweep data /tmp/ctf.csv /tmp/ctf.md 1 0 --ctf frosty-crossroads`
-for one match in each of 48 configurations. The CSV uses A and B for team
+for one match in each of 32 configurations. The CSV uses A and B for team
 wins and 0 for a draw. Per-slot scores count flags delivered. Team totals
 sum P1/P3 and P2/P4 respectively.
 
-In a seed-zero Release run, A won 4 of 16 duels, all 16 uneven 2v1 matches
-and 8 of 16 matches with four players. These are smoke checks on one map.
+In a seed-zero Release run, A won 4 of 16 duels and 8 of 16 matches with four
+players. These are smoke checks on one map.
 Test both sides with humans before drawing balance conclusions.
 
 The historical runs below predate Capture the Flag. Current unfiltered and

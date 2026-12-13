@@ -72,7 +72,7 @@ int run(int argc, char* argv[])
                          "P2 arrows / K throw (hold to repeat) / L build / RShift slide / RCtrl aim lock.\n"
                          "Escape pause; R rematch; M mute sound; F11 fullscreen.\n"
                          "Pads: LS walk / RS aim and shoot / R2 or RT build / R1 or RB alternate throw / L2 or LT slide / Start pause / A rematch.\n"
-                         "F1 how to play. F2 selects Free for All, King of the Hill, Last Snowman Standing or Capture the Flag, 2-4 players, presents and weather.\n"
+                         "F1 how to play. F2 selects Free for All, King of the Hill, Last Snowman Standing or Capture the Flag. 2-4 players (CTF: 2 or 4), presents and weather.\n"
                          "F5 or Players on the title or in F2 saves local names, outfit colors and hats.\n"
                          "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI, display style, screen shake, rumble, auto replay.\n"
                          "F6 or --demo starts a live CPU exhibition on the title. Enter/A plays. Esc returns.\n"
@@ -277,6 +277,7 @@ int run(int argc, char* argv[])
     bool capturingBinding=false;
     std::string accessStatus="CHANGES APPLY WHEN SAVED";
     std::string bindingStatus="SELECT AN ACTION AND PRESS ENTER OR A";
+    constexpr std::string_view teamNotice="CAPTURE THE FLAG NEEDS 2 OR 4 PLAYERS";
     std::string setupStatus;
     std::vector<std::string> maps;
     if (std::filesystem::is_directory(dataRoot/"maps"))
@@ -444,7 +445,7 @@ int run(int argc, char* argv[])
             snowstorm::applyMatchPreset(draft,snowstorm::MatchPreset::Custom);
             draft.durationSeconds=std::clamp(draft.durationSeconds+direction*30,30,1800); break;
         case Row::PlayerCount:
-            snowstorm::changePlayerCount(draft,2+(static_cast<int>(draft.playerCount)-2+direction+3)%3);
+            snowstorm::cyclePlayerCount(draft,direction);
             break;
         case Row::P1: case Row::P2: case Row::P3: case Row::P4:
         {
@@ -453,8 +454,16 @@ int run(int argc, char* argv[])
             break;
         }
         case Row::Mode:
+        {
+            const auto previousCount=draft.playerCount;
             snowstorm::changeMatchMode(draft,static_cast<snowstorm::MatchMode>((static_cast<int>(draft.mode)+direction+4)%4));
+            if (!practice && draft.playerCount!=previousCount)
+            {
+                setupStatus=teamNotice;
+                return;
+            }
             break;
+        }
         case Row::Drops: draft.presentDrops=!draft.presentDrops.value_or(draft.mode==snowstorm::MatchMode::KingOfTheHill); break;
         case Row::Weather: draft.weather=static_cast<snowstorm::WeatherMode>((static_cast<int>(draft.weather)+direction+5)%5); break;
         case Row::Slides: draft.slideBalance=draft.slideBalance==snowstorm::SlideBalance::Classic ? snowstorm::SlideBalance::Tactical : snowstorm::SlideBalance::Classic; break;
@@ -750,6 +759,8 @@ int run(int argc, char* argv[])
         const auto selected=menu.selected;
         const auto page=menu.controlsPage;
         const auto action=menu.input(command,draft.mode);
+        if (selected!=menu.selected && menu.screen==Screen::Settings && setupStatus==teamNotice)
+            setupStatus="CHANGES START A NEW MATCH";
         if (audio && (selected!=menu.selected || page!=menu.controlsPage)) audio->play({Cue::Move});
         act(action);
     };

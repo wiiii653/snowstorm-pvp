@@ -28,8 +28,9 @@ submission. See [competition instructions](../packaging/COMPO.txt).
 
 ## Preproduction — local playtest
 
-F2 offers Free for All, Last Snowman Standing, King of the Hill and Capture the Flag. All support
-two to four local human or CPU slots. Survival starts with three lives per slot; lives and knockouts decide timeouts
+F2 offers Free for All, Last Snowman Standing, King of the Hill and Capture the Flag.
+CTF requires two or four local slots. Other modes support two to four.
+Survival starts with three lives per slot. Lives and knockouts decide timeouts
 and simultaneous final eliminations. King of the Hill scores one point per
 second of sole occupancy. Quick and Standard targets are 30/60 for two players,
 20/40 for three and 15/30 for four, with unchanged 180/300-second limits.
@@ -122,13 +123,14 @@ two-player readability and physical-controller testing remain pending.
 
 Two teams steal, carry, drop and return flags on existing maps. The HUD tracks
 both objectives. The recap separates team totals from personal captures.
-Check 1v1 and 2v2 pacing, flag readability and the optional 2v1 handicap
+Check 1v1 and 2v2 pacing and flag readability
 using the [readiness checklist](../packaging/PLAYTEST.md).
 
 ## Three and four local players — implemented, human playtest pending
 
-All four modes support two to four players with independent keyboard, controller, or
-computer slots. Bundled maps have four symmetric start locations. Legacy maps
+Only Free for All, King of the Hill and Last Snowman Standing allow three
+players. All modes support four independent slots. Bundled maps have
+four symmetric start locations. Legacy maps
 generate extra spawns when reachable space permits. All four players have saved
 profiles, distinct reticles and numbered markers. The HUD, countdown and ranked
 results fit the shared-screen layout at both UI sizes. Headless checks exercise

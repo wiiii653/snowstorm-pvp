@@ -423,7 +423,7 @@ TEST_CASE("Both stolen flags block scoring until a return","[ctf]")
 TEST_CASE("Knockout drops a flag for manual return or timed recovery","[ctf]")
 {
     auto rules=flagRules();
-    rules.playerCount=3;
+    rules.playerCount=4;
     auto arena=openArena();
     arena.spawns.push_back({2,{13,14}});
     World world(rules,arena);
@@ -470,38 +470,35 @@ TEST_CASE("Knockout drops a flag for manual return or timed recovery","[ctf]")
 
 TEST_CASE("Team captures combine across slots and friendly shots pass through allies","[ctf]")
 {
-    for (std::size_t count:{3,4})
-    {
-        auto rules=flagRules();
-        rules.playerCount=count;
-        auto arena=openArena();
-        arena.spawns.push_back({2,{13,12}});
-        arena.spawns.push_back({3,{15,15}});
-        World world(rules,arena);
-        aimAtOpponent(world,0);
-        untilHit(world,1);
-        CHECK(world.players()[2].health==3);
-        CHECK(world.players()[1].health==2);
-        runTo(world,2,{15,12});
-        runTo(world,2,{11,12});
-        REQUIRE(world.teamScore(0)==1);
-        REQUIRE(world.flags()[1].atHome());
-        CHECK(world.players()[0].score==0);
-        CHECK(world.players()[2].score==1);
-        CHECK(matchPointMask(world)==5);
-        auto timeout=world;
-        wait(timeout,rules.duration);
-        CHECK(timeout.result()==MatchResult::TeamA);
-        CHECK(timeout.endReason()==MatchEnd::TimeLimit);
-        runTo(world,0,{15,12});
-        runTo(world,0,{11,12});
-        REQUIRE(world.result()==MatchResult::TeamA);
-        CHECK(world.endReason()==MatchEnd::ScoreLimit);
-        CHECK(world.teamScore(0)==2);
-        CHECK(world.players()[0].score==1);
-        CHECK(world.stats().lastScoreChange==world.tick());
-        CHECK(matchPointMask(world)==0);
-    }
+    auto rules=flagRules();
+    rules.playerCount=4;
+    auto arena=openArena();
+    arena.spawns.push_back({2,{13,12}});
+    arena.spawns.push_back({3,{15,15}});
+    World world(rules,arena);
+    aimAtOpponent(world,0);
+    untilHit(world,1);
+    CHECK(world.players()[2].health==3);
+    CHECK(world.players()[1].health==2);
+    runTo(world,2,{15,12});
+    runTo(world,2,{11,12});
+    REQUIRE(world.teamScore(0)==1);
+    REQUIRE(world.flags()[1].atHome());
+    CHECK(world.players()[0].score==0);
+    CHECK(world.players()[2].score==1);
+    CHECK(matchPointMask(world)==5);
+    auto timeout=world;
+    wait(timeout,rules.duration);
+    CHECK(timeout.result()==MatchResult::TeamA);
+    CHECK(timeout.endReason()==MatchEnd::TimeLimit);
+    runTo(world,0,{15,12});
+    runTo(world,0,{11,12});
+    REQUIRE(world.result()==MatchResult::TeamA);
+    CHECK(world.endReason()==MatchEnd::ScoreLimit);
+    CHECK(world.teamScore(0)==2);
+    CHECK(world.players()[0].score==1);
+    CHECK(world.stats().lastScoreChange==world.tick());
+    CHECK(matchPointMask(world)==0);
 }
 
 TEST_CASE("Every AI difficulty steals and scores on every bundled arena","[ctf][ai]")

@@ -121,8 +121,10 @@ palettes and three base cap treatments. Slot labels, reticle shapes and marker c
 identify players. Legacy outfit-only settings migrate into profiles. Saving
 preserves the current match and its input release gate.
 
-F2 opens on Mode and supports two to four local slots in Free for All (default), King of the Hill,
-Last Snowman Standing and Capture the Flag. Each slot can use human input or its own AI difficulty.
+F2 opens on Mode and supports two to four local slots in Free for All (default),
+King of the Hill and Last Snowman Standing. Capture the Flag allows only two
+or four players. Switching from three slots or loading a legacy three-player
+CTF file adds P4 as a CPU at the current default difficulty. Each slot can use human input or its own AI difficulty.
 P1/P2 retain their keyboard schemes and default pad behavior. Controller slots
 accept Start/Options joins. Legacy maps can generate deterministic extra spawns.
 The World owns seeded hills, capture points, presents, timed powers and survival
@@ -157,7 +159,8 @@ Human balance, colour readability and physical pad checks remain pending.
 
 The title offers Tutorial and Practice. Client-only Snow School drives eight
 lessons through ordinary World commands and saves tutorial_stars. Practice
-runs P1 with one to three CPUs without a score cutoff. In CTF, P3 joins
+runs P1 with one to three CPUs without a score cutoff. CTF allows one or
+three CPUs. In 2v2, P3 joins
 P1 and P2/P4 oppose them. Its pause setup
 starts a fresh practice round. See [training](AgentDocs/MAPS_AND_SETTINGS.md#tutorial-and-practice).
 First-time player and physical pad checks remain pending.

@@ -50,7 +50,7 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
           <<", inclusive, per cell. Weather is Dynamic and slides are Classic. "
             "Fixed simulation ticks. Mixed difficulty rotates Easy, Normal and Hard through spawn slots. "
             "Initial spawn IDs follow arena order. Win shares include draws in the denominator. "
-            "CTF records winner A or B and credits each winning teammate. "
+            "The sweep skips 3-player CTF. CTF records winner A or B and credits each winning teammate. "
             "Power win rates use one observation per player/match with a pickup of that power. "
             "AI-vs-AI results do not replace human playtests.\n\n"
             "| Map | Mode | Players | AI | Gifts | Preset | Slot/spawn wins % | Draw % | Timeout % | Median / P90 s | KO/min | Capture share % | Contested % | LSS median s | Pickups / winner % (Giant, Triple, Shield, Build) | Walls | Flags |\n"
@@ -66,6 +66,8 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
         for (int gifts=tiny ? 1 : 0;gifts<=1;++gifts)
         for (std::size_t preset=0;preset<(tiny ? 1U : presets.size());++preset)
         {
+            const auto matchMode=static_cast<MatchMode>(mode);
+            if (!validPlayerCount(matchMode,count)) continue;
             std::array<unsigned,maxPlayers> wins{}, spawnIds{}, capture{};
             std::array<unsigned,4> pickups{}, holders{}, winningHolders{};
             std::vector<Tick> lengths;
@@ -75,7 +77,7 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
             {
                 const auto seed=firstSeed+match;
                 Settings settings;
-                settings.mode=static_cast<MatchMode>(mode);
+                settings.mode=matchMode;
                 settings.presentDrops=gifts!=0;
                 settings.playerCount=count;
                 applyMatchPreset(settings,preset==0 ? MatchPreset::Quick : MatchPreset::Standard);

@@ -1051,7 +1051,8 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("F4 ACCESSIBILITY REBINDS CONTROLS AND SETS VOLUME AND UI SIZE");
     paragraphs.push_back("F5 PLAYERS GIVES EACH PLAYER A DIFFERENT OUTFIT COLOUR");
     paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
-    paragraphs.push_back("CAPTURE THE FLAG / TEAM A P1 P3 / TEAM B P2 P4 / NO FRIENDLY FIRE");
+    paragraphs.push_back("CAPTURE THE FLAG / 2 OR 4 PLAYERS ONLY");
+    paragraphs.push_back("TEAM A P1 P3 / TEAM B P2 P4 / NO FRIENDLY FIRE");
     paragraphs.push_back("TOUCH THEIR FLAG AND BRING IT TO YOUR BASE WITH YOUR FLAG HOME");
     paragraphs.push_back("KO DROPS THE FLAG / TOUCH YOURS TO RETURN IT OR WAIT TEN SECONDS");
     paragraphs.push_back("THE HUD SHOWS EACH TEAM SCORE AND ITS FLAG AT HOME / CARRIER / RETURN TIME");
@@ -1082,7 +1083,7 @@ std::vector<std::string> helpLines(const Settings& settings)
         paragraphs.push_back("THREE LIVES / LAST SURVIVOR WINS / AT TIME COUNT LIVES THEN KOS");
     else
         paragraphs.push_back("RESPAWN SHIELD LASTS ONE SECOND / THROW OR BUILD ENDS IT");
-    paragraphs.push_back("F2 MATCH SETUP: CHOOSE TWO TO FOUR PLAYERS AND EACH SLOT INPUT OR AI LEVEL");
+    paragraphs.push_back("F2 MATCH SETUP: CHOOSE PLAYER COUNT AND EACH SLOT INPUT OR AI LEVEL");
     paragraphs.push_back("P3 AND P4 HUMANS USE PADS / START OR OPTIONS ON AN IDLE PAD JOINS AN OPEN SLOT");
     paragraphs.push_back("F5 OPENS PLAYERS / SAVE NAMES OUTFITS AND CAPS");
     paragraphs.push_back("RETICLES: P1 CROSS / P2 DIAMOND / P3 SQUARE / P4 TRIANGLE");
@@ -1744,10 +1745,10 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         const int size=scale==2 && chars*11+gaps*2<=available ? 2 : 1;
         const int advance=size==2 ? 11 : 6;
         const float gap=static_cast<float>(available-chars*advance)/gaps;
+        const float tableTop=world.players().size()==2 ? 132.0F : 113.0F;
         for (std::size_t row=0;row<=world.players().size();++row)
         {
-            const bool duel=world.players().size()==2;
-            const float top=113+21.0F*row+(duel && row ? 8+18*(row-1) : 0);
+            const float top=tableTop+21.0F*row;
             if (row)
             {
                 const auto color=accents[row-1];
@@ -1927,7 +1928,7 @@ void SceneRenderer::drawTrainingMenu(sf::RenderTarget& target, bool offer, const
         draft.mode==MatchMode::CaptureTheFlag ? "CAPTURE THE FLAG" : "LAST SNOWMAN STANDING";
     if (draft.mode==MatchMode::CaptureTheFlag && status=="NO SCORE LIMIT / STARTS A NEW ROUND")
         status=draft.playerCount==2 ? "A P1 / B P2 / NO SCORE LIMIT" :
-            draft.playerCount==3 ? "A P1 P3 / B P2 / NO SCORE LIMIT" : "A P1 P3 / B P2 P4 / NO SCORE LIMIT";
+            "A P1 P3 / B P2 P4 / NO SCORE LIMIT";
     optionsList(target,"PRACTICE",{"BOTS  "+std::to_string(draft.playerCount-1),
         "DIFFICULTY  "+std::string(difficultyName(draft.difficulty)),
         "ARENA  "+draft.map,"MODE  "+mode},selected,scale,status,
@@ -1983,8 +1984,7 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         else status="KNOCK OUT OPPONENTS TO SCORE";
     }
     if (flags && row==SetupRow::PlayerCount && status=="CHANGES START A NEW MATCH")
-        status=settings.playerCount==3 ? "2 VS 1 / P1 AND P3 AGAINST P2" :
-            settings.playerCount==4 ? "2 VS 2 / P1 AND P3 AGAINST P2 AND P4" : "1 VS 1 / P1 AGAINST P2";
+        status=settings.playerCount==4 ? "2 VS 2 / P1 AND P3 AGAINST P2 AND P4" : "1 VS 1 / P1 AGAINST P2";
     if (row==SetupRow::Arena)
     {
         prepareMenuBackground(target,preserveBackground);

@@ -100,6 +100,7 @@ enum class MatchPreset { Quick, Standard, Custom };
     if (settings.mode==MatchMode::KingOfTheHill && settings.customHillLimits) return MatchPreset::Custom;
     return matchPreset(settings.mode,settings.scoreLimit,settings.durationSeconds,settings.playerCount);
 }
+void cyclePlayerCount(Settings& settings, int direction);
 void changePlayerCount(Settings& settings, std::size_t count);
 void applyMatchPreset(Settings& settings, MatchPreset preset);
 void changeMatchMode(Settings& settings, MatchMode mode);

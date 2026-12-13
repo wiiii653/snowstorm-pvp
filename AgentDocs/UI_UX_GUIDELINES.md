@@ -442,6 +442,13 @@ remain visible with Animations Off. F1 explains the rules at both UI sizes.
 
 ## Three and four local slots
 
+For Capture the Flag, Left/Right on Player Count cycles between two and four
+on keyboard and controller. Selecting the mode with three active slots adds
+a CPU in P4 and shows “CAPTURE THE FLAG NEEDS 2 OR 4 PLAYERS” until the next
+selection or edit. Practice cycles between one and three bots. Both UI sizes
+show adjacent P1 and P2 recap rows in duels. See the [setup, Practice and
+recap captures](../screenshots/ctf-teams/).
+
 F2 groups the player count and active slot choices together. Unassigned controller
 slots show a Start-to-join cue. The Players editor covers P1 through P4 on separate
 pages. P1 uses a cross, P2 a diamond, P3 a square, and P4 a triangle. Slot labels
@@ -463,8 +470,9 @@ shared projection. Human readability and controller validation remain pending.
 
 Two profile sprites exchange a volley over the title. F6, `--demo`, or 20 idle
 seconds on the animated title starts an isolated match using the selected arena,
-mode, player count and present rules. Two to four CPUs play for up to 30 seconds
-with a five-point target in score modes. Snow, blizzard and rain rotate. A copper
+mode, player count and present rules. Two to four CPUs play for up to 30 seconds.
+Capture the Flag uses two or four CPUs and a one-capture target. Other score
+modes target five points. Snow, blizzard and rain rotate. A copper
 scroller replaces the weather footer and results hold for three seconds.
 Enter/A or Start begins a fresh local match using the saved settings. Escape/B
 dismisses the exhibition. Animations Off disables autoplay, the title volley,

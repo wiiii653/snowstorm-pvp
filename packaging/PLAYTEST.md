@@ -34,7 +34,8 @@ folder. Review checks.log and the four HUD screenshots alongside the archive.
 - [ ] Play Capture the Flag in 1v1 and 2v2. Steal both flags and verify that
       neither carrier scores. Knock out a carrier, return the flag by touch,
       then repeat and wait ten seconds. Check the carrier labels, team totals,
-      personal captures and rematch reset. Try the uneven 2v1 setup separately.
+      personal captures and rematch reset. Switch from three players to CTF.
+      Verify P4 becomes a CPU and Player Count skips three in both directions.
 - [ ] Play Last Snowman Standing on an open map and a cover map. Swap sides.
       Verify that each knockout costs one life, respawns stop at zero lives
       and Rematch restores all three lives.

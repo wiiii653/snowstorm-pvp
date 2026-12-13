@@ -11,6 +11,15 @@ namespace
 {
 using J=nlohmann::json;
 using namespace snowstorm;
+
+void fillUnevenTeam(Settings& settings)
+{
+    if (settings.playerCount!=3 || validPlayerCount(settings.mode,settings.playerCount)) return;
+    settings.slotTypes[3]=Opponent::Computer;
+    settings.slotDifficulties[3]=settings.difficulty;
+    settings.playerCount=4;
+}
+
 [[noreturn]] void fail(const std::string& message) { throw std::invalid_argument(message); }
 float number(const J& value)
 {
@@ -284,16 +293,28 @@ void applyMatchPreset(Settings& settings, MatchPreset preset)
         settings.scoreLimit=presetScore(settings.mode,preset,settings.playerCount);
     settings.durationSeconds=preset==MatchPreset::Quick ? 180 : 300;
 }
+void cyclePlayerCount(Settings& settings, int direction)
+{
+    auto count=settings.playerCount;
+    do
+    {
+        if (direction<0) count=count==2 ? maxPlayers : count-1;
+        else count=count==maxPlayers ? 2 : count+1;
+    } while (!validPlayerCount(settings.mode,count));
+    changePlayerCount(settings,count);
+}
 void changePlayerCount(Settings& settings, std::size_t count)
 {
     const auto preset=matchPreset(settings);
     settings.playerCount=count;
+    fillUnevenTeam(settings);
     applyMatchPreset(settings,preset);
 }
 void changeMatchMode(Settings& settings, MatchMode mode)
 {
     const auto preset=matchPreset(settings);
     settings.mode=mode;
+    fillUnevenTeam(settings);
     settings.scoreLimit=std::min(settings.scoreLimit,maxScoreLimit(mode));
     applyMatchPreset(settings,preset);
     settings.presentDrops.reset();
@@ -301,7 +322,7 @@ void changeMatchMode(Settings& settings, MatchMode mode)
 void validateSettings(const Settings& s)
 {
     if (s.tutorialStars<0 || s.tutorialStars>255) fail("tutorial_stars must be 0..255");
-    if (s.playerCount<2 || s.playerCount>maxPlayers) fail("player_count must be 2..4");
+    if (!validPlayerCount(s.mode,s.playerCount)) fail("player_count must be 2..4 (2 or 4 for Capture the Flag)");
     for (std::size_t slot=0;slot<maxPlayers;++slot)
     {
         (void)computerTuning(s.aiLevel(slot));
@@ -531,6 +552,7 @@ Settings parseSettings(std::string_view source)
             }
         }
         normalizeProfiles(s.players,s.opponent);
+        fillUnevenTeam(s);
         validateSettings(s);
         return s;
     }

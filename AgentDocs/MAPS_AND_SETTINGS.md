@@ -17,7 +17,7 @@ opens retry, skip, previous lesson and title choices. Skipping gives no star.
 The optional version 1 integer `tutorial_stars` uses bits 0 through 7 in lesson
 order and defaults to zero. A replay keeps earned stars.
 
-Practice uses the selected map, mode and timer. Adjust Bots (1–3), Difficulty,
+Practice uses the selected map, mode and timer. Adjust Bots (1 or 3 in Capture the Flag, otherwise 1–3), Difficulty,
 Arena and Mode with arrows or the D-pad. Enter/A starts a round. Pause and
 choose Practice Setup to change these values and restart, or cancel to keep
 the current round. P1 stays human. Capture the Flag assigns P2 and P4 to
@@ -52,6 +52,14 @@ choose Human/Controller or a CPU level. F2 shows unassigned controller slots.
 Press Start/Options on an idle mapped controller to fill a vacancy, then release
 the controls. Required pads must be assigned to start. Two-player title
 Left/Right still toggles P2 Human/Computer for the session.
+
+Capture the Flag allows only two or four players. Switching from three players
+in F2 keeps P1–P3 and adds P4 as a CPU at the current default difficulty.
+The same migration applies when loading a version 1 file with
+`"match_mode":"capture-the-flag"` and `"player_count":3`. P4 uses
+`ai_difficulty` (Normal by default) after any P2 slot override, replacing
+any inactive P4 input choice. The next save writes four players. Switching
+modes again keeps four players.
 
 Capture the Flag uses the first two spawns in ID order as bases. They must be
 more than 1.7 units apart, with a shared route from all spawns. No extra map
@@ -125,7 +133,7 @@ pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus
 it saves presentation/input preferences without starting a fresh match.
 Difficulty is a per-slot F2 match choice and P2's level also appears on the two-player Computer title entry.
 
-The optional integer `player_count` is 2..4. The optional `slots` array uses
+The optional integer `player_count` is 2..4 (2 or 4 in Capture the Flag after migration). The optional `slots` array uses
 P1 through P4 order. Each supplied entry has a `type` (`"human"` or
 `"computer"`), a `difficulty` (`"easy"`, `"normal"`, or `"hard"`), and an
 optional `controller_only` boolean. That flag defaults false for P1/P2 and is

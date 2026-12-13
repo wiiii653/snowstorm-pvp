@@ -28,6 +28,7 @@ TEST_CASE("Recap records accepted combat and mode objectives for two to four slo
     for (const auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill,MatchMode::LastSnowmanStanding,MatchMode::CaptureTheFlag})
     for (std::size_t count=2;count<=4;++count)
     {
+        if (!validPlayerCount(mode,count)) continue;
         CAPTURE(static_cast<int>(mode),count);
         MatchRules rules;
         rules.mode=mode;

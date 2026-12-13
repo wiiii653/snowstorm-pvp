@@ -154,8 +154,8 @@ World::World(MatchRules rules, Arena arena)
     if (rules.mode!=MatchMode::FreeForAll && rules.mode!=MatchMode::KingOfTheHill &&
         rules.mode!=MatchMode::LastSnowmanStanding && rules.mode!=MatchMode::CaptureTheFlag)
         throw std::invalid_argument("Unknown match mode");
-    if (rules.playerCount<2 || rules.playerCount>maxPlayers)
-        throw std::invalid_argument("Match requires 2 to 4 players");
+    if (!validPlayerCount(rules.mode,rules.playerCount))
+        throw std::invalid_argument("Match requires 2 to 4 players (2 or 4 for Capture the Flag)");
     if (arena_.spawns.size()<rules.playerCount)
     {
         const auto reachable=ObjectiveGrid{arena_,walls_}.reachableFromSpawns();
