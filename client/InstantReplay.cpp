@@ -29,8 +29,8 @@ const TickCommands& ReplayTape::at(Tick offset) const
     return blocks_[offset/interval].inputs[offset%interval];
 }
 
-InstantReplay::InstantReplay(const ReplayTape& tape, bool animations)
-    : tape_(tape), world_(tape.first()), animations_(animations)
+InstantReplay::InstantReplay(const ReplayTape& tape, bool animations, bool automatic)
+    : tape_(tape), world_(tape.first()), animations_(animations), automatic_(automatic)
 {
     restart();
 }
@@ -43,7 +43,7 @@ void InstantReplay::restart()
     world_=tape_.first();
     feedback_.reset(world_);
     // Rebuild recent particles, tracks and surface effects silently before showing the clip.
-    while (remaining()>highlight) step();
+    while (remaining()>length()) step();
 }
 
 void InstantReplay::step()
@@ -54,6 +54,11 @@ void InstantReplay::step()
 
 void InstantReplay::input(MenuCommand command)
 {
+    if (automatic_)
+    {
+        if (command.back || command.start || command.confirm) finished_=true;
+        return;
+    }
     if (command.back || command.start) finished_=true;
     else if (command.confirm) paused_=!paused_;
     else if (command.horizontal<0) restart();
@@ -62,11 +67,11 @@ void InstantReplay::input(MenuCommand command)
 
 bool InstantReplay::slow() const
 {
-    return animations_ && slowOverride_.value_or(remaining()<=ticksPerSecond*3/2);
+    return animations_ && (automatic_ || slowOverride_.value_or(remaining()<=ticksPerSecond*3/2));
 }
 
 float InstantReplay::progress() const
 {
-    return 1.0F-static_cast<float>(remaining())/std::min(highlight,tape_.size());
+    return 1.0F-static_cast<float>(remaining())/std::min(length(),tape_.size());
 }
 }

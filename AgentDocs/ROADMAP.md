@@ -172,8 +172,9 @@ colour readability and physical controller checks remain open.
 
 ## Instant replay
 
-Results offer a six-second local replay from bounded command history and
+Results offer a ten-second local replay from bounded command history and
 World copies. See [controls](UI_UX_GUIDELINES.md#instant-replay) and
-[recording](ARCHITECTURE.md#local-instant-replay). File export and automatic
-playback are outside this pass. Physical pad and multiplayer viewing tests
-remain pending.
+[recording](ARCHITECTURE.md#local-instant-replay). F4 controls automatic four-second
+highlights and per-slot rumble. CPU labels appear once per HUD panel.
+See [captures and virtual pad checks](../screenshots/polish/). File export
+is deferred. Physical pad and multiplayer viewing tests remain pending.

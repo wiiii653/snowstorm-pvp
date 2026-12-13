@@ -677,7 +677,7 @@ void drawCompactPlayers(HudPixels& pixels, const World& world,
         if (world.captureTheFlag()) pixels.centered(value,x+56,10,ice,2);
         else pixels.registerValue(value,x+56,value.size()>2 ? 13 : 9,value.size()>2 ? 1 : 2,cues[slot].scorePop>0);
         auto name=profile.name==role ? (controllers[slot].empty() ? "KEYBOARD" : controllers[slot]) : profile.name;
-        if (profile.name!=role && controllers[slot]=="CPU") name+=" CPU";
+        if (name!="CPU" && controllers[slot]=="CPU") name+=" CPU";
         pixels.text(name,x+30,25,color,1,false,name.size()>12 ? -1 : 0);
         abilityLine(pixels,world,slot,x+7,overlay.uiScale,true,color);
         if (const auto& hill=world.hill())
@@ -840,7 +840,9 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         for (int hp=0;hp<3;++hp)
             ornament(pixels,left+177+hp*12,10,color,hp<(survival ? p.lives : p.health),
                      hp==(survival ? p.lives : p.health) ? cues[i].flash : 0);
-        pixels.centered(i==0 ? (muted ? "P1 MUTE" : "P1") : controllers[i]=="CPU" ? "P2 CPU" : "P2",left+191,24,color);
+        const bool showCpu=controllers[i]=="CPU" && name!="CPU";
+        pixels.centered(i==0 ? (showCpu ? "P1 CPU" : muted ? "P1 MUTE" : "P1") :
+                        showCpu ? "P2 CPU" : "P2",left+191,24,color);
         const auto cooldown = [&](Tick until)
         {
             return until > world.tick()

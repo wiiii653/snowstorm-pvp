@@ -483,8 +483,14 @@ their destination screen is visible. Animations Off cuts immediately.
 
 ## Instant replay
 
+A local score-limit finish (knockout, hill point or flag capture) or final
+survival elimination, including simultaneous eliminations, plays the last
+four seconds once at half speed. Enter, Escape, Space or any assigned pad's
+Start, A or B skips to results. Automatic playback resumes on focus return.
+Timeouts, training, Animations Off and F4 Auto Replay Off bypass this clip.
+
 Rematch remains selected on results. Move down once to Replay and confirm
-with Enter or A/Cross. The last six seconds show compact scores (lives in
+with Enter or A/Cross. The last ten seconds show compact scores (lives in
 survival and team totals in CTF), a progress bar and a gentle zoom toward the final action. The last
 1.5 seconds run at half speed unless overridden. Animations Off keeps normal
 speed, disables speed changes and holds the camera steady.

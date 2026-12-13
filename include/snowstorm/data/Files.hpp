@@ -10,6 +10,8 @@
 
 namespace snowstorm
 {
+enum class Rumble { Off, Low, Normal };
+inline constexpr std::array<std::string_view,3> rumbleIds{"off","low","normal"};
 enum class DisplayStyle { Clean, Arcade, CRT };
 inline constexpr std::array<std::string_view,3> displayStyleIds{"clean","arcade","crt"};
 enum class Opponent { Human, Computer };
@@ -50,6 +52,8 @@ struct Settings
     float aimDeadzone{0.22F};
     bool animations{true};
     bool screenShake{true};
+    Rumble rumble{Rumble::Normal};
+    bool autoReplay{true};
     int tutorialStars{}; // One bit per completed lesson.
     bool matchLog{false};
     bool keyboardAutoFire{true};

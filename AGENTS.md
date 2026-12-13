@@ -182,8 +182,11 @@ See screenshots/gfx/combined/ for visual checks and timing. Physical monitor
 readability, motion comfort and multiplayer playtests remain pending.
 
 Results offer Replay below Rematch. A bounded in-memory command history and
-two-second World copies reconstruct the final six seconds separately from
+two-second World copies reconstruct the final ten seconds separately from
 live play. CTF replay shows team totals and routes each playback tick through
 the same audio director as live play. Animations Off disables zoom and slow motion. See
 [replay controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay) and
-screenshots/replay/. Human and physical pad checks remain pending.
+screenshots/replay/. F4 saves Rumble (Normal) and Auto Replay (On). Decisive local finishes show
+a skippable four-second highlight before results unless Animations is Off.
+Rumble stays independent and targets each human slot’s assigned SDL pad.
+Bot HUD panels show CPU once. Human and physical pad checks remain pending.

@@ -23,6 +23,12 @@ struct TickCommands
     }
 };
 
+inline bool autoHighlight(MatchEnd reason, bool enabled, bool animations)
+{
+    return enabled && animations && (reason==MatchEnd::ScoreLimit ||
+        reason==MatchEnd::LastSurvivor || reason==MatchEnd::NoSurvivors);
+}
+
 class ReplayTape
 {
 public:
@@ -48,10 +54,13 @@ private:
 class InstantReplay
 {
 public:
-    static constexpr Tick highlight=6*ticksPerSecond;
-    InstantReplay(const ReplayTape& tape, bool animations);
+    static constexpr Tick highlight=10*ticksPerSecond;
+    static constexpr Tick automaticLength=4*ticksPerSecond;
+    InstantReplay(const ReplayTape& tape, bool animations, bool automatic=false);
+    [[nodiscard]] bool automatic() const { return automatic_; }
     void input(MenuCommand command);
     void pause() { paused_=true; }
+    void resume() { paused_=false; }
     [[nodiscard]] bool paused() const { return paused_; }
     [[nodiscard]] bool finished() const { return finished_; }
     [[nodiscard]] bool slow() const;
@@ -85,7 +94,9 @@ private:
     World world_;
     CombatFeedback feedback_;
     Tick offset_{};
+    [[nodiscard]] Tick length() const { return automatic_ ? automaticLength : highlight; }
     bool animations_;
+    bool automatic_;
     bool paused_{}, finished_{};
     std::optional<bool> slowOverride_;
     double elapsed_{};

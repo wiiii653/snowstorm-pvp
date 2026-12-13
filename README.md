@@ -12,7 +12,11 @@ Choose **Practice Setup** from pause to change bots, difficulty, arena or
 mode and start a fresh round. Practice has no score cutoff. Survival still
 ends on elimination. Neither training option changes your local roster.
 
-Select **Replay** below Rematch to see the last six seconds, including
+Scoring wins and final eliminations show a four-second highlight before results.
+Enter, Escape, Start, A or B skips it. F4 controls Auto Replay and gamepad
+Rumble separately. Animations Off skips automatic highlights.
+
+Select **Replay** below Rematch to see the last ten seconds, including
 team scores in Capture the Flag. Space or A pauses, Left restarts, Right
 changes speed and Escape or B returns to results. Animations Off keeps
 normal speed and a fixed camera. See the [full controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay)

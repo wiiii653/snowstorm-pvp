@@ -566,3 +566,27 @@ TEST_CASE("All player banks retain recolour keys and distinct tassels")
                 REQUIRE(paint(source[1]-0x010000)==paint(source[hat==1 ? 6 : 1]));
             }
 }
+
+TEST_CASE("F4 rumble and auto replay defaults, validation and draft save", "[settings][accessibility]")
+{
+    const auto legacy=parseSettings(R"({"version":1,"animations":false})");
+    REQUIRE(legacy.rumble==Rumble::Normal);
+    REQUIRE(legacy.autoReplay);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"rumble":"max"})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"auto_replay":1})"));
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"feedback.json";
+    Settings edited;
+    for (auto value:{Rumble::Off,Rumble::Low,Rumble::Normal})
+    {
+        edited.rumble=value;
+        edited.autoReplay=value==Rumble::Off;
+        saveSettings(path,accessibilitySettings(legacy,edited));
+        const auto saved=loadSettings(path);
+        REQUIRE(saved.rumble==value);
+        REQUIRE(saved.autoReplay==edited.autoReplay);
+        REQUIRE_FALSE(saved.animations);
+    }
+    edited.rumble=static_cast<Rumble>(-1);
+    REQUIRE_THROWS(validateSettings(edited));
+}
