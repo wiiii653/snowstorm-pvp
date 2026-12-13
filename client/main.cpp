@@ -67,7 +67,7 @@ int run(int argc, char* argv[])
                          "Pads: LS walk / RS aim and shoot / R2 or RT build / R1 or RB alternate throw / L2 or LT slide / Start pause / A rematch.\n"
                          "F1 how to play. F2 sets 2-4 players, three modes, present drops, and weather.\n"
                          "F5 or Players on the title or in F2 saves local names, outfit colors and hats.\n"
-                         "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI, display style.\n"
+                         "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI, display style, screen shake.\n"
                          "F6 or --demo starts a live CPU exhibition on the title. Enter/A plays. Esc returns.\n"
                          "F3 tests pads. Tab swaps pad slots. Default: first to 10 points or 5 minutes.\n";
             std::cout << "Title: Left/Right or pad left stick/D-pad chooses Human/Computer opponent;\n"
@@ -351,6 +351,7 @@ int run(int argc, char* argv[])
                 accessDraft.displayStyle=static_cast<snowstorm::DisplayStyle>(
                     (static_cast<int>(accessDraft.displayStyle)+count+direction)%count);
             }
+            if (menu.selected==8) accessDraft.screenShake=!accessDraft.screenShake;
             return;
         }
         using Row = snowstorm::SetupRow;
@@ -953,6 +954,8 @@ int run(int argc, char* argv[])
             overlay.keyboardAutoFire=settings.keyboardAutoFire;
             overlay.aimLocked=aimLocked;
             overlay.notices=feedback.notices();
+            overlay.particles=&feedback.particles();
+            overlay.screenShake=settings.screenShake;
             overlay.players=settings.players;
             overlay.uiScale=settings.uiScale;
             overlay.keyboardBindings=settings.keyboardBindings;
@@ -1001,6 +1004,8 @@ int run(int argc, char* argv[])
             std::array<std::string,snowstorm::maxPlayers> labels{};
             for (std::size_t slot=0;slot<settings.playerCount;++slot) labels[slot]="CPU";
             const auto& cues=exhibition->feedback;
+            overlay.particles=&cues.particles();
+            overlay.screenShake=settings.screenShake;
             renderer.draw(pixelFrame,exhibition->world,false,labels,
                           settings.animations ? cues.values() : std::array<snowstorm::PlayerFeedback,snowstorm::maxPlayers>{},
                           cues.bursts(),settings.animations,!audio || audio->muted(),

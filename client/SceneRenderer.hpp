@@ -24,6 +24,8 @@ inline sf::Color playerAccent(const PlayerProfile& profile)
 struct PlayOverlay
 {
     PlayerProfiles players{defaultPlayerProfiles};
+    const Particles* particles{};
+    bool screenShake{true};
     int selected{0};
     int introCount{0};
     double introRemaining{};
@@ -44,12 +46,13 @@ class ResourceManager
 public:
     explicit ResourceManager(const std::filesystem::path& root);
     [[nodiscard]] const sf::Texture& playerTexture(std::size_t slot, const PlayerProfile& profile,
-                                                   bool sliding=false) const;
+                                                   bool sliding=false, bool flash=false) const;
     sf::Image snowfield;
 private:
     struct Atlas
     {
         sf::Image source;
+        mutable std::array<std::optional<sf::Texture>,maxPlayers> masks{};
         // Only requested variants occupy GPU storage. Each slot has its own cap silhouette.
         mutable std::array<std::optional<sf::Texture>,maxPlayers*playerColorIds.size()*playerHatIds.size()> variants{};
     };

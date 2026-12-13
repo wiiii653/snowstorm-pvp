@@ -106,3 +106,10 @@ Clean for the session without overwriting the preference.
 F2 Animations Off skips title rolls and match/results reveals in all styles.
 In Arcade and CRT it holds the warm match-point vignette steady. The existing
 match-point labels remain available in every style.
+
+## Screen shake
+
+F4 **Screen Shake** saves the optional version-1 boolean `screen_shake`
+(default true). Turn it off to keep the camera fixed during knockouts and
+wall shatters. F2 Animations Off always suppresses shake and sprite hit flashes
+while preserving the F4 preference. HUD and menus never shake.

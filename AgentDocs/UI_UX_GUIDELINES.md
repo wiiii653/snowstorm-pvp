@@ -273,18 +273,25 @@ rematch clears it. Human two-player readability and animation-feel testing remai
 
 ## Crystal combat effects
 
-Client-only `ArcadeEffects` batches clipped pixel geometry for accepted-action
-snow rings, shaded powder, crystal stars and initial hit splinters. Knockouts
-use a larger double ring and more fragments; bulb breaks scatter pink, gold and
-blue glass; respawns lift crystals; building narrows the powder plume. Snowballs
-have shaded ice cores, ground shadows and six fading owner-coloured trail samples.
-Projectile art is cosmetic and does not enlarge collision radii.
+The client batches native-pixel effects in `ArcadeEffects`. Snowballs stretch
+along the throw direction for two ticks and leave short dithered trails. Giant
+shots leave heavier trails. Blizzard wind carries the powder. Impacts throw
+flakes that settle, and damage turns only the victim's silhouette white for
+one tick before the usual tint fades. Knockouts add spinning stars and a
+radial burst. Slides spray snow, new walls rise through dust, damaged walls
+emit rings and destroyed walls scatter ice. Natural melts stay quiet.
 
-All ages come from existing World ticks and bounded CombatFeedback bursts. Pause
-and results therefore freeze effects. Animations Off hides bursts and trails,
-retaining the snowball core and shadow. Quads are batched into one draw and clipped
-to the snowfield; KO labels are clamped clear of the scoreboard. No camera shake,
-full-screen flash, gameplay change or additional dependency is introduced.
+Gifts sparkle and release confetti on collection. Giant, triple, shield and
+quick build use frosty glows, three orbiting flakes, hexagonal shells and
+rising sparks respectively. Hill energy follows the capturer's colour,
+crackles on contests and bursts on points. Scoring adds gold panel sparks
+and a larger +1 badge. Match-point players shimmer gold.
+
+All effects use observed match ticks. Pause and results freeze them.
+Animations Off keeps projectiles, objective outlines, power markers and HUD
+cues while suppressing optional motion and flashes. F4 Screen Shake controls
+a four-tick, two-pixel maximum arena jolt on knockouts and wall shatters.
+HUD and menus stay fixed. There are no full-screen flashes.
 
 ## Snowfort Courtyard visual prototype
 
@@ -307,7 +314,7 @@ pompom sway while retaining walking legs. Slide entry/recovery tuck the leading
 boot in profiles and overhead poses (including baked diagonal directions).
 Knockouts use four native 28x36 atlas poses: collapse, airborne cap, falling cap,
 and a settled snow cushion. Their age derives from the existing respawn deadline;
-they settle after 18 ticks and never delay respawning. The countdown sits below
+the client samples poses at two-thirds speed so they settle after 27 ticks and never delay respawning. The countdown sits below
 the silhouette in a dark foreground badge and clamps at the arena edges. Animations Off immediately displays
 the final pose; pause/results retain the current pose. No combat timings change.
 

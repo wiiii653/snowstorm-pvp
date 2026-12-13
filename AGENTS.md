@@ -95,7 +95,7 @@ readability testing remains pending.
 Character action polish articulates throw mittens and pompom follow-through,
 tucks the lead boot on slide entry/recovery, and adds four knockout atlas poses
 (collapse, cap bounce and settling into snow). Knockouts use the existing respawn
-deadline, settle after 18 ticks and show the final pose with Animations Off.
+deadline, settle after 27 ticks and show the final pose with Animations Off.
 Standing/action atlas rows are now 47 per player; cell sizes are unchanged.
 
 New matches/rematches and applied setup now show a three-second client-only
@@ -163,3 +163,9 @@ pompoms, stronger shading and revised action poses. Native object meshes include
 three pines, wrapped power hints, snowman windups, wall construction and marked
 hill rings. See AgentDocs/ASSET_PIPELINE.md and screenshots/gfx/sprites/.
 Live multiplayer readability checks remain pending.
+
+CombatFeedback now tracks up to 1,500 particles for windblown trails, impacts,
+slides, walls, knockouts, gifts and hill points. Power auras, score sparks and
+match-point shimmer follow match ticks. F4 Screen Shake defaults on for
+knockouts and wall breaks. Animations Off suppresses shake and optional effects.
+Human readability and motion comfort checks remain pending.

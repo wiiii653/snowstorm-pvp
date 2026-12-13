@@ -113,6 +113,8 @@ TEST_CASE("Settings defaults overrides and invalid values are explicit", "[setti
     REQUIRE(custom.matchRules().scoreLimit==3);
     REQUIRE(custom.matchRules().duration==1800);
     REQUIRE_FALSE(custom.animations);
+    REQUIRE(custom.screenShake);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"screen_shake":1})"));
     for (const auto* invalid:{R"({"version":2})",R"({"version":1,"score_limit":0})",
         R"({"version":1,"aim_deadzone":0.7})",R"({"version":1,"pixel_scale":1.5})",
         R"({"version":1,"duration_seconds":-30})",R"({"version":1,"animations":1})",
@@ -126,6 +128,7 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     Settings settings;
     saveSettings(path,settings);
     settings.scoreLimit=7; settings.movementDeadzone=.35F; settings.animations=false; settings.level="Other";
+    settings.screenShake=false;
     settings.opponent=Opponent::Computer;
     settings.slideBalance=SlideBalance::Tactical;
     settings.keyboardAutoFire=false;
@@ -143,6 +146,7 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     REQUIRE(loadSettings(path).level=="Other");
     REQUIRE(loadSettings(path).movementDeadzone==Catch::Approx(.35F));
     REQUIRE_FALSE(loadSettings(path).animations);
+    REQUIRE_FALSE(loadSettings(path).screenShake);
     settings.pixelScale=0;
     REQUIRE_THROWS(saveSettings(path,settings));
     REQUIRE(loadSettings(path).pixelScale==2);
@@ -219,6 +223,7 @@ TEST_CASE("Difficulty accessibility and bindings have strict backwards compatibl
 TEST_CASE("Display styles are optional, validated and saved through accessibility", "[settings][accessibility]")
 {
     REQUIRE(parseSettings(R"({"version":1})").displayStyle==DisplayStyle::Arcade);
+    REQUIRE(parseSettings(R"({"version":1})").screenShake);
     REQUIRE_THROWS(parseSettings(R"({"version":1,"display_style":"lcd"})"));
     REQUIRE_THROWS(parseSettings(R"({"version":1,"display_style":2})"));
     TemporaryDirectory temporary;
@@ -227,8 +232,10 @@ TEST_CASE("Display styles are optional, validated and saved through accessibilit
     for (auto style:{DisplayStyle::Clean,DisplayStyle::Arcade,DisplayStyle::CRT})
     {
         edited.displayStyle=style;
+        edited.screenShake=false;
         saveSettings(path,accessibilitySettings(Settings{},edited));
         REQUIRE(loadSettings(path).displayStyle==style);
+        REQUIRE_FALSE(loadSettings(path).screenShake);
     }
     edited.displayStyle=static_cast<DisplayStyle>(-1);
     REQUIRE_THROWS(validateSettings(edited));
@@ -249,6 +256,7 @@ TEST_CASE("Accessibility saves preserve match setup choices", "[settings][access
     edited.uiScale=2;
     edited.musicVolume=0;
     edited.effectsVolume=80;
+    edited.screenShake=false;
     (void)rebindKey(edited.keyboardBindings,0,4,KeyboardKey::Space);
     (void)rebindPad(edited.padBindings,1,0,PadControl::Y);
     const auto merged=accessibilitySettings(active,edited);
@@ -263,6 +271,7 @@ TEST_CASE("Accessibility saves preserve match setup choices", "[settings][access
     REQUIRE(merged.uiScale==2);
     REQUIRE(merged.musicVolume==0);
     REQUIRE(merged.effectsVolume==80);
+    REQUIRE_FALSE(merged.screenShake);
     REQUIRE(merged.keyboardBindings==edited.keyboardBindings);
     REQUIRE(merged.padBindings==edited.padBindings);
     edited.uiScale=3;
