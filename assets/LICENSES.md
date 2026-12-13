@@ -46,3 +46,11 @@ included in the repository.
 `shaders/monitor.frag` is original Snowstorm PvP project source, authored
 directly in GLSL for the client and distributed on the same terms as the
 client code. It contains no third-party shader code or textures.
+
+## Cabinet bitmap family
+
+`fonts/cabinet.png` and `client/BitmapFont.hpp` are original Snowstorm PvP
+project artwork generated from the hand-authored masks in
+`tools/cabinet_font.py`. They follow the same terms as the project source.
+No third-party glyphs or font data are included. No additional attribution
+is required.

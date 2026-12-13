@@ -3,6 +3,7 @@
 #include "snowstorm/simulation/World.hpp"
 #include "CombatFeedback.hpp"
 #include "LocalPlay.hpp"
+#include "MenuAnimation.hpp"
 #include "PlayerSprite.hpp"
 #include <optional>
 #include "snowstorm/data/Files.hpp"
@@ -24,6 +25,7 @@ struct PlayOverlay
     PlayerProfiles players{defaultPlayerProfiles};
     int selected{0};
     int introCount{0};
+    double introRemaining{};
     Tick victoryTick{0};
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
@@ -59,6 +61,9 @@ public:
     static constexpr unsigned pixelWidth = 640;
     static constexpr unsigned pixelHeight = 360;
     explicit SceneRenderer(const ResourceManager& resources);
+    void beginMenuFrame(LocalScreen screen, double elapsed, bool focused, bool enabled);
+    sf::RenderTarget& menuTarget(sf::RenderTarget& fallback) const;
+    void finishMenuFrame(sf::RenderTarget& target) const;
     void drawTitle(sf::RenderTarget& target, const TitleEffects& effects, bool muted,
                    const Settings& settings, int selected,
                    const std::array<std::string,maxPlayers>& controllers) const;
@@ -92,5 +97,9 @@ private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,
                 Tick tick, const PlayerFeedback& feedback, const PlayerProfile& profile) const;
     const ResourceManager& resources_;
+    MenuAnimation motion_;
+    mutable std::array<std::optional<sf::RenderTexture>,2> panels_;
+    std::size_t front_{};
+    bool outgoing_{};
 };
 } // namespace snowstorm

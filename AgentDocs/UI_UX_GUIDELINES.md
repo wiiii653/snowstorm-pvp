@@ -104,10 +104,10 @@ silhouettes and gradually build uneven snow caps, bounded to keep the name reada
 Foreground snow stays clear of menu rows and instructions. This cosmetic animation
 has its own seeded, fixed-step client state; it runs only on the focused title,
 freezes in other screens, and resumes on return. F2 Animations Off shows a static
-logo and ribbons without falling snow or caps. Both UI sizes use the same logo.
+logo and ribbons with fixed caps and no falling snow. Both UI sizes use the same logo.
 
 The full-width arena uses sparse falling snow, compact score cards, slide countdowns, a final-30-seconds timer accent,
-and a striped results card. Snow bursts mark hits, knockouts, slide starts,
+and a results recap with award ribbons. Snow bursts mark hits, knockouts, slide starts,
 building, bulb shattering and respawns; knockout labels distinguish eliminations.
 Longer projectile trails retain the dark-outlined snowball head. The existing F2
 effects toggle disables these ambient/burst/trail animations alongside combat
@@ -169,9 +169,9 @@ freezes during pause/results, with no camera shake or flashes. See [weather](WEA
 
 ## Christmas demoscene HUD
 
-Three frosted metal scoreboard panels use dark scanline faces, copper trim,
+Three to five riveted copper scoreboard panels use dark scanline faces, copper trim,
 candy-cane side rails, holly and a thin pine/light garland. Player names and slot labels use their chosen identity colours. Scores have recessed two-digit chrome displays;
-the shared three-times-size timer turns amber in the final 30 seconds. Three
+the shared chrome timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
 Last Snowman Standing replaces the scoreboard's point value and baubles with
@@ -188,7 +188,7 @@ A gold underline identifies eligible slots and the timer panel names the cue.
 The indicator works with Animations Off. Transient hit, build, power and capture
 text clears when pause, results, or a nested match menu is visible.
 
-Player panels are 45 pixels tall in both UI sizes; Large doubles status lettering
+Duel panels are 45 pixels tall in both UI sizes; Large doubles status lettering
 inside the same 56-pixel header. `SLIDE OK` means ready; `W0/3` is the active wall
 count, with a seconds suffix while building recharges. Segmented player-coloured and
 gold meters show slide and build recharge; they dim during death/stun. Respawn,
@@ -206,16 +206,21 @@ full 640x280 arena; only essential notice badges overlay its top edge.
 ## Translucent Christmas menu windows
 
 Title, pause, results, setup, accessibility, bindings, help, controller diagnostics
-and release prompts share a dark glass window style. The body is 80 percent
-opaque; a restrained full-screen dimmer leaves about 15 percent of the backdrop
+and release prompts share a dark glass window style. The body is 90 percent
+opaque. A restrained full-screen dimmer leaves about 7 percent of the backdrop
 visible through pause and settings windows. Shadows occupy only the edges so
 they do not accidentally make the glass opaque. Copper/candy-cane borders, snow
 caps, holly, chrome headings and gold focus brackets match the scoreboard.
 
 Menus opened from a match show its frozen arena behind the glass. Nested windows
 from results suppress the results card in the underlay to avoid stacked menus.
-Title-side menus use the frozen winter backdrop. Frames and highlights are static,
-both UI sizes retain existing pagination, and no simulation/input rules change.
+Title-side menus use the frozen winter backdrop. The visible panel has a snowflake cursor
+and a slow selection sweep. Changing menus slides the previous panel out
+and the new panel in over 150 ms. Returning to gameplay clears panels
+immediately. Unfocused and nested menu clocks freeze. Animations Off makes
+transitions immediate and keeps the selected row clearly marked.
+F2 and Players show mode, arena schematic, weather and active slot inputs
+alongside the text. Custom maps use a generic schematic.
 
 Trees use five asymmetric branch whorls, drooping needle tips, shaded bark and
 broken snow pillows. Tree hits
@@ -310,6 +315,7 @@ the final pose; pause/results retain the current pose. No combat timings change.
 
 New matches, restarts/rematches and applied match setups begin with a three-second
 client presentation: profile-coloured portraits, local names and a large 3/2/1 count.
+GO occupies the final 300 ms of the same three seconds. Animations Off skips the stamp bounce.
 World, AI, combat timers and weather do not step during this introduction. It starts
 after the existing neutral-input gate, pauses in menus/on focus loss and resumes
 from its remaining time. Countdown clicks are discarded; on completion the normal
@@ -317,7 +323,7 @@ neutral gate prevents carried input from becoming an accidental first action.
 The count remains visible with Animations Off because it communicates match start.
 
 Accepted scoring briefly shows a player-coloured +1 badge when animations are on.
-Results show an animated winner portrait and a recap of all active slots. Both
+Results show an animated winner portrait and a row card for each active slot, with award ribbons below. Both
 UI sizes show scores (lives in Last Snowman Standing), hits/throws, accuracy,
 knockouts dealt/taken, walls, slide dodges, gifts and mode-specific time on one
 screen. Measure each column across all active rows and its header, including
@@ -335,8 +341,9 @@ with Animations Off. The frozen arena does not step.
 ## Completed winter presentation pass
 
 Title scenery adds dithered green/violet aurora curtains, a shaded pixel moon, three
-rolling snow/forest layers with slow parallax and a copper footrail. Existing
-chrome lettering and accumulating snow remain. The title clock drives all motion;
+rolling snow/forest layers with slow parallax and a copper footrail. The ice logo has bevels,
+snow caps, gold glints and a shine sweep. PRESS START blinks beside the
+immediately usable menu without adding a screen. F5 opens Players. The title clock drives all motion;
 Animations Off uses a fixed scene and nested menus retain the frozen backdrop.
 
 Map styles are selected only for known built-in IDs: Courtyard uses blue ice and
@@ -390,8 +397,12 @@ and marker counts identify players without color.
 Three and four players use compact scoreboard panels within the existing HUD
 rail at both UI sizes. Score, health, wall status, capture progress, power and
 hit notices follow each slot. A contested hill turns red regardless of which
-slots occupy it. The countdown shows all portraits and results show the ranked
-scores beside the winner. Tied scores share a rank. The arena uses the same full
+slots occupy it. The countdown shows all portraits and the recap stays in slot
+order. Compact Large uses S+ for slide ready, S followed by seconds for slide
+cooldown, W for wall count and a final number for wall cooldown. The two
+segmented meters remain visible during hill capture. Portrait chips use the
+profile’s idle sprite. Short bauble cracks and gold score changes use existing
+damage and score feedback. Match point adds crowns beside the timer. The arena uses the same full
 shared projection. Human readability and controller validation remain pending.
 
 

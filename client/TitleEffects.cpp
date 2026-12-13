@@ -42,7 +42,7 @@ private:
 C chrome(int y, double seconds)
 {
     constexpr std::array<C, 7> colors{{{83, 128, 173}, {144, 213, 226}, {245, 253, 244},
-                                     {107, 187, 213}, {45, 78, 121}, {157, 188, 223},
+                                     {107, 187, 213}, {61, 110, 178}, {157, 188, 223},
                                      {83, 128, 173}}};
     const float band =
         std::fmod(static_cast<float>(y) + static_cast<float>(seconds * 2), 48.0F) / 8;
@@ -63,11 +63,11 @@ TitleEffects::TitleEffects()
     // Collision uses the same bitmap as the menu font, including each letter's gaps.
     for (int x = 0; x < logoWidth; ++x)
     {
-        const int letter = x / (6 * logoScale), pixel = (x / logoScale) % 6;
-        if (pixel == 5) continue;
-        const auto& glyph = bitmap::glyphs[static_cast<std::size_t>(logo[letter] - 'A')];
-        for (int y = 0; y < 7; ++y)
-            if (glyph[static_cast<std::size_t>(y)] & (16U >> pixel))
+        const int letter = x / (9 * logoScale), pixel = (x / logoScale) % 9;
+        if (pixel == 8) continue;
+        const auto& glyph = bitmap::plate[static_cast<std::size_t>(logo[letter] - 'A')];
+        for (int y = 0; y < 8; ++y)
+            if (glyph[static_cast<std::size_t>(y)] & (128U >> pixel))
             {
                 columns_[static_cast<std::size_t>(x)].surface = logoTop + y * logoScale;
                 break;
@@ -238,28 +238,42 @@ void TitleEffects::drawLogo(sf::RenderTarget& target, bool animated) const
 {
     Pixels pixels(5000);
     const double seconds = animated ? static_cast<double>(tick_ % 216000) / 60 : 0;
-    for (std::size_t letter = 0; letter < logo.size(); ++letter)
+    const int sweep=animated ? static_cast<int>(tick_%300)*3-75 : -100;
+    for (std::size_t letter=0;letter<logo.size();++letter)
     {
-        const auto& glyph = bitmap::glyphs[static_cast<std::size_t>(logo[letter] - 'A')];
-        for (int y = 0; y < 7; ++y)
-            for (int x = 0; x < 5; ++x)
-                if (glyph[static_cast<std::size_t>(y)] & (16U >> x))
+        const auto& glyph=bitmap::plate[logo[letter]-'A'];
+        const auto ink=[&](int x,int y) {
+            return x>=0 && x<8 && y>=0 && y<8 && (glyph[y] & (128U>>x));
+        };
+        const int base=logoLeft+static_cast<int>(letter)*9*logoScale;
+        for (int pass=0;pass<2;++pass)
+            for (int y=0;y<8;++y)
+                for (int x=0;x<8;++x)
                 {
-                    const int left = logoLeft + (static_cast<int>(letter) * 6 + x) * logoScale;
-                    const int top = logoTop + y * logoScale;
-                    pixels.rect(left + 3, top + 4, logoScale, logoScale, C(7, 16, 33));
-                    pixels.rect(left - 1, top - 1, logoScale + 2, logoScale + 2, C(27, 54, 79));
-                }
-    }
-    for (std::size_t letter = 0; letter < logo.size(); ++letter)
-    {
-        const auto& glyph = bitmap::glyphs[static_cast<std::size_t>(logo[letter] - 'A')];
-        for (int y = 0; y < 7 * logoScale; ++y)
-            for (int x = 0; x < 5; ++x)
-                if (glyph[static_cast<std::size_t>(y / logoScale)] & (16U >> x))
-                {
-                    const int left = logoLeft + (static_cast<int>(letter) * 6 + x) * logoScale;
-                    pixels.rect(left, logoTop + y, logoScale, 1, chrome(y, seconds));
+                    if (!ink(x,y)) continue;
+                    const int left=base+x*logoScale, top=logoTop+y*logoScale;
+                    if (!pass)
+                    {
+                        pixels.rect(left-2,top-2,9,14,C(7,14,48));
+                        pixels.rect(left-1,top-1,7,10,C(40,77,145));
+                        continue;
+                    }
+                    for (int n=0;n<logoScale;++n)
+                    {
+                        const int row=y*logoScale+n;
+                        const int distance=std::abs(left-logoLeft+row/2-sweep);
+                        const auto color=distance<6 ? C(247,255,255) :
+                            distance<14 ? C(158,225,255) : chrome(row,seconds);
+                        pixels.rect(left,top+n,logoScale,1,color);
+                    }
+                    if (!ink(x-1,y)) pixels.rect(left,top,1,5,C(196,252,255));
+                    if (!ink(x+1,y)) pixels.rect(left+4,top,1,5,C(48,102,171));
+                    if (!ink(x,y+1)) pixels.rect(left,top+4,5,1,C(66,130,206));
+                    if (!ink(x,y-1))
+                    {
+                        pixels.rect(left,top-1,5,2,C(253,255,252));
+                        if (y==0) pixels.rect(left+1,top-2,3,2,C(245,254,255));
+                    }
                 }
     }
     if (animated)
@@ -273,6 +287,16 @@ void TitleEffects::drawLogo(sf::RenderTarget& target, bool animated) const
             pixels.rect(logoLeft + x, top, 1, depth + 1, C(218, 239, 236));
             pixels.rect(logoLeft + x, top, 1, 1, C(245, 253, 244));
         }
+    for (int i=0;i<4;++i)
+    {
+        const int phase=animated ? static_cast<int>((tick_+i*37)%140) : 0;
+        if (phase>=24) continue;
+        const int radius=1+(12-std::abs(phase-12))/2;
+        const int x=logoLeft+9+i*124, y=logoTop+(i%2 ? 39 : -2);
+        pixels.rect(x-radius,y,2*radius+1,1,C(255,195,55));
+        pixels.rect(x,y-radius,1,2*radius+1,C(255,220,85));
+        pixels.rect(x-1,y-1,3,3,C(255,255,220));
+    }
     pixels.draw(target);
 }
 

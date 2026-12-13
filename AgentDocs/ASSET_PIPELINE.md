@@ -2,7 +2,7 @@
 
 ## Formats and ownership
 
-- PNG textures; PCM WAV sound cues and streamed MP3 music; TTF fonts.
+- PNG textures; PCM WAV sound cues and streamed MP3 music; bitmap fonts.
 - Version-1 JSON maps and embedded LDtk import; see [maps and settings](MAPS_AND_SETTINGS.md).
 - Client ResourceManager owns cached textures, fonts, and audio buffers. Entities
   store logical asset IDs only; shared simulation never loads rendering assets.
@@ -18,8 +18,7 @@ pine PNG is retained as a legacy asset and is no longer loaded.
 The original pixel patterns and palettes are editable in
 `tools/player_sprite_art.py` (players) and `tools/generate_pixel_assets.py` (entry
 point and legacy pine); running the latter regenerates PNGs using only
-the Python standard library. Bitmap lettering and remaining pixel geometry are
-in `client/SceneRenderer.cpp`. Legacy DejaVu font files are retained but unused.
+the Python standard library. Legacy DejaVu font files are retained but unused.
 Outfit recolouring matches the seven exact team colours of the shipped P1 Blue
 and P2 Orange palettes. If `palette()` in `player_sprite_art.py` changes, update
 `client/PlayerStyle.hpp` to match, or those pixels will no longer recolour.
@@ -98,3 +97,20 @@ for Arcade and CRT. The five nearest samples come from the finished native
 frame. The monitor mask uses output pixels. Clean bypasses the shader, as does
 a shader load failure. The standard build, stage and competition packages copy
 the source unchanged. Check all three styles with `--settings FILE --screenshot FILE.png`.
+
+## Cabinet lettering
+
+Run `python3 tools/cabinet_font.py` from the checkout to regenerate both
+`assets/fonts/cabinet.png` and `client/BitmapFont.hpp`. The standard-library
+script contains original hexadecimal row masks, with the highest used bit on
+the left. The preview has 16 columns of 10×10 cells. The first seven rows
+hold printable ASCII and left/up/right/down arrows, the next three contain
+A–Z and digits, and the final row holds score digits and a colon. The generated
+header embeds the same masks and metrics (5×7 body, 8×8 plate, 6×7 register,
+one extra pixel of advance). Commit both outputs when changing the lettering.
+
+The renderer batches integer rectangles from the header, so packaged builds
+need no external font or PNG decoding for text. The PNG is a reference sheet.
+MatchHud supplies the chrome and gold ramps. TitleEffects uses the plate masks
+for both the bevel and snow contacts. The menu icons are hand-drawn masks in
+MatchHud. No shading or animation is baked into the font.

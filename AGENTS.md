@@ -148,3 +148,8 @@ the same shader pass in screenshots and live play, with a Clean fallback.
 Title rolls, short match/results reveals and match-point warmth are client-only.
 Animations Off cuts immediately and holds warmth steady. Human readability
 testing across monitors remains pending.
+
+The client uses generated cabinet lettering, portrait scoreboards, chrome
+readouts, a capped ice logo and sliding menu panels. Regenerate the font with
+`python3 tools/cabinet_font.py`. GO fits inside the original countdown.
+Animations Off keeps static cues. Human readability playtests remain pending.

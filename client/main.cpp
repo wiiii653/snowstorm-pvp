@@ -148,7 +148,7 @@ int run(int argc, char* argv[])
     if (writeSettings) { snowstorm::saveSettings(settingsPath,settings); return 0; }
     if (exportMap) { snowstorm::saveArena(*exportMap,selectedArena); return 0; }
     const snowstorm::ResourceManager resources(assetRoot);
-    const snowstorm::SceneRenderer renderer(resources);
+    snowstorm::SceneRenderer renderer(resources);
     snowstorm::TitleEffects titleEffects;
     sf::RenderTexture pixelFrame({snowstorm::SceneRenderer::pixelWidth,
                                    snowstorm::SceneRenderer::pixelHeight});
@@ -946,6 +946,7 @@ int run(int argc, char* argv[])
             snowstorm::PlayOverlay overlay;
             overlay.selected=menu.selected;
             overlay.introCount=matchIntro.count();
+            overlay.introRemaining=matchIntro.remaining;
             overlay.victoryTick=static_cast<snowstorm::Tick>(victorySeconds*30);
             overlay.backgroundOnly=backgroundOnly;
             overlay.waitingForRelease=waitForRelease && menu.screen==Screen::Playing;
@@ -964,6 +965,9 @@ int run(int argc, char* argv[])
         const bool menuWindow=menu.screen==Screen::Players || menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
             menu.screen==Screen::PadBindings || menu.screen==Screen::Settings ||
             menu.screen==Screen::Controls || menu.screen==Screen::ControllerTest;
+        renderer.beginMenuFrame(attract.current() ? Screen::Playing : menu.screen,elapsed,
+                                window.hasFocus(),settings.animations);
+        auto& menuFrame=renderer.menuTarget(pixelFrame);
         if (menuWindow)
         {
             if (titleMusic)
@@ -974,19 +978,19 @@ int run(int argc, char* argv[])
             else drawMatchFrame(false,true);
         }
         if (menu.screen==Screen::Players)
-            renderer.drawPlayers(pixelFrame,playersDraft,profileSlot,menu.selected,nameEntry,
+            renderer.drawPlayers(menuFrame,playersDraft,profileSlot,menu.selected,nameEntry,
                                  static_cast<snowstorm::Tick>(previewSeconds*30),profileStatus);
         else if (menu.screen==Screen::Accessibility)
-            renderer.drawAccessibility(pixelFrame,accessDraft,menu.selected,accessStatus,true);
+            renderer.drawAccessibility(menuFrame,accessDraft,menu.selected,accessStatus,true);
         else if (menu.screen==Screen::KeyBindings || menu.screen==Screen::PadBindings)
-            renderer.drawBindings(pixelFrame,accessDraft,menu.screen==Screen::PadBindings,
+            renderer.drawBindings(menuFrame,accessDraft,menu.screen==Screen::PadBindings,
                                   menu.selected,capturingBinding,bindingStatus,true);
         else if (menu.screen==Screen::Settings)
-            renderer.drawSettings(pixelFrame,draft,menu.selected,setupStatus,true,controllers.labels());
+            renderer.drawSettings(menuFrame,draft,menu.selected,setupStatus,true,controllers.labels());
         else if (menu.screen==Screen::Controls)
-            renderer.drawControls(pixelFrame,settings,menu.controlsPage,true);
+            renderer.drawControls(menuFrame,settings,menu.controlsPage,true);
         else if (menu.screen==Screen::ControllerTest)
-            renderer.drawControllerTest(pixelFrame,pads,controllers.labels(),controllers.names(),true,diagnosticsFirst);
+            renderer.drawControllerTest(menuFrame,pads,controllers.labels(),controllers.names(),true,diagnosticsFirst);
         else if (const auto* exhibition=attract.current())
         {
             snowstorm::PlayOverlay overlay;
@@ -1006,6 +1010,7 @@ int run(int argc, char* argv[])
             renderer.drawTitle(pixelFrame,titleEffects,!audio || audio->muted(),settings,
                                menu.selected,controllers.labels());
         else drawMatchFrame(menu.screen==Screen::Paused);
+        renderer.finishMenuFrame(pixelFrame);
         if (!attract.current()) display.reveal(pixelFrame,menu.screen,transition);
         const auto& visibleWorld=attract.current() ? attract.current()->world : world;
         const float warmth=(attract.current() || menu.screen==Screen::Playing) && snowstorm::matchPointMask(visibleWorld)

@@ -44,63 +44,16 @@ void rect(sf::RenderTarget& target, V pos, V size, C color)
 
 void text(sf::RenderTarget& target, std::string_view value, V position, C color, int scale = 1, int tracking = 0)
 {
-    for (const char c : value)
-    {
-        const int index = c >= 'A' && c <= 'Z' ? c - 'A' :
-                          c >= '0' && c <= '9' ? 26 + c - '0' : -1;
-        if (index >= 0)
-        {
-            for (int y = 0; y < 7; ++y)
-                for (int x = 0; x < 5; ++x)
-                    if (snowstorm::bitmap::glyphs[static_cast<std::size_t>(index)]
-                                                [static_cast<std::size_t>(y)] & (16U >> x))
-                        rect(target, position + V{static_cast<float>(x * scale), static_cast<float>(y * scale)},
-                             {static_cast<float>(scale), static_cast<float>(scale)}, color);
-        }
-        else if (c == ':')
-        {
-            rect(target,position+V{2.0F*scale,2.0F*scale},
-                 {static_cast<float>(scale),static_cast<float>(scale)},color);
-            rect(target,position+V{2.0F*scale,5.0F*scale},
-                 {static_cast<float>(scale),static_cast<float>(scale)},color);
-        }
-        else if (c == '.')
-        {
-            rect(target,position+V{2.0F*scale,6.0F*scale},
-                 {static_cast<float>(scale),static_cast<float>(scale)},color);
-        }
-        else if (c == '%')
-        {
-            for (int i=0;i<5;++i)
-                rect(target,position+V{static_cast<float>((4-i)*scale),static_cast<float>((i+1)*scale)},
-                     {static_cast<float>(scale),static_cast<float>(scale)},color);
-            rect(target,position,{2.0F*scale,2.0F*scale},color);
-            rect(target,position+V{3.0F*scale,5.0F*scale},{2.0F*scale,2.0F*scale},color);
-        }
-        else if (c == '+')
-        {
-            rect(target,position+V{0,3.0F*scale},{5.0F*scale,static_cast<float>(scale)},color);
-            rect(target,position+V{2.0F*scale,1.0F*scale},{static_cast<float>(scale),5.0F*scale},color);
-        }
-        else if (c == '-' || c == '/')
-        {
-            if (c == '-') rect(target, position + V{0, 3.0F * scale}, {5.0F * scale, static_cast<float>(scale)}, color);
-            else for (int i = 0; i < 5; ++i)
-                rect(target, position + V{static_cast<float>((4-i)*scale), static_cast<float>((i+1)*scale)},
-                     {static_cast<float>(scale), static_cast<float>(scale)}, color);
-        }
-        position.x += static_cast<float>(6 * scale + tracking);
-    }
+    snowstorm::drawBitmapText(target,value,position,color,scale,tracking);
 }
 void panel(sf::RenderTarget& target, V position, V size)
 {
     snowstorm::drawMenuPanel(target,position,size);
 }
-void menuRow(sf::RenderTarget& target, std::string_view label, float y, bool selected, int scale = 1)
+void menuRow(sf::RenderTarget& target, std::string_view label, float y, bool selected, int scale, int tick)
 {
-    if (selected) snowstorm::drawMenuSelection(target,{190,y-5},{260,20});
-    text(target,label,{320-static_cast<float>(label.size())*3*scale,y},selected ? blue : white,scale);
-    if (selected) text(target,"+",{199,y},C(239,199,119),scale);
+    if (selected) snowstorm::drawMenuSelection(target,{190,y-(scale==1 ? 6.0F : 3.0F)},{260,19},tick);
+    text(target,label,{320-static_cast<float>(label.size())*3*scale,y},selected ? C(255,228,138) : white,scale);
 }
 void shadow(sf::RenderTarget& target, V p, float width)
 {
@@ -884,7 +837,7 @@ void centered(sf::RenderTarget& target, std::string_view label, float y, C color
     text(target,label,{320-static_cast<float>(label.size())*3*scale,y},color,scale);
 }
 void optionsList(sf::RenderTarget& target, std::string_view title, const std::vector<std::string>& rows,
-                 int selected, int scale, std::string_view status, std::string_view footer, bool preserveBackground)
+                 int selected, int scale, std::string_view status, std::string_view footer, bool preserveBackground, int tick)
 {
     snowstorm::prepareMenuBackground(target,preserveBackground);
     panel(target,{28,18},{584,324});
@@ -896,10 +849,10 @@ void optionsList(sf::RenderTarget& target, std::string_view title, const std::ve
     for (int i=first;i<last;++i)
     {
         const float y=70+static_cast<float>(i-first)*spacing;
-        if (i==selected) snowstorm::drawMenuSelection(target,{47,y-4},{544,scale==2 ? 21.0F : 16.0F});
+        if (i==selected) snowstorm::drawMenuSelection(target,{35,y-4},{558,scale==2 ? 21.0F : 16.0F},tick);
         auto value=rows[static_cast<std::size_t>(i)];
         for (auto& c:value) if (c>='a' && c<='z') c=static_cast<char>(c-'a'+'A');
-        text(target,value.substr(0,static_cast<std::size_t>(86/scale)),{54,y},i==selected ? blue : white,scale);
+        text(target,value.substr(0,static_cast<std::size_t>(86/scale)),{54,y},i==selected ? C(255,229,138) : white,scale);
     }
     const auto range=std::to_string(first+1)+"-"+std::to_string(last)+"/"+std::to_string(rows.size());
     text(target,range,{592-static_cast<float>(range.size())*6*scale,36},blue,scale);
@@ -934,10 +887,10 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("PAD A/B/X/Y MEANS CROSS/CIRCLE/SQUARE/TRIANGLE ON PLAYSTATION");
     paragraphs.push_back("ENTER OR A SELECTS / ESC OR B GOES BACK / START PAUSES");
     paragraphs.push_back("F4 ACCESSIBILITY REBINDS CONTROLS AND SETS VOLUME AND UI SIZE");
-    paragraphs.push_back("F5 PLAYER STYLE GIVES EACH PLAYER A DIFFERENT OUTFIT COLOUR");
+    paragraphs.push_back("F5 PLAYERS GIVES EACH PLAYER A DIFFERENT OUTFIT COLOUR");
     paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
     paragraphs.push_back("FREE FOR ALL SCORES ONE POINT PER OPPONENT ELIMINATION");
-    paragraphs.push_back("KING OF THE HILL / STAND ALONE IN THE RING FOR TWO SECONDS OF TOTAL CAPTURE PER POINT");
+    paragraphs.push_back("KING OF THE HILL / STAND ALONE IN THE RING FOR ONE SECOND OF TOTAL CAPTURE PER POINT");
     paragraphs.push_back("CONTESTED HILLS PAUSE CAPTURE / KNOCKOUTS DO NOT SCORE / FOLLOW THE DASHED NEXT RING");
     paragraphs.push_back("PRESENTS DROP EVERY EIGHT SECONDS / WALK OVER ONE TO REPLACE YOUR POWER");
     paragraphs.push_back("GIANT SNOWBALL / TWO WIDER THROWS DEAL TWO DAMAGE");
@@ -950,6 +903,7 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("RAIN MELTS WALLS TWICE AS FAST AND LENGTHENS NEW SLIDES TO 1.8 SECONDS");
     paragraphs.push_back("SNOW HALVES WALL MELTING AND SHORTENS NEW SLIDES TO 0.9 SECONDS");
     paragraphs.push_back("BLIZZARD WIND BENDS ALL SNOWBALLS / WATCH THE WIND ARROW / WIND CHANGES EVERY FIVE SECONDS");
+    paragraphs.push_back("HUD S+ SLIDE READY / S NUMBER RECHARGE SECONDS / W WALL COUNT THEN RECHARGE SECONDS");
     paragraphs.push_back("SLIDE LOCKS TRAVEL / AIM AND SHOOT WHILE SLIDING");
     paragraphs.push_back("SLIDE ABSORBS OPPONENT SHOTS / SNOWMEN STILL HURT");
     paragraphs.push_back(settings.slideBalance==SlideBalance::Classic ? "CLASSIC THREE RAPID SHOTS / THREE SECOND COOLDOWN" : "TACTICAL ONE RAPID SHOT / FIVE SECOND COOLDOWN");
@@ -983,6 +937,42 @@ std::vector<std::string> helpLines(const Settings& settings)
     return lines;
 }
 }
+void SceneRenderer::beginMenuFrame(LocalScreen screen, double elapsed, bool focused, bool enabled)
+{
+    if (screen!=motion_.screen)
+    {
+        outgoing_=motion_.screen!=LocalScreen::Playing;
+        front_=1-front_;
+    }
+    motion_.update(screen,elapsed,focused,enabled);
+    if (screen==LocalScreen::Playing) return; // Never obscure resumed play with an outgoing menu.
+    auto& buffer=panels_[front_];
+    if (!buffer) buffer.emplace(sf::Vector2u{pixelWidth,pixelHeight});
+    buffer->clear(sf::Color::Transparent);
+}
+
+sf::RenderTarget& SceneRenderer::menuTarget(sf::RenderTarget& fallback) const
+{
+    return motion_.screen==LocalScreen::Playing ? fallback : *panels_[front_];
+}
+
+void SceneRenderer::finishMenuFrame(sf::RenderTarget& target) const
+{
+    if (motion_.screen==LocalScreen::Playing) return;
+    panels_[front_]->display();
+    const int offset=motion_.offset();
+    const auto layer=[&](std::size_t index,int dy,int opacity) {
+        sf::Sprite sprite(panels_[index]->getTexture());
+        sprite.setPosition({0,static_cast<float>(dy)});
+        const auto alpha=static_cast<std::uint8_t>(opacity);
+        sprite.setColor({alpha,alpha,alpha,alpha});
+        // Drawing translucent primitives to transparent black premultiplies RGB.
+        target.draw(sprite,sf::BlendMode(sf::BlendMode::Factor::One,sf::BlendMode::Factor::OneMinusSrcAlpha));
+    };
+    if (outgoing_ && offset) layer(1-front_,offset-18,offset*12);
+    layer(front_,offset,255-offset*9);
+}
+
 void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effects, bool muted,
                               const Settings& settings, int selected,
                               const std::array<std::string,maxPlayers>& controllers) const
@@ -991,7 +981,7 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
     const bool animated=settings.animations;
     target.clear(C(18,27,49));
     effects.drawBackdrop(target,animated);
-    panel(target,{60,104},{520,234});
+
     // The title's 60 Hz clock drives a catch-and-return volley over the lettering.
     constexpr int halfCycle=120;
     const int time=animated ? static_cast<int>(effects.tick()%(2*halfCycle)) : 0;
@@ -1028,33 +1018,58 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
         rect(target,p-V{2,4},{4,7},white);
     }
     effects.drawLogo(target,animated);
-    centered(target,settings.mode==MatchMode::LastSnowmanStanding ? "LAST SNOWMAN STANDING" : "LOCAL SNOWBALL SHOWDOWN",85,blue,2);
+    auto& face=menuTarget(target);
+    panel(face,{36,104},{568,234});
+    rect(face,{176,83},{288,18},C(12,21,49));
+    centered(face,"LOCAL SNOWBALL SHOWDOWN",85,C(224,251,255),2);
+
     if (settings.playerCount==2)
     {
         const std::string choice=settings.opponent==Opponent::Computer ?
             "COMPUTER / "+std::string(difficultyName(settings.difficulty)) : "HUMAN OPPONENT";
-        centered(target,choice,112,orange,scale);
-        centered(target,"LEFT RIGHT CHANGES OPPONENT",133,snow,scale);
+        centered(face,choice,112,orange,scale);
+        centered(face,"\1 \3 CHANGES OPPONENT",131,snow,scale);
     }
     else
     {
-        centered(target,std::to_string(settings.playerCount)+" LOCAL PLAYERS",112,orange,scale);
-        centered(target,"F2 CHANGES PLAYER SLOTS",133,snow,scale);
+        centered(face,std::to_string(settings.playerCount)+" LOCAL PLAYERS",112,orange,scale);
+        centered(face,"F2 CHANGES PLAYER SLOTS",131,snow,scale);
+    }
+    if (settings.mode==MatchMode::LastSnowmanStanding)
+        centered(face,"LAST SNOWMAN STANDING",75,orange);
+    for (const int side:{120,520})
+    {
+        const float left=static_cast<float>(side-51);
+        rect(face,{left,182},{102,51},C(133,79,63));
+        rect(face,{left+1,183},{100,49},C(17,37,77));
+        rect(face,{left+5,182},{92,1},C(255,209,111));
+        rect(face,{left+5,231},{92,1},C(220,154,83));
+        const auto top=side==120 ? "PRESS" : "F6";
+        const auto bottom=side==120 ? "START" : "DEMO";
+        const C tint=side==120 ? C(255,221,119) : blue;
+        if (side==120 && animated && effects.tick()%90>=65)
+        {
+            text(face,"\3 A \1",{left+21,200},tint,2);
+            continue;
+        }
+        text(face,top,{left+(side==120 ? 21 : 39),191},tint,2);
+        text(face,bottom,{left+(side==120 ? 21 : 27),211},white,2);
     }
     constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","PLAYERS","QUIT"};
-    for (int i=0;i<6;++i) menuRow(target,rows[static_cast<std::size_t>(i)],150+static_cast<float>(i)*20,i==selected,scale);
+    for (int i=0;i<6;++i) menuRow(face,rows[static_cast<std::size_t>(i)],150+static_cast<float>(i)*20,i==selected,scale,motion_.tick());
     for (std::size_t slot=0;slot<settings.playerCount;++slot)
     {
         const auto input=settings.type(slot)==Opponent::Computer ? "CPU" :
             !controllers[slot].empty() ? controllers[slot] : settings.keyboard(slot) ? "KEYBOARD" : "NO PAD";
         const auto label="P"+std::to_string(slot+1)+" "+input;
-        const float spacing=520.0F/static_cast<float>(settings.playerCount);
-        const float x=60+(static_cast<float>(slot)+.5F)*spacing-label.size()*3*scale;
-        text(target,label,{x,270},playerAccent(settings.players[slot]),scale);
+        const float spacing=552.0F/static_cast<float>(settings.playerCount);
+        const float x=44+(static_cast<float>(slot)+.5F)*spacing-label.size()*3*scale;
+        text(face,label,{x,270},playerAccent(settings.players[slot]),scale);
     }
-    centered(target,"UP DOWN SELECT / ENTER A CONFIRM",294,snow,scale);
-    centered(target,scale==2 ? "F1 HELP / F2 SETUP / F4 F5" : "F1 HELP / F2 SETUP / F4 OPTIONS / F5 STYLE",318,snow,scale);
-    centered(target,muted ? "M SOUND OFF / F6 WATCH DEMO" : "M SOUND ON / F6 WATCH DEMO",346,blue);
+    centered(face,"UP DOWN SELECT / ENTER A CONFIRM",294,snow,scale);
+    centered(face,"F1 HELP / F2 SETUP / F4 OPTIONS / F5 PLAYERS",318,snow,scale);
+    rect(face,{146,340},{348,18},C(12,21,49));
+    centered(face,muted ? "M SOUND OFF / F6 WATCH DEMO" : "M SOUND ON / F6 WATCH DEMO",scale==2 ? 342 : 346,white,scale);
     if (animated) effects.drawSnow(target);
 }
 int SceneRenderer::controlsPages(const Settings& settings)
@@ -1085,6 +1100,7 @@ void SceneRenderer::drawPlayers(sf::RenderTarget& target, const Settings& draft,
     const int scale=draft.uiScale;
     panel(target,{28,18},{584,324});
     drawMenuHeading(target,"PLAYERS",{54,34});
+    drawSetupIcons(target,draft);
     text(target,std::to_string(slot+1)+"/4",{540,35},blue,scale);
     const auto& profile=draft.players[slot];
     const auto accent=playerAccent(profile);
@@ -1097,14 +1113,14 @@ void SceneRenderer::drawPlayers(sf::RenderTarget& target, const Settings& draft,
     for (std::size_t i=0;i<rows.size();++i)
     {
         const float y=83+static_cast<float>(i)*34;
-        if (static_cast<int>(i)==selected) drawMenuSelection(target,{48,y-6},{294,25});
+        if (static_cast<int>(i)==selected) drawMenuSelection(target,{41,y-6},{301,25},motion_.tick());
         text(target,rows[i],{60,y},static_cast<int>(i)==selected ? accent : white,scale);
         if (i==1 && entry)
             rect(target,{60+rows[i].size()*6.0F*scale,y+6.0F*scale},{4.0F*scale,2},accent);
         if (i==2)
             for (std::size_t n=0;n<playerColorIds.size();++n)
             {
-                const float x=237+static_cast<float>(n)*15;
+                const float x=245+static_cast<float>(n)*15;
                 if (n==profile.colorId) rect(target,{x-2,y-2},{14,14},white);
                 const C swatch((playerSprite::palettes[n][0]<<8)|255);
                 rect(target,{x,y},{10,10},swatch);
@@ -1144,7 +1160,7 @@ void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& 
         std::string("LOCAL MATCH LOG  ")+(settings.matchLog ? "ON" : "OFF"),
         std::string("DISPLAY STYLE  ")+(settings.displayStyle==DisplayStyle::Clean ? "CLEAN" :
             settings.displayStyle==DisplayStyle::CRT ? "CRT" : "ARCADE")};
-    optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground);
+    optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground,motion_.tick());
 }
 void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
                                  bool capturing, std::string_view status, bool preserveBackground) const
@@ -1156,7 +1172,7 @@ void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& setti
                 (pad ? padNames(settings.padBindings[p][a]) : std::string(keyName(settings.keyboardBindings[p][a]))));
     rows.push_back("RESTORE DEFAULT BINDINGS");
     optionsList(target,pad ? "PAD BINDINGS" : "KEYBOARD BINDINGS",rows,selected,settings.uiScale,status,
-                capturing ? "PRESS CONTROL / ESC CANCEL" : "ENTER A REBIND / ESC B BACK",preserveBackground);
+                capturing ? "PRESS CONTROL / ESC CANCEL" : "ENTER A REBIND / ESC B BACK",preserveBackground,motion_.tick());
 }
 
 void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paused,
@@ -1322,7 +1338,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     drawPrecipitation(target,world,weather,true,effects);
     const bool showNotices=!paused && (!overlay.backgroundOnly || overlay.exhibition) &&
         world.result()==MatchResult::Playing;
-    drawMatchHud(target,world,controllers,overlay,effects,muted,showNotices);
+    drawMatchHud(target,world,controllers,overlay,effects,muted,showNotices,resources_,feedback);
     if (!overlay.backgroundOnly && !paused && world.result()==MatchResult::Playing &&
         overlay.introCount==0 && !overlay.waitingForRelease)
         for (std::size_t slot=0;slot<world.players().size();++slot)
@@ -1331,7 +1347,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 constexpr std::array<float,maxPlayers> compactCenters{61,178,462,579};
                 const bool duel=world.players().size()==2;
                 const float center=duel ? 320.0F : compactCenters[slot];
-                const float y=duel ? 80+static_cast<float>(slot)*15 : 78.0F;
+                const bool warning=world.hill() && world.hill()->movesAt>world.tick() &&
+                    world.hill()->movesAt-world.tick()<=World::hillWarningTicks;
+                const float y=duel ? (warning ? 97 : 80)+static_cast<float>(slot)*15 : 78.0F;
                 const auto label=duel ? overlay.players[slot].name+" SCORES +1" :
                     "P"+std::to_string(slot+1)+" +1";
                 const float width=static_cast<float>(label.size()*6+8);
@@ -1340,10 +1358,12 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             }
     if (!overlay.backgroundOnly && !paused && !overlay.waitingForRelease && overlay.introCount>0)
     {
-        panel(target,{80,105},{480,150});
+        const bool duel=world.players().size()==2;
+        const bool wide=!duel && overlay.uiScale==2;
+        panel(target,wide ? V{12,105} : V{52,105},wide ? V{616,164} : V{536,150});
         const std::string_view heading=world.rules().mode==MatchMode::LastSnowmanStanding ?
             "LAST SNOWMAN STANDING" : "SNOWBALL SHOWDOWN";
-        drawMenuHeading(target,heading,{320-6.0F*heading.size(),116},2);
+        drawMenuHeading(target,heading,{320-9.0F*heading.size(),116},2);
         for (std::size_t slot=0;slot<world.players().size();++slot)
         {
             const auto& profile=overlay.players[slot];
@@ -1351,24 +1371,31 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 playerSprite::idle*playerSprite::height},
                 {playerSprite::width,playerSprite::height}));
             portrait.setScale({2,2});
-            constexpr std::array<float,maxPlayers> centers{132,223,417,508};
-            const bool duel=world.players().size()==2;
-            const float x=duel ? (slot==0 ? 176.0F : 464.0F) : centers[slot];
-            const int scale=duel ? 2 : 1;
+            constexpr std::array<float,maxPlayers> centers{110,201,439,530};
+            constexpr std::array<float,maxPlayers> wideCenters{81,196,444,559};
+            const float x=duel ? (slot==0 ? 176.0F : 464.0F) : wide ? wideCenters[slot] : centers[slot];
+            const int scale=duel ? 2 : overlay.uiScale;
             portrait.setPosition({x-28,146});
             target.draw(portrait);
-            const auto label=playerLabel(slot,profile);
+            const auto label=wide ? "P"+std::to_string(slot+1) : playerLabel(slot,profile);
             text(target,label,{x-label.size()*3*scale,224},playerAccent(profile),scale);
+            if (wide && label!=profile.name)
+                text(target,profile.name,{x-profile.name.size()*5.5F,242},white,2,-1);
         }
-        centered(target,std::to_string(overlay.introCount),156,white,6);
-        centered(target,"GET READY",224,snow,2);
+        const bool go=overlay.introRemaining>0 && overlay.introRemaining<=0.3;
+        const auto stamp=go ? "GO" : std::to_string(overlay.introCount);
+        const double age=(go ? 0.3 : overlay.introCount)-overlay.introRemaining;
+        const int bounce=!effects ? 0 : age<0.08 ? -6 : age<0.16 ? 3 : age<0.23 ? -1 : 0;
+        drawMenuHeading(target,stamp,{320-36.0F*stamp.size(),148.0F+bounce},8);
+        centered(target,go ? "PLAY" : "GET READY",224,snow,2);
     }
+    auto& face=menuTarget(target);
     if (!overlay.backgroundOnly && world.result()!=MatchResult::Playing)
     {
-        drawMenuScrim(target);
+        drawMenuScrim(face);
         const int scale=overlay.uiScale;
-        panel(target,{22,16},{596,328});
-        drawMenuHeading(target,"MATCH COMPLETE",{320-14*3.0F*scale,26},scale);
+        panel(face,{22,16},{596,328});
+        drawMenuHeading(face,"MATCH COMPLETE",{194,28},2);
         const auto result=world.result();
         const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
         const auto reason=[&]() -> std::string_view {
@@ -1388,17 +1415,17 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 (playerSprite::victoryFirst+
                  playerSprite::victoryPose(overlay.victoryTick,effects))*playerSprite::height},
                 {playerSprite::width,playerSprite::height}));
-            rect(target,{83,88},{40,5},C(232,175,72));
+            rect(face,{83,88},{40,5},C(232,175,72));
             champion.setPosition({89,53});
-            target.draw(champion);
-            centered(target,playerLabel(winner,profile)+" WINS",54,accents[winner],2);
+            face.draw(champion);
+            centered(face,playerLabel(winner,profile)+" WINS",54,accents[winner],2);
         }
-        else centered(target,"MATCH DRAW",54,white,2);
-        centered(target,reason(),76,blue,scale);
-        centered(target,survival ? "LAST SNOWMAN STANDING" :
+        else centered(face,"MATCH DRAW",54,white,2);
+        centered(face,reason(),76,blue,scale);
+        centered(face,survival ? "LAST SNOWMAN STANDING" :
                  world.hill() ? "KING OF THE HILL / FIRST TO "+std::to_string(world.rules().scoreLimit) : "FREE FOR ALL",94,snow,scale);
 
-        rect(target,{34,111},{580,112},ink);
+        rect(face,{34,111},{572,112},C(10,21,45));
         using RecapRow=std::array<std::string,9>;
         std::array<RecapRow,maxPlayers+1> table;
         table[0]={"PLAYER",survival ? "LIFE" : "PTS","HITS","ACC","KO","WALL","DODGE","GIFT",
@@ -1425,65 +1452,84 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         for (const auto& row:table)
             for (std::size_t col=0;col<widths.size();++col)
                 widths[col]=std::max(widths[col],row[col].size());
-        constexpr int available=568;
+        constexpr int available=550;
         const int chars=std::accumulate(widths.begin(),widths.end(),0);
         const int gaps=static_cast<int>(widths.size())-1;
-        const int size=scale==2 && chars*11+gaps*3<=available ? 2 : 1;
+        const int size=scale==2 && chars*11+gaps*2<=available ? 2 : 1;
         const int advance=size==2 ? 11 : 6;
         const float gap=static_cast<float>(available-chars*advance)/gaps;
         for (std::size_t row=0;row<=world.players().size();++row)
         {
-            float left=40;
+            const bool duel=world.players().size()==2;
+            const float top=113+21.0F*row+(duel && row ? 8+18*(row-1) : 0);
+            if (row)
+            {
+                const auto color=accents[row-1];
+                rect(face,{36,top},{568,19},C(30,51,87));
+                rect(face,{36,top},{4,19},color);
+                rect(face,{40,top},{564,1},C(61,94,136));
+                rect(face,{600,top+1},{4,17},color);
+                for (std::size_t mark=0;mark<row;++mark)
+                    rect(face,{42,top+2+4.0F*mark},{3,2},color);
+            }
+            float left=48;
             for (std::size_t col=0;col<widths.size();++col)
             {
                 const auto& value=table[row][col];
                 const float x=left+(col==0 ? 0 : (widths[col]-value.size())*advance*0.5F);
                 const auto color=row==0 ? blue : col==0 ? accents[row-1] : white;
-                text(target,value,{x,116+21.0F*row},color,size,advance-6*size);
+                text(face,value,{x,top+(size==2 ? 3 : 6)},color,size,advance-6*size);
                 left+=widths[col]*advance+gap;
             }
         }
-        centered(target,survival ? "HITS / THROWS     KO / KO TAKEN     SURVIVAL IN SECONDS" :
-                 world.hill() ? "HITS / THROWS     KO / KO TAKEN     HILL IN SECONDS" :
-                 "HITS / THROWS     KO / KO TAKEN",226,blue);
+        centered(face,survival ? "HITS/THROWS   KO/KO TAKEN   SURVIVAL SECONDS" :
+                 world.hill() ? "HITS/THROWS   KO/KO TAKEN   HILL SECONDS" :
+                 "HITS/THROWS   KO/KO TAKEN",220,blue,scale);
         constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
         for (std::size_t i=0;i<rows.size();++i)
         {
             const float y=243+18.0F*i;
             const bool focus=static_cast<int>(i)==overlay.selected;
-            if (focus) drawMenuSelection(target,{36,y-3},{222,17});
-            text(target,rows[i],{54,y},focus ? blue : white,scale);
+            if (focus) drawMenuSelection(face,{36,y-3},{222,17},motion_.tick());
+            text(face,rows[i],{54,y},focus ? blue : white,scale);
         }
         const auto awards=matchAwards(world);
         if (!awards.empty())
         {
-            text(target,"MATCH AWARDS",{290,243},C(255,222,139),scale);
+            text(face,"MATCH AWARDS",{310,239},C(255,222,139),scale);
             for (std::size_t i=0;i<awards.size();++i)
             {
                 const auto& award=awards[i];
                 const auto label=std::string(award.title)+" / P"+std::to_string(award.slot+1);
-                text(target,label,{290,264+16.0F*i},accents[award.slot],scale);
+                const float y=256+20.0F*i;
+                rect(face,{284,y},{295,18},C(123,36,67));
+                rect(face,{280,y+4},{303,10},C(168,55,72));
+                rect(face,{289,y},{285,18},C(93,30,61));
+                rect(face,{289,y},{285,1},C(249,183,91));
+                rect(face,{295,y+4},{10,10},C(255,178,53));
+                rect(face,{297,y+5},{6,5},C(255,246,170));
+                text(face,label,{310,y+(scale==2 ? 2 : 5)},white,scale);
             }
         }
-        text(target,"ENTER A SELECT / ESC B TITLE",{264,321},blue,scale);
+        text(face,"ENTER A SELECT / ESC B TITLE",{264,320},blue,scale);
 
     }
     if (!overlay.backgroundOnly && paused && world.result()==MatchResult::Playing)
     {
-        drawMenuScrim(target);
-        panel(target,{overlay.uiScale==2 ? 80.0F : 174.0F,64},{overlay.uiScale==2 ? 480.0F : 292.0F,266});
-        drawMenuHeading(target,"SNOW BREAK",{260,78});
-        centered(target,world.players().size()==2 ? "BOTH PLAYERS PAUSED" : "ALL PLAYERS PAUSED",101,blue,overlay.uiScale);
+        drawMenuScrim(face);
+        panel(face,{overlay.uiScale==2 ? 80.0F : 174.0F,58},{overlay.uiScale==2 ? 480.0F : 292.0F,280});
+        drawMenuHeading(face,"SNOW BREAK",{230,78});
+        centered(face,world.players().size()==2 ? "BOTH PLAYERS PAUSED" : "ALL PLAYERS PAUSED",101,blue,overlay.uiScale);
         constexpr std::array rows{"RESUME","RESTART MATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","SWAP CONTROLLERS","TITLE SCREEN"};
-        for (int i=0;i<7;++i) menuRow(target,rows[static_cast<std::size_t>(i)],127+static_cast<float>(i)*23,i==overlay.selected,overlay.uiScale);
-        centered(target,overlay.uiScale==2 ? "A ENTER SELECT / B RESUME" : "UP DOWN / D-PAD SELECT / A ENTER CONFIRM",292,white,overlay.uiScale);
-        centered(target,"START RESUME / Q TITLE",314,blue,overlay.uiScale);
+        for (int i=0;i<7;++i) menuRow(face,rows[static_cast<std::size_t>(i)],127+static_cast<float>(i)*23,i==overlay.selected,overlay.uiScale,motion_.tick());
+        centered(face,overlay.uiScale==2 ? "A ENTER SELECT / B RESUME" : "UP DOWN / D-PAD SELECT / A ENTER CONFIRM",292,white,overlay.uiScale);
+        centered(face,"START RESUME / Q TITLE",311,blue,overlay.uiScale);
     }
     if (!overlay.backgroundOnly && !paused && world.result()==MatchResult::Playing && overlay.waitingForRelease)
     {
-        panel(target,{80,140},{480,70});
+        panel(target,{40,140},{560,70});
         drawMenuHeading(target,"RELEASE CONTROLS TO CONTINUE",
-                        {320-28*3.0F*overlay.uiScale,151},overlay.uiScale);
+                        {68,151},2);
         centered(target,"RELEASE KEYS AND CENTER STICKS",181,blue,overlay.uiScale);
     }
 }
@@ -1620,7 +1666,8 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
     const bool playersRow=row==SetupRow::Players;
     optionsList(target,"MATCH SETUP",rows,selected,settings.uiScale,
                 playersRow && status!="PLAYERS SAVED" ? "PROFILE SAVES KEEP MATCH PROGRESS" : status,
-                playersRow ? "ENTER A EDIT / START PLAY / ESC B BACK" : "ENTER A START PLAY / ESC B CANCEL",preserveBackground);
+                playersRow ? "ENTER A EDIT / START PLAY / ESC B BACK" : "ENTER A START PLAY / ESC B CANCEL",preserveBackground,motion_.tick());
+    drawSetupIcons(target,settings);
 }
 
 } // namespace snowstorm

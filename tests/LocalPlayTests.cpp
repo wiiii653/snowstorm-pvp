@@ -1,3 +1,5 @@
+#include "MenuAnimation.hpp"
+#include "BitmapFont.hpp"
 #include "DisplayFeedback.hpp"
 #include "Exhibition.hpp"
 #include "LocalPlay.hpp"
@@ -367,4 +369,37 @@ TEST_CASE("Screen reveals freeze off screen and cut instantly without motion", "
     REQUIRE(matchPointWarmth(0,false)==matchPointWarmth(22,false));
     REQUIRE(matchPointWarmth(22,true)>matchPointWarmth(67,true));
     REQUIRE(matchPointWarmth(0,true)==matchPointWarmth(3*ticksPerSecond,true));
+}
+
+TEST_CASE("Menu motion follows only the visible focused panel", "[local-play][hud]")
+{
+    MenuAnimation menu;
+    menu.update(LocalScreen::Title,0,true,true);
+    REQUIRE(menu.offset()==18);
+    menu.update(LocalScreen::Title,0.05,true,true);
+    REQUIRE(menu.offset()==8);
+    REQUIRE(menu.tick()==3);
+    menu.update(LocalScreen::Title,1,false,true);
+    REQUIRE(menu.offset()==8);
+    REQUIRE(menu.tick()==3);
+    menu.update(LocalScreen::Players,1,true,true);
+    REQUIRE(menu.offset()==0);
+    REQUIRE(menu.tick()==60);
+    menu.update(LocalScreen::Title,0,true,true);
+    REQUIRE(menu.tick()==3);
+    menu.update(LocalScreen::Title,0,true,false);
+    REQUIRE(menu.offset()==0);
+    REQUIRE(menu.tick()==0);
+}
+
+TEST_CASE("Cabinet font covers printable ASCII, arrows, caps and timer", "[local-play][hud]")
+{
+    const auto visible=[](const auto& glyph) {
+        return std::any_of(glyph.begin(),glyph.end(),[](auto row){ return row!=0; });
+    };
+    REQUIRE(bitmap::body.size()==95+4);
+    REQUIRE_FALSE(visible(bitmap::body.front()));
+    REQUIRE(std::all_of(bitmap::body.begin()+1,bitmap::body.end(),visible));
+    REQUIRE(std::all_of(bitmap::plate.begin(),bitmap::plate.end(),visible));
+    REQUIRE(std::all_of(bitmap::dial.begin(),bitmap::dial.end(),visible));
 }
