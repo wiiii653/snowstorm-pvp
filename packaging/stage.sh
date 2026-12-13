@@ -7,7 +7,13 @@ if [ -z "${DISPLAY:-}" ]; then
     exit 1
 fi
 session=$(mktemp -d)
-trap 'rm -f "$session/settings.json" "$session/frame.png"; rmdir "$session"' EXIT
+cleanup()
+{
+    rm -f "$session/settings.json" "$session/frame.png" "$session/progress.json" \
+        "$session/progress.json.bak" "$session/matches.jsonl"
+    rmdir "$session"
+}
+trap cleanup EXIT
 game="$root/bin/snowstorm-pvp"
 if [ "${1:-}" = --koth ]; then
     shift
