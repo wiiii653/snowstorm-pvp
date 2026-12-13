@@ -5,7 +5,7 @@
 
 namespace snowstorm
 {
-enum class ParticleKind { Powder, Ice, Dust, Trail, HeavyTrail, Star, Ribbon, Energy, Ring };
+enum class ParticleKind { Powder, Puff, Ice, Dust, Trail, HeavyTrail, Star, Ribbon, Energy, Ring, HillPulse, Pickup };
 
 // World anchor plus native pixel offsets. Motion stops at landing, then fades in place.
 struct Particle

@@ -78,6 +78,7 @@ TEST_CASE("Blizzard trails are tick driven and rewind clears them", "[particles]
     world.step({}, {true,false});
     feedback.observe(world);
     REQUIRE(has(feedback,ParticleKind::Trail));
+    CHECK(feedback.particles().begin()->lifetime==7);
     const auto& pool=feedback.particles();
     const auto before=*pool.begin();
     const auto wind=world.weather().wind;
@@ -107,6 +108,7 @@ TEST_CASE("Hill score particles freeze at results", "[particles]")
     }
     REQUIRE(world.result()!=MatchResult::Playing);
     REQUIRE(has(feedback,ParticleKind::Energy));
+    REQUIRE(has(feedback,ParticleKind::HillPulse));
     const auto count=feedback.particles().size();
     world.step({});
     feedback.observe(world);
@@ -140,6 +142,7 @@ TEST_CASE("Only a collected present releases ribbons", "[particles]")
     }
     REQUIRE(world.stats().players[0].presents()==1);
     REQUIRE(has(feedback,ParticleKind::Ribbon));
+    REQUIRE(has(feedback,ParticleKind::Pickup));
 }
 
 TEST_CASE("A knockout shakes the arena and the sprite flash peaks once per hit", "[particles]")
@@ -159,6 +162,7 @@ TEST_CASE("A knockout shakes the arena and the sprite flash peaks once per hit",
         if (feedback.values()[1].flash>=1) ++peaks;
     }
     REQUIRE(peaks==3);
+    REQUIRE(has(feedback,ParticleKind::Puff));
     REQUIRE(has(feedback,ParticleKind::Star));
     CHECK(feedback.particles().shake(world.tick()).x==-2);
 }

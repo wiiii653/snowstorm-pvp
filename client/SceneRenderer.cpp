@@ -810,7 +810,11 @@ void SceneRenderer::player(sf::RenderTarget &target, const Player &p, std::size_
             sf::IntRect({direction*playerSprite::width,
                          (playerSprite::knockoutFirst+pose)*playerSprite::height},
                         {playerSprite::width,playerSprite::height}));
-        fallen.setPosition(base-V{playerSprite::footX,playerSprite::footY});
+        fallen.setOrigin({playerSprite::footX,playerSprite::footY});
+        fallen.setPosition(base);
+        constexpr float punch[]={1.12F,1.25F,1.18F,1.10F,1.05F};
+        if (feedback.animationTick && elapsed<std::size(punch))
+            fallen.setScale({punch[elapsed],punch[elapsed]});
         outlined(target,fallen);
         return;
     }
@@ -1407,10 +1411,17 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 world.tick()-burst.born >= 24) continue;
             const float age = static_cast<float>(world.tick()-burst.born);
             const auto center = project(burst.event.position.x,burst.event.position.y,7);
-            const V label{std::clamp(center.x-17, 2.0F, 602.0F),
-                          std::clamp(center.y-27-age*0.6F, 58.0F, 310.0F)};
-            text(target,"KO",label+V{1,2},ink,3);
-            text(target,"KO",label,white,3);
+            // Keep the knockout badge off a survivor sharing the same hill.
+            const bool crowded=std::any_of(world.players().begin(),world.players().end(),[&](const Player& p) {
+                const auto delta=project(p.position.x,p.position.y,20)-center;
+                return p.health && std::abs(delta.x)<30 && std::abs(delta.y+26)<32;
+            });
+            const float side=center.y<116 || crowded ? (center.x<320 ? 46.F : -46.F) : 0.F;
+            const V label{std::clamp(center.x-11+side,4.F,614.F),
+                          std::clamp(center.y-34-age*.6F,82.F,310.F)};
+            rect(target,label-V{3,2},{28,18},ink);
+            rect(target,label+V{-3,15},{28,1},accents[burst.event.player]);
+            text(target,"KO",label,C(255,224,116),2);
         }
     if (!effects) for (const auto& impact : world.impacts())
     {

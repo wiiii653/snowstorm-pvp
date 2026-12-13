@@ -298,16 +298,17 @@ rain-darkened bases and actual remaining mass are visible in both settings.
 
 The client batches native-pixel effects in `ArcadeEffects`. Snowballs stretch
 along the throw direction for two ticks and leave short dithered trails. Giant
-shots leave heavier trails. Blizzard wind carries the powder. Impacts throw
+shots leave heavier ten-tick trails against seven ticks for normal shots. Blizzard wind carries the powder. Impacts throw
 flakes that settle, and damage turns only the victim's silhouette white for
 one tick before the usual tint fades. Knockouts add spinning stars and a
-radial burst. Slides spray snow, new walls rise through dust, damaged walls
+radial burst with a hollow shock wave. A five-tick scale accent stays anchored
+at the boots. The KO badge shifts aside near survivors. Slides spray snow, new walls rise through dust, damaged walls
 emit rings and destroyed walls scatter ice. Natural melts stay quiet.
 
-Gifts sparkle and release confetti on collection. Giant, triple, shield and
+Gifts sparkle and release a ring of stars and confetti on collection. Giant, triple, shield and
 quick build use frosty glows, three orbiting flakes, hexagonal shells and
 rising sparks respectively. Hill energy follows the capturer's colour,
-crackles on contests and bursts on points. Scoring adds gold panel sparks
+crackles on contests and sends out a 16-tick pulse per point. Scoring adds gold panel sparks
 and a larger +1 badge. Match-point players shimmer gold.
 
 All effects use observed match ticks. Pause and results freeze them.
@@ -393,14 +394,14 @@ checks with two to four players remain pending.
 ## Local player profiles
 
 Choose Players on the title, the last F2 setup row, or press F5. Up/Down selects a field.
-On Player, Left/Right switches between the P1 and P2 pages. Name accepts
+On Player, Left/Right switches among all four slot pages. Name accepts
 keyboard text via Enter and cycles presets with Left/Right or the D-pad.
 Color cycles through available swatches. The outlined swatch is selected,
 and a crossed swatch belongs to another slot. Hat selects a classic cap,
 scarf-coloured stripe or contrasting pompom and cuff. The preview alternates
 standing and walking on a menu clock. Animations Off holds the idle portrait.
 
-Both UI sizes show one player per page. Save Players or pad Start commits both
+Both UI sizes show one player per page. Save Players or pad Start commits all four
 profiles. Escape/B discards the page draft. From F2, saving returns to setup,
 where Escape/B returns to pause and Resume passes through the usual release gate.
 Names appear above players, on the HUD, in hit notices, and in the countdown and

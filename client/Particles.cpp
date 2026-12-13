@@ -63,14 +63,17 @@ void Particles::burst(Kind kind, Vector2 center, Tick now, unsigned count, std::
         const float x=std::cos(angle), y=std::sin(angle);
         const unsigned variant=static_cast<unsigned>((now+i*7)%23);
         const bool large=kind==Kind::Ice || kind==Kind::Ribbon;
-        const Tick land=(large ? 14 : 8)+variant%6;
-        const float speed=(large ? 1.6F : 1.0F)+0.25F*(variant%5);
+        const Tick land=(large ? 16 : 12)+variant%6;
+        const float speed=(large ? 2.2F : 1.3F)+0.25F*(variant%5);
         // Choose initial lift to land exactly on the projected ground plane.
         constexpr float gravity=0.13F;
         Particle p{kind,now,land+8,center,{x*3,-8+y*3},
                    {x*speed,8.0F/land-gravity*land},gravity,land,owner,variant};
+        // Open a clear centre around the collector before the ribbons fall.
+        if (kind==Kind::Ribbon)
+            p={kind,now,27,center,{x*15,-16+y*12},{x*speed,y*2.5F-1.6F},.09F,0,owner,variant};
         if (kind==Kind::Star)
-            p={kind,now,22,center,{x*10,-14+y*6},{x*2,y*1.1F-2},0.08F,0,owner,variant};
+            p={kind,now,26,center,{x*16,-12+y*12},{x*3,y*2.1F-1.6F},0.07F,0,owner,variant};
         if (kind==Kind::Dust)
             p={kind,now,13,center,{x*14,y*3},{x*0.7F,-1.2F-0.4F*(variant%4)},0,0,owner,variant};
         if (kind==Kind::Energy)
@@ -95,7 +98,7 @@ void Particles::observe(const World& world, const std::vector<Player>& previous)
         {
             if (std::any_of(world.meltedWalls().begin(),world.meltedWalls().end(),
                 [&](Vector2 p){ return p.x==wall.center.x && p.y==wall.center.y; })) continue;
-            burst(Kind::Ice,wall.center,now,22);
+            burst(Kind::Ice,wall.center,now,34);
             shakeAt_=now;
         }
         spawn({Kind::Ring,now,9,wall.center,{0,-7},{}});
@@ -120,15 +123,22 @@ void Particles::observe(const World& world, const std::vector<Player>& previous)
         const auto& p=world.players()[slot];
         // Gifts can rotate unclaimed, or be consumed on the spawn tick.
         const auto collected=world.stats().players[slot].presents();
-        if (collected>pickups_[slot]) burst(Kind::Ribbon,p.position,now,24);
+        if (collected>pickups_[slot])
+        {
+            spawn({Kind::Pickup,now,18,p.position,{0,-15},{},0,0,slot});
+            burst(Kind::Ribbon,p.position,now,42);
+        }
         pickups_[slot]=collected;
         if (!p.health && previous[slot].health)
         {
-            burst(Kind::Star,p.position,now,10,slot);
+            burst(Kind::Star,p.position,now,12,slot);
             shakeAt_=now;
         }
         if (world.hill() && p.score>previous[slot].score)
+        {
+            spawn({Kind::HillPulse,now,16,world.hill()->center,{},{},0,0,slot});
             burst(Kind::Energy,world.hill()->center,now,32,slot);
+        }
         if (p.health && now<p.slideUntil)
             for (float side:{-1.F,1.F})
             {
@@ -139,7 +149,7 @@ void Particles::observe(const World& world, const std::vector<Player>& previous)
             }
     }
     for (const auto& hit:world.impacts())
-        if (hit.expiresAt==now+8) burst(Kind::Powder,hit.position,now,12);
+        if (hit.expiresAt==now+8) burst(Kind::Puff,hit.position,now,18);
 
     const auto wind=world.weather().wind;
     for (const auto& ball:world.snowballs())
@@ -152,7 +162,7 @@ void Particles::observe(const World& world, const std::vector<Player>& previous)
         {
             const float lag=static_cast<float>(i)/(samples*ticksPerSecond);
             const unsigned v=static_cast<unsigned>((ball.id+now*samples+i)%8);
-            spawn({heavy ? Kind::HeavyTrail : Kind::Trail,now,heavy ? 6U : 4U,ball.position,
+            spawn({heavy ? Kind::HeavyTrail : Kind::Trail,now,heavy ? 10U : 7U,ball.position,
                 {-lag*ball.velocity.x*camera::xPixelsPerUnit,
                  -8-lag*ball.velocity.y*camera::yPixelsPerUnit+(v%2 ? 1.F : -1.F)},
                 {wind.x*0.32F,wind.y*0.25F},0.04F,0,ball.owner,v});
