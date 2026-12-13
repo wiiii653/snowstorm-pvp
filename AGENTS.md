@@ -85,7 +85,7 @@ frames, chrome headings and gold focus brackets. Pause and nested match menus
 show the frozen arena; title-side menus use a frozen winter backdrop. Both UI
 sizes retain pagination and readability; rendering does not advance gameplay.
 
-Snowfort Courtyard has a client-only visual prototype: cooler snowfield, blue
+Snowfort Courtyard uses a client-only lighting palette: cooler snowfield, blue
 cover shadows, cream drifts, faceted ice, evergreen front garlands, red ribbons
 and small warm lights. Lamp highlights use match ticks and freeze with Animations
 Off. Weather coating remains layered on top. Built-in maps now share this treatment with individual snow/light palettes;
@@ -143,29 +143,19 @@ The headless snowstorm_sweep tool compares seeded bot matches across native
 arenas and modes. The session script and sweep findings are in AgentDocs.
 Human balance, colour readability and physical pad checks remain pending.
 
-F4 Display Style selects Clean, Arcade (default) or CRT. PostProcess presents
-the same shader pass in screenshots and live play, with a Clean fallback.
-Title rolls, short match/results reveals and match-point warmth are client-only.
-Animations Off cuts immediately and holds warmth steady. Human readability
-testing across monitors remains pending.
+## Client presentation
 
-The client uses generated cabinet lettering, portrait scoreboards, chrome
-readouts, a capped ice logo and sliding menu panels. Regenerate the font with
-`python3 tools/cabinet_font.py`. GO fits inside the original countdown.
-Animations Off keeps static cues. Human readability playtests remain pending.
-Client lighting adds map-specific moods, wind-carved snow tiles, packed paths,
-ice sheen, dithered shadows and a lamp-lit bank shared with the title. Tick-based
-tracks, tree sway and glints respect Animations Off. The full ground plane and
-simulation are unchanged. Human readability testing remains pending.
+The 640×360 scene combines cached map lighting and tracks with depth-sorted
+ArenaPixels scenery, outlined atlas players and clipped combat effects. Flush
+scenery around each player. Keep badges and sights above debris, and restore
+the view before drawing the portrait HUD, notices and sliding menu panels.
+The same PostProcess pass presents the complete scene in live play and captures.
+See AgentDocs/ASSET_PIPELINE.md for the terrain, sprite and cabinet generators.
 
-Player art keeps the original atlas layouts and adds slot-specific single/double
-pompoms, stronger shading and revised action poses. Native object meshes include
-three pines, wrapped power hints, snowman windups, wall construction and marked
-hill rings. See AgentDocs/ASSET_PIPELINE.md and screenshots/gfx/sprites/.
-Live multiplayer readability checks remain pending.
-
-CombatFeedback now tracks up to 1,500 particles for windblown trails, impacts,
-slides, walls, knockouts, gifts and hill points. Power auras, score sparks and
-match-point shimmer follow match ticks. F4 Screen Shake defaults on for
-knockouts and wall breaks. Animations Off suppresses shake and optional effects.
-Human readability and motion comfort checks remain pending.
+F4 saves Display Style (Clean, default Arcade, CRT) and Screen Shake (default
+on) independently. Missing shader support falls back to Clean. CombatFeedback
+owns a 1,500-particle pool driven by observed ticks. Pause and results freeze
+arena effects. Animations Off suppresses shake, optional motion and reveals,
+keeps static power and objective cues and holds match-point warmth steady.
+See screenshots/gfx/combined/ for visual checks and timing. Physical monitor
+readability, motion comfort and multiplayer playtests remain pending.

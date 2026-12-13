@@ -12,9 +12,11 @@
 ## Arena and characters
 
 Standing-player, sliding-player, and pine PNG sprites are original code-authored pixel patterns in
-`tools/generate_pixel_assets.py` and `tools/player_sprite_art.py`. The bitmap font, trees, snowmen, ice cover,
-snow, gifts, wall, hill and marker art, and HUD are original project code in
-`client/SceneRenderer.cpp`. The two snowball cores are original pixel geometry
+`tools/generate_pixel_assets.py` and `tools/player_sprite_art.py`. Trees, snowmen, ice cover,
+snow, gifts, wall, hill and marker art, and combat effects are original project code in
+`client/SceneRenderer.cpp` and `client/ArcadeEffects.cpp`. Portrait frames,
+menus and title geometry are project artwork in the client renderer,
+`client/MatchHud.cpp` and `client/TitleEffects.cpp`. The two snowball cores are original pixel geometry
 in `client/SnowballArt.hpp`.
 These sprites use no third-party art. See `sprites/README.md` for
 atlas dimensions and reproduction instructions.

@@ -95,7 +95,9 @@ match. Logs stay beside settings.json. See the
 
 ## Display style
 
-The last F4 row cycles Clean, Arcade and CRT. Save to apply the choice to the
+The eighth F4 row cycles Clean, Arcade and CRT. The ninth controls Screen Shake.
+Settings without either field load Arcade and shake enabled. The optional
+`display_style` string accepts `clean`, `arcade` or `crt`. Save to apply the choice to the
 entire window, including menus. Clean uses the original nearest-neighbour
 pixels. Arcade (default) adds a curved edge, phosphor highlights and fine
 scanlines. CRT increases curvature, mask contrast and glow. At 1x or smaller

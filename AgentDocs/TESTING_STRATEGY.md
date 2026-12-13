@@ -341,3 +341,18 @@ Pass `--objectives` after the seed to sweep King of the Hill and Last Snowman
 Standing only, or `--koth` for King of the Hill alone. An optional native
 map ID after either switch runs a single map
 with the same cell and seed rules, so a long run can be split by map.
+
+## Combined rendering
+
+Run full Debug and Release CTest. Verify legacy display and shake defaults,
+independent F4 navigation and round trips. Particle tests cover overflow,
+rewind, natural melts, walls, hits, gifts, hill points and frozen results.
+Headless tests cannot judge contrast or layer order.
+
+For visual review use [the combined gallery](../screenshots/gfx/combined/README.md).
+Compare Standard and Large UI in clear and blizzard conditions with two and
+four players. Check the upper notice rail, crowded hill, knockout, gift,
+wall debris and recap. Inspect Clean and CRT alongside Arcade. In live play,
+pause during a burst, open nested menus and lose focus. Check that the arena
+holds and that Animations Off keeps static cues with no shake or reveal.
+Repeat on physical displays before assessing comfort.

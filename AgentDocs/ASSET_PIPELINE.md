@@ -76,14 +76,35 @@ texture by map style and projected geometry. It paints dithered light and
 shadows, snowbanks and paths over the base before the dynamic layers render.
 The title reuses the lamp-lit fence and bank. See `assets/terrain/README.md`.
 
-Character
-sprites retain editable code-native patterns: 28x36 standing/action cells and
+## Character and object art
+
+Character sprites retain editable code-native patterns: 28x36 standing/action cells and
 48x48 slide cells. Eight walk poses per facing follow distance, with idle,
 coat puffing, blinking, three throwing phases retaining walk legs, and reaction
 poses. The original-inspired squat silhouettes use expressive faces, floppy caps,
 oversized mittens and a waddling gait with pompom wobble.
 Slides have six entry/glide/recovery poses in each of eight projected travel directions. See
 `assets/sprites/README.md` for exact atlas rows and anchors.
+
+Run `python3 tools/generate_pixel_assets.py` from the repository root. Native
+cell sizes, feet anchors and row order are unchanged. The generator cuts coat
+bevels in screen space after mirroring and baking diagonals. Both banks retain
+the seven profile keys. Three additional RGB keys (`141737`, `fafeec`, `a8d3d6`)
+encode outline, light and shade of a smaller second pompom on otherwise empty
+pixels. The client hides those pixels for slots 1–2. Slots 3–4 use the same
+source banks with both pompoms visible. Cache by full slot, palette, cap and
+atlas. See [sprite layout](../assets/sprites/README.md).
+
+Pines, snowmen, walls, gifts, hill markers and reticles are native-pixel meshes
+in `client/SceneRenderer.cpp`. Snowball cores in `client/SnowballArt.hpp` use the
+existing clipped effect batch. No extra textures or third-party assets are needed.
+
+
+SceneRenderer remaps slot colours and hides unused cap pixels before taking
+the alpha mask for a white hit frame. The standing and sliding atlases cache
+masks by slot. ArenaPixels batches scenery between player draws. ArcadeEffects
+adds the clipped snowball cores to the trail pass before identity labels.
+The HUD uses the same profile textures and embedded body masks as the menus.
 
 ## Competition assets
 
@@ -120,19 +141,3 @@ need no external font or PNG decoding for text. The PNG is a reference sheet.
 MatchHud supplies the chrome and gold ramps. TitleEffects uses the plate masks
 for both the bevel and snow contacts. The menu icons are hand-drawn masks in
 MatchHud. No shading or animation is baked into the font.
-
-
-## Character and object art
-
-Run `python3 tools/generate_pixel_assets.py` from the repository root. Native
-cell sizes, feet anchors and row order are unchanged. The generator cuts coat
-bevels in screen space after mirroring and baking diagonals. Both banks retain
-the seven profile keys. Three additional RGB keys (`141737`, `fafeec`, `a8d3d6`)
-encode outline, light and shade of a smaller second pompom on otherwise empty
-pixels. The client hides those pixels for slots 1–2. Slots 3–4 use the same
-source banks with both pompoms visible. Cache by full slot, palette, cap and
-atlas. See [sprite layout](../assets/sprites/README.md).
-
-Pines, snowmen, walls, gifts, hill markers and reticles are native-pixel meshes
-in `client/SceneRenderer.cpp`. Snowball cores in `client/SnowballArt.hpp` use the
-existing clipped effect batch. No extra textures or third-party assets are needed.

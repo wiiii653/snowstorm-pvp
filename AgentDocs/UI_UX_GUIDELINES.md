@@ -14,6 +14,13 @@ uses a vertical screen offset for a pixel-art 2.5D look. Keep the whole arena vi
 camera; all players must remain visible. Collision and facing use world coordinates.
 Do not make gameplay speed or aiming depend on viewport size or render frame rate.
 
+The ground cache combines map colour, fixed shadows and light pools. Tracks,
+moving shadows, puddles and placement guides stay below depth-sorted scenery.
+Flush scenery at each outlined player. Draw flying powder and projectile cores
+before sights, name tags and health. Try side positions for crowded tags.
+Foreground weather completes the arena. Reset the camera before HUD, notices
+and menus. Apply the monitor shader once to the finished frame.
+
 ## MVP controls and screens
 
 | Player | Movement | Throw | Build | Slide |
@@ -271,6 +278,22 @@ Animations Off retains static slide/reaction cues but removes optional gait,
 idle, throwing and slide motion. Pause/results freeze all character motion;
 rematch clears it. Human two-player readability and animation-feel testing remains pending.
 
+## Player and object readability
+
+The cap slouch and single or double pompom distinguish slots alongside outlined
+cross, diamond, square and triangle sights and one to four inset badge bars.
+The same shapes remain with Animations Off. Standing idle breath, throws,
+slide poses, knockout cushion and victory arms reuse existing animation clocks.
+
+Gifts have a gold bow. Red wrapping hints at Giant Snowball, violet at Triple
+Shot, blue at Frost Shield and green at Quick Build. The hint is optional and
+the pickup notice identifies the power. The hill border has four gold markers
+and a dashed preview. Three pine variants retain five snow-bearing tiers.
+Snowmen narrow their eyes and raise an arm during the existing windup.
+An observed new wall rises and settles over four ticks. The pop scales only
+the raised profile, leaving the full footprint and mass meter intact. Animations Off shows the full height immediately. Health cracks,
+rain-darkened bases and actual remaining mass are visible in both settings.
+
 ## Crystal combat effects
 
 The client batches native-pixel effects in `ArcadeEffects`. Snowballs stretch
@@ -293,7 +316,7 @@ cues while suppressing optional motion and flashes. F4 Screen Shake controls
 a four-tick, two-pixel maximum arena jolt on knockouts and wall shatters.
 HUD and menus stay fixed. There are no full-screen flashes.
 
-## Snowfort Courtyard visual prototype
+## Decorated cover
 
 The native `snowfort-courtyard` map selects a client-only winter-diorama treatment:
 a cooler snowfield tint, stepped blue cover shadows, cream footing drifts and
@@ -345,7 +368,7 @@ navigation with Rematch selected first. The four-pose raised-mitten triumph
 uses a client clock that freezes in nested menus/on focus loss and is static
 with Animations Off. The frozen arena does not step.
 
-## Completed winter presentation pass
+## Title and map lighting
 
 Title scenery adds dithered green/violet aurora curtains, a shaded pixel moon, three
 rolling snow/forest layers with slow parallax and a copper footrail. The ice logo has bevels,
@@ -442,19 +465,3 @@ are involved. A 360 ms scanline roll introduces the title. A dithered iris
 opens over the first countdown and results frames, independently of controls
 and release gating. These reveals advance on focused client time only while
 their destination screen is visible. Animations Off cuts immediately.
-
-## Player and object readability
-
-The cap slouch and single or double pompom distinguish slots alongside outlined
-cross, diamond, square and triangle sights and one to four inset badge bars.
-The same shapes remain with Animations Off. Standing idle breath, throws,
-slide poses, knockout cushion and victory arms reuse existing animation clocks.
-
-Gifts have a gold bow. Red wrapping hints at Giant Snowball, violet at Triple
-Shot, blue at Frost Shield and green at Quick Build. The hint is optional and
-the pickup notice identifies the power. The hill border has four gold markers
-and a dashed preview. Three pine variants retain five snow-bearing tiers.
-Snowmen narrow their eyes and raise an arm during the existing windup.
-During the first twelve units of melt expenditure a new wall rises in three
-steps. Animations Off shows the full height immediately. Health cracks,
-rain-darkened bases and actual remaining mass are visible in both settings.
