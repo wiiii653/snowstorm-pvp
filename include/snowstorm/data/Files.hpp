@@ -50,6 +50,7 @@ struct Settings
     float aimDeadzone{0.22F};
     bool animations{true};
     bool screenShake{true};
+    int tutorialStars{}; // One bit per completed lesson.
     bool matchLog{false};
     bool keyboardAutoFire{true};
     SlideBalance slideBalance{SlideBalance::Classic};

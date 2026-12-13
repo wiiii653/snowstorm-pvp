@@ -26,6 +26,18 @@ struct TemporaryDirectory
     ~TemporaryDirectory() { std::error_code ignored; std::filesystem::remove_all(path,ignored); }
 };
 }
+TEST_CASE("Tutorial stars migrate, round trip and reject out of range masks","[training]")
+{
+    TemporaryDirectory dir;
+    auto settings=parseSettings(R"({"version":1})");
+    REQUIRE(settings.tutorialStars==0);
+    settings.tutorialStars=165;
+    saveSettings(dir.path/"stars.json",settings);
+    REQUIRE(loadSettings(dir.path/"stars.json").tutorialStars==165);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"tutorial_stars":256})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"tutorial_stars":-1})"));
+}
+
 TEST_CASE("Arena validation rejects unsafe geometry and sorts stable IDs", "[maps]")
 {
     auto arena=defaultArena();
