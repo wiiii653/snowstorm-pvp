@@ -21,7 +21,7 @@ and [CRT](standard-crt.png) with [Arcade](standard-snowfort-courtyard-4-blizzard
 | Event | Integrated | Tuned |
 | --- | --- | --- |
 | Hill point | [Before](before/standard-hill.png) | [Hollow pulse](standard-hill.png) |
-| Knockout on the hill | [Before](before/standard-knockout.png) | [Offset KO badge](standard-knockout.png) |
+| Knockout on the hill | [Before](before/standard-knockout.png) | [Combined KO and respawn badge](standard-knockout.png) |
 | Wall breaks | [Before](before/standard-shatter.png) | [Larger chunks](standard-shatter.png) |
 | Gift pickup | [Before](before/standard-gift.png) | [Star and ribbon burst](standard-gift.png) |
 | Active power | [Before](before/standard-aura.png) | [Shield and next gift](standard-aura.png) |
@@ -31,13 +31,42 @@ in Blizzard with a [giant shot](standard-giant.png) at 797 and a [standing
 shield near the hill](standard-shield.png) at 1200. The sample matches peaked at
 519 live particles out of 1,500 in the ticks sampled from the first present.
 
-Compared with the branch baselines, the rim helps silhouettes stand out on
-Polar Loop. The top rail crowds badges at northern spawns, so the renderer
-tries alternate positions. At tick 401 the two sprites still overlap on the
-hill. The shifted KO badge leaves the live player's face, identity and the
-respawn caption visible. The ring remains visible at its ends. There is no
-guarantee that all labels fit through every possible pileup. Physical display
-and human motion comfort checks remain open.
+## HUD and crowded knockouts
+
+| Players | Standard | Large |
+| --- | --- | --- |
+| 2 | [Duel](standard-snowfort-courtyard-2-blizzard.png) | [Duel](large-snowfort-courtyard-2-blizzard.png) |
+| 3 | [Three slots](standard-snowfort-courtyard-3-blizzard.png) | [Three slots](large-snowfort-courtyard-3-blizzard.png) |
+| 4 | [Four slots](standard-snowfort-courtyard-4-blizzard.png) | [Four slots](large-snowfort-courtyard-4-blizzard.png) |
+
+In the four-player sample, P3 has two bright rapid-shot pips and one spent
+pip. P4 has two seconds left on both cooldowns and one wall standing out of
+three. The player-coloured timer belongs to SLIDE (skate in compact Large).
+The brick icon and fraction show the active walls. The adjacent light timer
+shows build recharge. OK means ready, S means seconds. F1 explains the line.
+
+Compare [Snowfort at tick 401](standard-knockout.png), [Large at the same
+tick](large-knockout.png) and [Polar Loop in Clear](standard-polar-loop-4-clear.png).
+The [crowded Crossroads knockout](standard-crowded-knockout.png) shows
+all four players near a contested hill at tick 2236 in Clear. Two concurrent
+KO plates stack below the action. The burst expands behind the ring and players. A survivor draws over a
+nearby fallen sprite. Reticles and labels follow the weather. Living names
+get first choice of space. The KO flag joins the slot and BACK timer on one
+plate. Tags cannot overlap one another. The layout favours nearby free space
+away from sprites, sights and the hill, though in a pileup sprites can still
+overlap and some effects can be hidden behind cover.
+
+## Wall build
+
+[Placement](standard-wall-0.png) · [2 ticks](standard-wall-2.png) ·
+[4 ticks](standard-wall-4.png) · [6 ticks](standard-wall-6.png) ·
+[8 ticks](standard-wall-8.png)
+
+A separate default duel faces P1 right and builds at tick two. In the
+four-tick comparison the top jumped above its final height at age two.
+The eight-tick version shows the lower, middle and upper courses emerging
+through the dust before the cap settles. The footprint, health and mass
+readouts remain visible immediately. Animations Off uses the full height.
 
 ## Release frame timing
 
@@ -62,6 +91,12 @@ rendering varied substantially between runs and missed it on Snowfort.
 The benchmark excludes real window presentation and cannot establish
 end-to-end latency or a causal speedup.
 
+The follow-up used the same 360-frame Release driver on the RTX 5090
+during heavy shared CPU load. Snowfort Courtyard measured **2.67 / 8.19 /
+14.74 ms** and Polar Loop **2.28 / 13.30 / 16.65 ms** (mean / P99 / worst).
+Both P99 values stayed under 16.7 ms. Machine load differed from the first
+run, so the change in timings cannot be attributed to graphics alone.
+
 ## Integration notes
 
 The branch began at gfx-ui, which contains gfx-display. The arena merge kept
@@ -73,9 +108,8 @@ batch, combined outlines with slot-specific masks, and wrapped SnowballArt
 cores with the two-tick launch stretch. Validate the complete branch tip,
 as the intermediate arena and sprite merges preceded the glyph adapter.
 
-The four-tick wall pop replaces the competing melt-based rise to avoid
-scaling the wall twice. Light pools stay in the ground cache so they never
+One observed-tick rise scales the wall during construction. Light pools stay in the ground cache so they never
 wash out actors. Camera shake ends before the portrait HUD and menu layers.
 Display Style and Screen Shake occupy separate F4 rows. An Xvfb keyboard
 check with Large UI and Animations Off saved CRT and shake disabled together
-from settings missing both fields. Debug and Release each passed 198 tests.
+from settings missing both fields. Debug and Release each passed 200 tests including crowded label placement.

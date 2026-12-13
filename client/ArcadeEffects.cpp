@@ -236,21 +236,29 @@ void drawScoreSparks(sf::RenderTarget& target, const World& world,
     if (batch.vertices.getVertexCount()) target.draw(batch.vertices);
 }
 
+static void particleLayer(Pixels& batch,const World& world,const Particles* particles,
+                          const Colors& colors,bool impacts)
+{
+    if (!particles) return;
+    std::array<V,maxPlayers> faces{};
+    for (std::size_t i=0;i<world.players().size();++i)
+    {
+        const auto& player=world.players()[i];
+        faces[i]=project(player.position,player.health && world.tick()>=player.slideUntil ? 20 : 13);
+    }
+    for (const auto& part:*particles)
+    {
+        const bool behind=part.kind==ParticleKind::Star || part.kind==ParticleKind::Puff;
+        if (behind==impacts) drawParticle(batch,part,world.tick(),colors,faces,world.players().size());
+    }
+}
+
 void drawCombatParticles(sf::RenderTarget& target, const World& world, const Particles* particles,
                          const Colors& colors)
 {
     Pixels batch;
     const auto tick=world.tick();
-    if (particles)
-    {
-        std::array<V,maxPlayers> faces{};
-        for (std::size_t i=0;i<world.players().size();++i)
-        {
-            const auto& player=world.players()[i];
-            faces[i]=project(player.position,player.health && tick>=player.slideUntil ? 20 : 13);
-        }
-        for (const auto& part:*particles) drawParticle(batch,part,tick,colors,faces,world.players().size());
-    }
+    particleLayer(batch,world,particles,colors,false);
     if (const auto& gift=world.present())
         for (unsigned i=0;i<4;++i)
         {
@@ -296,64 +304,79 @@ void drawCombatParticles(sf::RenderTarget& target, const World& world, const Par
     target.draw(batch.vertices);
 }
 
+static void burstLayer(Pixels& pixels,const World& world,const std::vector<SnowBurst>& bursts,
+                       const Colors& colors,bool impacts)
+{
+    for (const auto& burst : bursts)
+    {
+        if (world.tick() < burst.born || world.tick()-burst.born >= 24) continue;
+        const float age = static_cast<float>(world.tick()-burst.born);
+        const float life = 1-age/24;
+        const auto cue = burst.event.cue;
+        const bool ko = cue == ArcadeCue::Knockout;
+        if ((ko || cue==ArcadeCue::Hit)!=impacts) continue;
+        const bool glass = cue == ArcadeCue::Shatter;
+        const bool arrival = cue == ArcadeCue::Respawn;
+        const bool building = cue == ArcadeCue::Build;
+        const bool slide = cue == ArcadeCue::Slide;
+        const C accent = burst.event.player<colors.size() ? colors[burst.event.player] : ice;
+        const V ground = project(burst.event.position);
+        const V center = ground - V{0,8};
+        // A low, expanding snow-pressure ring grounds every accepted action.
+        const float radius = arrival ? 34-age : 5+age*(ko ? 2.1F : 1.2F);
+        if (ko) pixels.wave(ground,16+age*3,8+age*1.4F,accent,life);
+        else pixels.ring(ground, radius, faded(arrival ? accent : ice, life*0.65F));
+        if (ko || building) pixels.ring(ground, radius*0.72F, faded(cream,life*0.7F));
+        const int count = ko ? 0 : glass ? 20 : slide ? 6 : building ? 0 : arrival ? 14 : 4;
+        for (int n=0; n<count; ++n)
+        {
+            const float angle = tau*static_cast<float>(n)/static_cast<float>(count)+0.37F;
+            const float speed = 0.7F+static_cast<float>(n%5)*0.23F;
+            const float distance = (age+2)*speed;
+            V offset{std::cos(angle)*distance,
+                     std::sin(angle)*distance*0.45F-age*1.5F+age*age*0.055F};
+            if (arrival) offset.y = -age*(0.6F+static_cast<float>(n%3)*0.3F);
+            C color = n%3 == 0 ? accent : cream;
+            if (glass) color = n%3 == 0 ? C(255,119,150) : n%3 == 1 ? C(255,218,115) : ice;
+            const V p = center+offset;
+            pixels.box(p+V{1,2}, {3,2}, faded(ink,life*0.35F));
+            if ((arrival || glass) && n%3 == 0)
+                pixels.crystal(p, age<12 ? 2 : 1, faded(color,life));
+            else
+            {
+                pixels.box(p, {age<10 ? 3.0F : 2.0F,2}, faded(ice,life));
+                pixels.box(p, {2,1}, faded(color,life));
+            }
+        }
+        // Short radial ice splinters give hits an unmistakable initial silhouette.
+        if ((ko || cue == ArcadeCue::Hit) && age<9)
+            for (int ray=0; ray<(ko ? 12 : 8); ++ray)
+            {
+                const float angle = tau*static_cast<float>(ray)/(ko ? 12 : 8);
+                for (int step=0; step<(ko ? 7 : 4); ++step)
+                {
+                    const float radius = (ko ? 15 : 6)+age*2.F+static_cast<float>(step)*2;
+                    pixels.box(center+V{std::cos(angle)*radius,std::sin(angle)*radius},
+                               {3,3}, faded(step<3 ? accent : cream,1-age/10));
+                }
+            }
+    }
+}
+
+void drawImpactLayer(sf::RenderTarget& target,const World& world,const Particles* particles,
+                     const std::vector<SnowBurst>& bursts,const Colors& colors)
+{
+    Pixels batch;
+    particleLayer(batch,world,particles,colors,true);
+    burstLayer(batch,world,bursts,colors,true);
+    if (batch.vertices.getVertexCount()) target.draw(batch.vertices);
+}
+
 void drawArcadeEffects(sf::RenderTarget& target, const World& world,
                        const std::vector<SnowBurst>& bursts, bool animated, const std::array<sf::Color,maxPlayers>& colors)
 {
     Pixels pixels;
-    if (animated)
-        for (const auto& burst : bursts)
-        {
-            if (world.tick() < burst.born || world.tick()-burst.born >= 24) continue;
-            const float age = static_cast<float>(world.tick()-burst.born);
-            const float life = 1-age/24;
-            const auto cue = burst.event.cue;
-            const bool ko = cue == ArcadeCue::Knockout;
-            const bool glass = cue == ArcadeCue::Shatter;
-            const bool arrival = cue == ArcadeCue::Respawn;
-            const bool building = cue == ArcadeCue::Build;
-            const bool slide = cue == ArcadeCue::Slide;
-            const C accent = burst.event.player<colors.size() ? colors[burst.event.player] : ice;
-            const V ground = project(burst.event.position);
-            const V center = ground - V{0,8};
-            // A low, expanding snow-pressure ring grounds every accepted action.
-            const float radius = arrival ? 34-age : 5+age*(ko ? 2.1F : 1.2F);
-            if (ko) pixels.wave(ground,16+age*3,8+age*1.4F,accent,life);
-            else pixels.ring(ground, radius, faded(arrival ? accent : ice, life*0.65F));
-            if (ko || building) pixels.ring(ground, radius*0.72F, faded(cream,life*0.7F));
-            const int count = ko ? 0 : glass ? 20 : slide ? 6 : building ? 0 : arrival ? 14 : 4;
-            for (int n=0; n<count; ++n)
-            {
-                const float angle = tau*static_cast<float>(n)/static_cast<float>(count)+0.37F;
-                const float speed = 0.7F+static_cast<float>(n%5)*0.23F;
-                const float distance = (age+2)*speed;
-                V offset{std::cos(angle)*distance,
-                         std::sin(angle)*distance*0.45F-age*1.5F+age*age*0.055F};
-                if (arrival) offset.y = -age*(0.6F+static_cast<float>(n%3)*0.3F);
-                C color = n%3 == 0 ? accent : cream;
-                if (glass) color = n%3 == 0 ? C(255,119,150) : n%3 == 1 ? C(255,218,115) : ice;
-                const V p = center+offset;
-                pixels.box(p+V{1,2}, {3,2}, faded(ink,life*0.35F));
-                if ((arrival || glass) && n%3 == 0)
-                    pixels.crystal(p, age<12 ? 2 : 1, faded(color,life));
-                else
-                {
-                    pixels.box(p, {age<10 ? 3.0F : 2.0F,2}, faded(ice,life));
-                    pixels.box(p, {2,1}, faded(color,life));
-                }
-            }
-            // Short radial ice splinters give hits an unmistakable initial silhouette.
-            if ((ko || cue == ArcadeCue::Hit) && age<9)
-                for (int ray=0; ray<(ko ? 12 : 8); ++ray)
-                {
-                    const float angle = tau*static_cast<float>(ray)/(ko ? 12 : 8);
-                    for (int step=0; step<(ko ? 7 : 4); ++step)
-                    {
-                        const float radius = (ko ? 15 : 6)+age*2.F+static_cast<float>(step)*2;
-                        pixels.box(center+V{std::cos(angle)*radius,std::sin(angle)*radius},
-                                   {3,3}, faded(step<3 ? accent : cream,1-age/10));
-                    }
-                }
-        }
+    if (animated) burstLayer(pixels,world,bursts,colors,false);
     for (const auto& ball : world.snowballs())
     {
         const V p = project(ball.position,8);

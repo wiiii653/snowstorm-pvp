@@ -1,3 +1,4 @@
+#include "TagLayout.hpp"
 #include "MenuAnimation.hpp"
 #include "BitmapFont.hpp"
 #include "DisplayFeedback.hpp"
@@ -404,4 +405,40 @@ TEST_CASE("Cabinet font covers printable ASCII, arrows, caps and timer", "[local
     REQUIRE(std::all_of(bitmap::body.begin()+1,bitmap::body.end(),visible));
     REQUIRE(std::all_of(bitmap::plate.begin(),bitmap::plate.end(),visible));
     REQUIRE(std::all_of(bitmap::dial.begin(),bitmap::dial.end(),visible));
+}
+
+TEST_CASE("Crowded names and KO captions stack inside the playable area", "[local-play][hud]")
+{
+    for (int x:{0,25,320,620,640})
+        for (int y:{92,130,220,310,336})
+        {
+            TagLayout layout;
+            layout.avoid({x-16,y-36,32,40});
+            layout.avoid({x-46,y-20,92,40});
+            std::vector<TagBox> boxes;
+            for (int i=0;i<4;++i)
+            {
+                const auto box=layout.place(x,y,82,i%2 ? 11 : 18,i%2!=0);
+                REQUIRE(box.width==82);
+                CHECK(box.x>=4);
+                CHECK(box.y>=79);
+                CHECK(box.x+box.width<=636);
+                CHECK(box.y+box.height<=333);
+                for (auto other:boxes) CHECK_FALSE(box.overlaps(other));
+                boxes.push_back(box);
+            }
+        }
+}
+
+TEST_CASE("Identity tags prefer the owner and move clear of sights", "[local-play][hud]")
+{
+    TagLayout layout;
+    const auto normal=layout.place(200,220,40,18,false);
+    CHECK(normal.x==180);
+    CHECK(normal.y==165);
+    const TagBox sight{295,169,10,10};
+    layout.avoid(sight);
+    const auto moved=layout.place(300,220,40,18,false);
+    CHECK_FALSE(moved.overlaps(sight));
+    CHECK_FALSE(moved.overlaps(normal));
 }

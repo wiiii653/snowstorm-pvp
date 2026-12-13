@@ -16,9 +16,9 @@ Do not make gameplay speed or aiming depend on viewport size or render frame rat
 
 The ground cache combines map colour, fixed shadows and light pools. Tracks,
 moving shadows, puddles and placement guides stay below depth-sorted scenery.
-Flush scenery at each outlined player. Draw flying powder and projectile cores
-before sights, name tags and health. Try side positions for crowded tags.
-Foreground weather completes the arena. Reset the camera before HUD, notices
+Draw hit and knockout effects below the active hill boundary and actors.
+Flush scenery at each outlined player. Draw projectile cores, foreground
+weather and the remaining particles before sights, name tags and health. Reset the camera before HUD, notices
 and menus. Apply the monitor shader once to the finished frame.
 
 ## MVP controls and screens
@@ -196,8 +196,11 @@ The indicator works with Animations Off. Transient hit, build, power and capture
 text clears when pause, results, or a nested match menu is visible.
 
 Duel panels are 45 pixels tall in both UI sizes; Large doubles status lettering
-inside the same 56-pixel header. `SLIDE OK` means ready; `W0/3` is the active wall
-count, with a seconds suffix while building recharges. Segmented player-coloured and
+inside the same 56-pixel header. The slide and wall readouts align with their
+meters. The fraction beside the bricks counts active walls out of three.
+Each ability displays OK when ready or its remaining seconds rounded up with
+an S suffix. SLIDING shows one snowball pip per rapid shot allowed. A bright
+pip is available and a hollow pip is spent. Segmented player-coloured and
 gold meters show slide and build recharge; they dim during death/stun. Respawn,
 stun and active slides temporarily replace the ability line. Build feedback, hit
 notices and aim lock appear in dark badges below the appropriate panel.
@@ -290,7 +293,7 @@ Shot, blue at Frost Shield and green at Quick Build. The hint is optional and
 the pickup notice identifies the power. The hill border has four gold markers
 and a dashed preview. Three pine variants retain five snow-bearing tiers.
 Snowmen narrow their eyes and raise an arm during the existing windup.
-An observed new wall rises and settles over four ticks. The pop scales only
+An observed new wall rises through dust in three stages over eight ticks. The rise scales only
 the raised profile, leaving the full footprint and mass meter intact. Animations Off shows the full height immediately. Health cracks,
 rain-darkened bases and actual remaining mass are visible in both settings.
 
@@ -302,7 +305,7 @@ shots leave heavier ten-tick trails against seven ticks for normal shots. Blizza
 flakes that settle, and damage turns only the victim's silhouette white for
 one tick before the usual tint fades. Knockouts add spinning stars and a
 radial burst with a hollow shock wave. A five-tick scale accent stays anchored
-at the boots. The KO badge shifts aside near survivors. Slides spray snow, new walls rise through dust, damaged walls
+at the boots. The KO badge shares a plate with the respawn timer. Slides spray snow, new walls rise through dust, damaged walls
 emit rings and destroyed walls scatter ice. Natural melts stay quiet.
 
 Gifts sparkle and release a ring of stars and confetti on collection. Giant, triple, shield and
@@ -338,8 +341,10 @@ pompom sway while retaining walking legs. Slide entry/recovery tuck the leading
 boot in profiles and overhead poses (including baked diagonal directions).
 Knockouts use four native 28x36 atlas poses: collapse, airborne cap, falling cap,
 and a settled snow cushion. Their age derives from the existing respawn deadline;
-the client samples poses at two-thirds speed so they settle after 27 ticks and never delay respawning. The countdown sits below
-the silhouette in a dark foreground badge and clamps at the arena edges. Animations Off immediately displays
+the client samples poses at two-thirds speed so they settle after 27 ticks and never delay respawning. Names prefer a spot above the player and respawn timers below.
+Living names get first choice. The renderer offsets or stacks tags, excluding
+previously occupied rectangles and favouring space clear of actors, reticles,
+the active hill and HUD notices. A fallen sprite yields to a nearby survivor. Animations Off immediately displays
 the final pose; pause/results retain the current pose. No combat timings change.
 
 ## Match introduction and podium
@@ -437,8 +442,8 @@ Three and four players use compact scoreboard panels within the existing HUD
 rail at both UI sizes. Score, health, wall status, capture progress, power and
 hit notices follow each slot. A contested hill turns red regardless of which
 slots occupy it. The countdown shows all portraits and the recap stays in slot
-order. Compact Large uses S+ for slide ready, S followed by seconds for slide
-cooldown, W for wall count and a final number for wall cooldown. The two
+order. Compact Large replaces the word SLIDE with a skate and stacks the
+active count under the bricks to leave room for both doubled timers. The two
 segmented meters remain visible during hill capture. Portrait chips use the
 profile’s idle sprite. Short bauble cracks and gold score changes use existing
 damage and score feedback. Match point adds crowns beside the timer. The arena uses the same full

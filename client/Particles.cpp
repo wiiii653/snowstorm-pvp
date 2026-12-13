@@ -48,7 +48,8 @@ Vector2 Particles::shake(Tick now) const
 
 float Particles::wallScale(std::uint64_t id, Tick now) const
 {
-    constexpr float scale[]={0.64F,0.88F,1.14F,1.07F};
+    // Raise three courses, then settle the cap on the eighth tick.
+    constexpr float scale[]={.38F,.42F,.55F,.66F,.71F,.86F,.97F,1.04F};
     for (const auto& track:walls_)
         if (track.wall.id==id && track.born && now>=track.born && now-track.born<std::size(scale))
             return scale[now-track.born];
@@ -73,7 +74,7 @@ void Particles::burst(Kind kind, Vector2 center, Tick now, unsigned count, std::
         if (kind==Kind::Ribbon)
             p={kind,now,27,center,{x*15,-16+y*12},{x*speed,y*2.5F-1.6F},.09F,0,owner,variant};
         if (kind==Kind::Star)
-            p={kind,now,26,center,{x*16,-12+y*12},{x*3,y*2.1F-1.6F},0.07F,0,owner,variant};
+            p={kind,now,26,center,{x*30,-12+y*18},{x*4,y*2.6F-1.6F},0.07F,0,owner,variant};
         if (kind==Kind::Dust)
             p={kind,now,13,center,{x*14,y*3},{x*0.7F,-1.2F-0.4F*(variant%4)},0,0,owner,variant};
         if (kind==Kind::Energy)

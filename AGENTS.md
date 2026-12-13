@@ -147,7 +147,9 @@ Human balance, colour readability and physical pad checks remain pending.
 
 The 640×360 scene combines cached map lighting and tracks with depth-sorted
 ArenaPixels scenery, outlined atlas players and clipped combat effects. Flush
-scenery around each player. Keep badges and sights above debris, and restore
+scenery around each player. Keep impacts behind the hill and players, then
+draw sights and non-overlapping tags above weather. Wall construction uses
+an eight-tick rise. The HUD uses seconds and rapid-shot pips. Restore
 the view before drawing the portrait HUD, notices and sliding menu panels.
 The same PostProcess pass presents the complete scene in live play and captures.
 See AgentDocs/ASSET_PIPELINE.md for the terrain, sprite and cabinet generators.

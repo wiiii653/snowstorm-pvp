@@ -289,10 +289,10 @@ void meter(HudPixels &pixels, int x, int width, float ready, C color)
     for (int n=0;n<width;n+=6)
     {
         const int length=std::min(width-n,5);
-        pixels.rect(x+n,47,length,2,C(47,64,92));
+        pixels.rect(x+n,48,length,2,C(47,64,92));
         if (n>=fill) continue;
-        pixels.rect(x+n,47,std::min(length,fill-n),2,color);
-        pixels.rect(x+n,47,1,1,ice);
+        pixels.rect(x+n,48,std::min(length,fill-n),2,color);
+        pixels.rect(x+n,48,1,1,ice);
     }
 }
 
@@ -573,6 +573,80 @@ namespace
 {
 constexpr std::array<int,maxPlayers> compactLeft{5,122,406,523};
 
+// Keep each timer over its own meter. The compact panel has 46 pixels per ability.
+void abilityLine(HudPixels& pixels,const World& world,std::size_t slot,int x,int scale,bool compact,C color)
+{
+    const auto& player=world.players()[slot];
+    const auto now=world.tick();
+    const int y=scale==2 ? (compact ? 33 : 32) : 36;
+    const auto timer=[&](Tick deadline) {
+        return deadline<=now ? std::string("OK") :
+            std::to_string((deadline-now+ticksPerSecond-1)/ticksPerSecond)+"S";
+    };
+    if (!player.health || now<player.stunnedUntil)
+    {
+        const bool out=world.rules().mode==MatchMode::LastSnowmanStanding && !player.lives;
+        const std::string status=player.health ? "STUNNED" : out ? (compact ? "OUT" : "ELIMINATED") :
+            (compact ? "BACK " : "RESPAWN ")+timer(player.respawnAt);
+        pixels.text(status,x,y,color,scale);
+        return;
+    }
+    if (now<player.slideUntil)
+    {
+        pixels.text("SLIDING",x,y,color,scale,false,compact && scale==2 ? -1 : 0);
+        const int pitch=compact && scale==2 ? 7 : 10;
+        const int size=pitch-2;
+        const int top=y+(7*scale-size)/2;
+        const int start=x+(compact && scale==2 ? 78 : 44*scale);
+        for (unsigned i=0;i<world.rules().slideRapidShots();++i)
+        {
+            const int left=start+static_cast<int>(i)*pitch;
+            const bool full=i<player.slideShotsRemaining;
+            const auto edge=full ? blue : C(106,128,160);
+            const int cut=size>5 ? 2 : 1;
+            pixels.rect(left+cut,top,size-cut*2,size,edge);
+            pixels.rect(left,top+cut,size,size-cut*2,edge);
+            pixels.rect(left+1,top+1,size-2,size-2,edge);
+            const auto core=full ? ice : shadow;
+            pixels.rect(left+cut,top+1,size-cut*2,size-2,core);
+            pixels.rect(left+1,top+cut,size-2,size-cut*2,core);
+        }
+        return;
+    }
+
+    const int wallX=x+(compact ? 51 : 108);
+    const int middle=y+3*scale;
+    const auto count=std::count_if(world.walls().begin(),world.walls().end(),
+        [slot](const auto& wall) { return wall.owner==slot; });
+    const auto walls=std::to_string(count)+"/"+std::to_string(World::maxWallsPerPlayer);
+    const bool tight=compact && scale==2;
+    if (tight)
+    {
+        // A skate with a bright blade and two speed lines replaces SLIDE.
+        pixels.rect(x+6,y+1,7,9,color);
+        pixels.rect(x+6,y+6,11,4,color);
+        pixels.rect(x+6,y+1,7,2,ice);
+        pixels.rect(x+8,y+10,1,2,blue);
+        pixels.rect(x+14,y+10,1,2,blue);
+        pixels.rect(x+4,y+12,14,1,ice);
+        pixels.rect(x+17,y+11,2,1,ice);
+        pixels.rect(x,y+5,4,1,ice);
+        pixels.rect(x+2,y+8,3,1,blue);
+        pixels.text(timer(player.slideReady),x+22,y,color,scale);
+    }
+    else pixels.text("SLIDE "+timer(player.slideReady),x,y,color,scale);
+
+    const int top=tight ? y : middle-3;
+    const int left=wallX+(tight ? 2 : 0);
+    const int brick=tight ? 2 : 3;
+    pixels.rect(left,top,5,brick,gold);
+    pixels.rect(left+6,top,5,brick,gold);
+    pixels.rect(left,top+brick+1,3,brick,gold);
+    pixels.rect(left+4,top+brick+1,7,brick,gold);
+    pixels.text(walls,tight ? wallX : wallX+13,tight ? y+7 : y,gold,tight ? 1 : scale);
+    pixels.text(timer(player.buildReady),wallX+(tight ? 22 : compact ? 35 : 17+22*scale),y,ice,scale);
+}
+
 void drawCompactPlayers(HudPixels& pixels, const World& world,
                         const std::array<std::string,maxPlayers>& controllers,
                         const PlayOverlay& overlay, Tick decorationTick,
@@ -601,31 +675,12 @@ void drawCompactPlayers(HudPixels& pixels, const World& world,
         auto name=profile.name==role ? (controllers[slot].empty() ? "KEYBOARD" : controllers[slot]) : profile.name;
         if (profile.name!=role && controllers[slot]=="CPU") name+=" CPU";
         pixels.text(name,x+30,25,color,1,false,name.size()>12 ? -1 : 0);
-        const auto walls=std::count_if(world.walls().begin(),world.walls().end(),[slot](const auto& wall) {
-            return wall.owner==slot;
-        });
-        const auto slide=seconds(player.slideReady), build=seconds(player.buildReady);
-        const int scale=overlay.uiScale;
-        std::string status;
-        if (player.health==0)
-            status=survival && player.lives==0 ? "OUT" : "BACK "+std::to_string(seconds(player.respawnAt))+"S";
-        else if (world.tick()<player.stunnedUntil)
-            status="STUNNED";
-        else if (world.tick()<player.slideUntil)
-            status="SLIDING "+std::to_string(player.slideShotsRemaining);
-        else
-        {
-            status=scale==2 ? "S" : "SLIDE ";
-            status+=slide ? std::to_string(slide) : scale==2 ? "+" : "OK";
-            status+=" W"+std::to_string(walls)+"/3";
-            if (build) status+=" "+std::to_string(build);
-        }
-        pixels.text(status,x+8,scale==2 ? 33 : 36,color,scale,false,scale==2 ? -1 : 0);
+        abilityLine(pixels,world,slot,x+7,overlay.uiScale,true,color);
         if (const auto& hill=world.hill())
         {
             const int progress=static_cast<int>(98*hill->progress[slot]/World::hillPointTicks);
-            pixels.rect(x+7,50,98,2,shadow);
-            pixels.rect(x+7,50,progress,2,color);
+            pixels.rect(x+7,51,98,2,shadow);
+            pixels.rect(x+7,51,progress,2,color);
         }
         const auto bar=[&](int left,Tick duration,Tick ready,C tint) {
             const auto remaining=ready>world.tick() ? ready-world.tick() : 0;
@@ -759,19 +814,7 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
                        ? (until - world.tick() + ticksPerSecond - 1) / ticksPerSecond
                        : 0;
         };
-        const auto slide = cooldown(p.slideReady), build = cooldown(p.buildReady);
-        const auto walls = std::count_if(world.walls().begin(), world.walls().end(),
-                                         [i](const auto &wall) { return wall.owner == i; });
-        std::string status = "SLIDE " + (slide ? std::to_string(slide) + "S" : "OK") + " W" +
-                             std::to_string(walls) + "/3" +
-                             (build ? " " + std::to_string(build) + "S" : "");
-        if (p.health == 0)
-            status = survival && p.lives==0 ? "ELIMINATED" : "RESPAWN " + std::to_string(cooldown(p.respawnAt)) + "S";
-        else if (world.tick() < p.stunnedUntil)
-            status = "STUNNED";
-        else if (world.tick() < p.slideUntil)
-            status = "SLIDING " + std::to_string(p.slideShotsRemaining) + " SHOTS";
-        pixels.text(status,left+11,scale==2 ? 32 : 35,color,scale);
+        abilityLine(pixels,world,i,left+10,scale,false,color);
         const auto progress = [&](Tick until, Tick duration)
         {
             return until <= world.tick() ? 1.0F

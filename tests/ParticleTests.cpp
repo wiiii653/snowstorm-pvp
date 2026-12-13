@@ -47,7 +47,10 @@ TEST_CASE("Wall damage rings, destruction shakes, natural melts stay quiet", "[p
         CHECK(has(feedback,ParticleKind::Dust));
         const auto id=world.walls().front().id;
         CHECK(feedback.particles().wallScale(id,world.tick())<1);
-        CHECK(feedback.particles().wallScale(id,world.tick()+4)==1);
+        const auto& rise=feedback.particles();
+        CHECK(rise.wallScale(id,world.tick()+4)>rise.wallScale(id,world.tick()));
+        CHECK(rise.wallScale(id,world.tick()+4)<1);
+        CHECK(rise.wallScale(id,world.tick()+8)==1);
         while (!world.walls().empty() && world.tick()<World::wallLifetime+5)
         {
             world.step({}, {shoot,false});
