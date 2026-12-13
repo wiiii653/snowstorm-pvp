@@ -365,6 +365,10 @@ Two-person readability on a moving, snowy board remains pending.
 
 ## Objective feedback
 
+F2 opens on Mode. Selecting King of the Hill explains the scoring rate.
+The title and countdown identify the mode. In two-player Large UI the +1
+badge moves below the relocation countdown while the preview is active.
+
 The active hill uses a solid frosted ring with an accent for the capturing slot
 or a contested colour. A text badge gives the same state. Capture meters fill
 over 30 accumulated sole-occupancy ticks per point, and the timer shows the

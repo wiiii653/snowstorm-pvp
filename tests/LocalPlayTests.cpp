@@ -294,13 +294,13 @@ TEST_CASE("Last Snowman Standing setup skips the score row and wraps at Players"
     LocalMenu menu;
     menu.show(LocalScreen::Settings);
     constexpr auto mode=MatchMode::LastSnowmanStanding;
-    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Preset);
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Mode);
     MenuCommand command;
     command.vertical=-1;
     (void)menu.input(command,mode);
     REQUIRE(setupRow(menu.selected,mode)==SetupRow::Players);
     command.vertical=1;
-    for (int i=0;i<3;++i) (void)menu.input(command,mode);
+    for (int i=0;i<4;++i) (void)menu.input(command,mode);
     REQUIRE(setupRow(menu.selected,mode)==SetupRow::Duration);
     REQUIRE(setupRow(menu.selected,MatchMode::FreeForAll)==SetupRow::Score);
 }

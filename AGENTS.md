@@ -116,7 +116,7 @@ palettes and three cap treatments. Slot labels, reticle shapes and marker counts
 identify players. Legacy outfit-only settings migrate into profiles. Saving
 preserves the current match and its input release gate.
 
-F2 supports two to four local slots in Free for All (default), King of the Hill
+F2 opens on Mode and supports two to four local slots in Free for All (default), King of the Hill
 and Last Snowman Standing. Each slot can use human input or its own AI difficulty.
 P1/P2 retain their keyboard schemes and default pad behavior. Controller slots
 accept Start/Options joins. Legacy maps can generate deterministic extra spawns.
@@ -132,7 +132,8 @@ transient HUD notices.
 
 F6, --demo or 20 idle seconds at the animated title starts an isolated 2–4 bot
 exhibition using the chosen mode and arena. Linux playtest, competition and
-stage packaging are available through tools/playtest.sh. Stage verification
+stage packaging are available through tools/playtest.sh. Run ./stage.sh --koth
+from the stage kit to launch a Quick King of the Hill exhibition and match. Stage verification
 checks hashes, runtime libraries, maps and a silent render. Human balance,
 colour readability, physical controllers and venue checks remain pending.
 

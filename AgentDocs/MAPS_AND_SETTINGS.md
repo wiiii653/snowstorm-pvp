@@ -75,7 +75,7 @@ use those defaults. `opponent` is
 settings without this field continue to select Human. Only `version: 1` is required;
 omitted fields use defaults. `level` is an optional LDtk level identifier.
 
-F2 **Mode** selects Free for All, King of the Hill, or Last Snowman Standing.
+The first row in F2, **Mode**, selects Free for All, King of the Hill, or Last Snowman Standing.
 `match_mode` saves `free-for-all` (default), `king-of-the-hill`, or
 `last-snowman-standing`. Legacy `points` and `last_snowman_standing` still load. The optional strict boolean `present_drops` overrides the
 mode default. When omitted, drops are on in King of the Hill and off in both

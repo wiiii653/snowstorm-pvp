@@ -341,3 +341,9 @@ Pass `--objectives` after the seed to sweep King of the Hill and Last Snowman
 Standing only, or `--koth` for King of the Hill alone. An optional native
 map ID after either switch runs a single map
 with the same cell and seed rules, so a long run can be split by map.
+
+Objective tests include all five native arenas and the LDtk sample for seeded
+hill placement and CPU capture at every difficulty. A two-site fixture verifies
+the warning boundary, the new capturer on the relocation tick and completion
+of banked progress when the original hill returns. Stage packaging also renders
+a frame through `stage.sh --koth` with audio disabled.

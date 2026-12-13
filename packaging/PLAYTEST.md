@@ -17,22 +17,23 @@ difficulty, slide setting, duration, result, and anything confusing or unfair.
 ## Build checks
 
 Running `tools/playtest.sh build` from the source tree produces a fresh local
-folder. Review checks.log and the two HUD screenshots alongside the archive.
+folder. Review checks.log and the three HUD screenshots alongside the archive.
 
 - [ ] Release build and all CTest cases passed.
 - [ ] Extracted launcher starts outside the install folder. All bundled maps
-      validate. Both modes save settings and render a frame.
+      validate. All three modes save settings and render a frame.
 - [ ] Verify the archive with `sha256sum -c SHA256SUMS` before reuse.
 
 ## Human checks
 
 - [ ] Play Free for All on Quick. Verify score, match point, respawn shield and results.
+- [ ] Press F2 and select King of the Hill on the first row. Enter the ring
+      alone, contest it, then separate. Verify one point per second of sole
+      control, preserved progress and no knockout points. Check the two-second
+      preview and 15-second move, then verify the recap and a fresh rematch.
 - [ ] Play Last Snowman Standing on an open map and a cover map. Swap sides.
-      Check three hits end the duel, no respawn appears and Rematch restores both
-      players. Verify a snowman knockout awards the survivor the match.
-- [ ] Set 30 seconds. Let time expire with equal health, then with one player
-      hit once. Verify a draw, then a win for higher health. Switch back to
-      Free for All and check the previous score limit.
+      Verify that each knockout costs one life, respawns stop at zero lives
+      and Rematch restores all three lives.
 - [ ] Try Easy, Normal and Hard. Compare Classic and Tactical slides, fixed and
       dynamic weather, wall placement and flanking on the three cover maps.
 - [ ] Check shared-keyboard rollover with simultaneous movement and actions.

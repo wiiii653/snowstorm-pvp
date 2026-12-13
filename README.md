@@ -1,7 +1,19 @@
 # Snowstorm PvP
 
-A two-player pixel-art snowball duel on one screen. Play against a friend or
-the computer, build snow forts and dodge return fire from angry snowmen.
+A pixel-art snowball battle for two to four players on one screen. Play against
+friends or the computer, build snow forts and dodge return fire from angry snowmen.
+
+## King of the Hill
+
+Press **F2**, select **King of the Hill** on the first row with Left/Right and
+press Enter or A. From the default Free for All mode, press Right once. In
+the stage kit, run `./stage.sh --koth` for a Quick exhibition and match.
+Press Enter or A to leave the exhibition and start playing.
+
+Hold the solid ring alone to earn one point per second. Contesting pauses
+capture. Partial seconds carry over through knockouts and moves. On the
+bundled maps the hill moves every 15 seconds. The dashed ring marks the next
+site two seconds in advance. At timeout the highest score wins and ties draw.
 
 ## Linux stage kit
 
@@ -64,7 +76,7 @@ On Linux, use a configured Release build with the client and tests enabled.
 Run `tools/playtest.sh build` on a graphical desktop or
 `xvfb-run -a tools/playtest.sh build` with Xvfb. The script builds, runs CTest,
 packages and extracts the game, validates maps, saves all three modes and renders
-two HUD previews. The printed folder contains the archive, checksum, check
+three HUD previews. The printed folder contains the archive, checksum, check
 log and extracted game. From its `snowstorm-playtest` subfolder run
 `bin/snowstorm-pvp --settings "$PWD/playtest.json"` for isolated settings.
 Follow the [readiness checklist](packaging/PLAYTEST.md) before wider testing.

@@ -272,6 +272,10 @@ public:
     [[nodiscard]] const Arena& arena() const noexcept;
     [[nodiscard]] const MatchRules& rules() const noexcept;
     [[nodiscard]] const std::optional<Hill>& hill() const noexcept { return hill_; }
+    [[nodiscard]] bool hillMoveImminent() const noexcept
+    {
+        return hill_ && hill_->movesAt>tick_ && hill_->movesAt-tick_<=hillWarningTicks;
+    }
     [[nodiscard]] const std::optional<Present>& present() const noexcept { return present_; }
     [[nodiscard]] Tick tick() const noexcept;
     [[nodiscard]] Tick remainingTicks() const noexcept;
