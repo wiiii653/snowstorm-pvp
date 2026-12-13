@@ -152,3 +152,11 @@ default. Local logging is opt-in. The headless balance sweep and
 rotations, comparison metrics and a feedback form. See the
 [recorded sweep](BALANCE_SWEEP.md) for seed ranges and outliers. Human balance,
 colour readability and physical controller checks remain open.
+
+## Instant replay
+
+Results offer a six-second local replay from bounded command history and
+World copies. See [controls](UI_UX_GUIDELINES.md#instant-replay) and
+[recording](ARCHITECTURE.md#local-instant-replay). File export and automatic
+playback are outside this pass. Physical pad and multiplayer viewing tests
+remain pending.

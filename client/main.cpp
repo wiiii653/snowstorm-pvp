@@ -1,4 +1,6 @@
 #include "SceneRenderer.hpp"
+#include "InstantReplay.hpp"
+#include "ReplayView.hpp"
 #include "TitleEffects.hpp"
 #include "PostProcess.hpp"
 #include "MatchPoint.hpp"
@@ -218,6 +220,8 @@ int run(int argc, char* argv[])
     resetComputers();
     auto audio=noAudio ? nullptr : std::make_unique<snowstorm::ArcadeAudio>(assetRoot);
     if (audio) audio->setVolumes(settings.musicVolume,settings.effectsVolume);
+    snowstorm::ReplayTape tape;
+    std::optional<snowstorm::InstantReplay> replay;
     snowstorm::CombatFeedback feedback;
     feedback.reset(world);
     auto windowedPosition=window.getPosition();
@@ -403,6 +407,13 @@ int run(int argc, char* argv[])
     const auto act=[&](Action action) {
         switch (action)
         {
+        case Action::Replay:
+            if (tape.size())
+            {
+                resetControls();
+                replay.emplace(tape,settings.animations);
+            }
+            break;
         case Action::Start:
         case Action::Restart:
             if (const auto missing=missingController(settings); !missing.empty())
@@ -639,6 +650,13 @@ int run(int argc, char* argv[])
                     break;
                 }
                 if (key->code==Key::M) { if (audio) audio->toggleMute(); continue; }
+                if (replay)
+                {
+                    const int direction=key->code==Key::Left || key->code==Key::R ? -1 : key->code==Key::Right ? 1 : 0;
+                    replay->input({direction,0,key->code==Key::Space,key->code==Key::Escape,key->code==Key::Enter});
+                    if (audio && (direction<0 || key->code==Key::Space)) audio->silence();
+                    continue;
+                }
                 if (key->code==Key::F5)
                 {
                     if (menu.screen==Screen::Players) act(Action::Cancel);
@@ -794,7 +812,12 @@ int run(int argc, char* argv[])
                     command={};
                 }
             }
-            if (nameEntry)
+            if (replay)
+            {
+                replay->input(command);
+                if (audio && (command.horizontal<0 || command.confirm)) audio->silence();
+            }
+            else if (nameEntry)
             {
                 if (command.back || command.confirm || command.start) finishName(!command.back);
             }
@@ -830,7 +853,17 @@ int run(int argc, char* argv[])
         const double elapsed=clock.restart().asSeconds();
         if (menu.screen==Screen::Players && window.hasFocus() && playersDraft.animations)
             previewSeconds=std::fmod(previewSeconds+std::min(elapsed,0.25),4.0);
-        if (menu.screen==Screen::Results && window.hasFocus() && settings.animations)
+        if (replay)
+        {
+            if (!window.hasFocus() || pads.disconnected) replay->pause();
+            replay->advance(elapsed,[&](const auto& events) { if (audio) audio->play(events); });
+            if (replay->finished())
+            {
+                replay.reset();
+                show(Screen::Results);
+            }
+        }
+        else if (menu.screen==Screen::Results && window.hasFocus() && settings.animations)
             victorySeconds=std::fmod(victorySeconds+std::min(elapsed,0.25),24.0);
         if (menu.screen==Screen::Title && window.hasFocus())
         {
@@ -904,7 +937,7 @@ int run(int argc, char* argv[])
                         if (snowstorm::heldThrowRequested(held,world.tick()+1,world.players()[i].throwReady)) pendingThrows[i]=true;
                     }
                 }
-                world.step(input,pendingThrows,pendingBuilds,aim,twinStick,pendingSlides);
+                tape.recordAndStep(world,{input,pendingThrows,pendingBuilds,aim,twinStick,pendingSlides});
                 feedback.observe(world);
                 pendingThrows={}; pendingBuilds={}; pendingSlides={};
                 accumulator-=snowstorm::tickSeconds;
@@ -935,7 +968,7 @@ int run(int argc, char* argv[])
         }
         const bool titleMusic=snowstorm::titleMusicContext(menu.screen,settingsReturn,controlsReturn,accessReturn,diagnosticsReturn,playersReturn);
         if (audio) audio->updateMusic(titleMusic ? snowstorm::MusicTrack::Title : snowstorm::MusicTrack::Gameplay,
-            !window.hasFocus() || (menu.screen!=Screen::Title && menu.screen!=Screen::Playing && menu.screen!=Screen::Results));
+            !window.hasFocus() || (replay && replay->paused()) || (menu.screen!=Screen::Title && menu.screen!=Screen::Playing && menu.screen!=Screen::Results));
         window.setTitle(menu.screen==Screen::Title ? "Snowstorm PvP | Local snowball showdown" :
                         menu.screen==Screen::Paused ? "Snowstorm PvP | PAUSED" : "Snowstorm PvP");
         if (window.getSize().x==0 || window.getSize().y==0) continue;
@@ -967,7 +1000,7 @@ int run(int argc, char* argv[])
         const bool menuWindow=menu.screen==Screen::Players || menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
             menu.screen==Screen::PadBindings || menu.screen==Screen::Settings ||
             menu.screen==Screen::Controls || menu.screen==Screen::ControllerTest;
-        renderer.beginMenuFrame(attract.current() ? Screen::Playing : menu.screen,elapsed,
+        renderer.beginMenuFrame((attract.current() || replay) ? Screen::Playing : menu.screen,elapsed,
                                 window.hasFocus(),settings.animations);
         auto& menuFrame=renderer.menuTarget(pixelFrame);
         if (menuWindow)
@@ -993,6 +1026,7 @@ int run(int argc, char* argv[])
             renderer.drawControls(menuFrame,settings,menu.controlsPage,true);
         else if (menu.screen==Screen::ControllerTest)
             renderer.drawControllerTest(menuFrame,pads,controllers.labels(),controllers.names(),true,diagnosticsFirst);
+        else if (replay) snowstorm::drawReplay(pixelFrame,renderer,*replay,world,settings);
         else if (const auto* exhibition=attract.current())
         {
             snowstorm::PlayOverlay overlay;
@@ -1015,7 +1049,7 @@ int run(int argc, char* argv[])
                                menu.selected,controllers.labels());
         else drawMatchFrame(menu.screen==Screen::Paused);
         renderer.finishMenuFrame(pixelFrame);
-        if (!attract.current()) display.reveal(pixelFrame,menu.screen,transition);
+        if (!attract.current() && !replay) display.reveal(pixelFrame,menu.screen,transition);
         const auto& visibleWorld=attract.current() ? attract.current()->world : world;
         const float warmth=(attract.current() || menu.screen==Screen::Playing) && snowstorm::matchPointMask(visibleWorld)
             ? snowstorm::matchPointWarmth(visibleWorld.tick(),settings.animations) : 0.0F;

@@ -262,3 +262,20 @@ two ComputerPlayer adapters and CombatFeedback for title exhibitions only.
 The main loop advances this match at fixed steps while the title has focus.
 No match settings are written. Leaving the title destroys the exhibition.
 The renderer reads its ordinary World with the results menu suppressed.
+
+## Local instant replay
+
+The headless `ReplayTape` records all six input arrays at the World step boundary,
+including bot decisions and synthesized held throws. Each two-second block starts
+with a value copy of World, including its arena, entities, objective RNG streams
+and weather seed/tick. A deque holds up to six blocks and evicts whole blocks,
+keeping at least ten seconds after filling. Recording tick zero clears the tape.
+
+Results can borrow this frozen tape for `InstantReplay`. A separate World and
+CombatFeedback start at the oldest retained snapshot and silently warm up to
+the final six seconds. Cosmetic accumulation from before the snapshot may
+differ. The client presents each remaining tick once to audio and repeats
+frames at half speed. Playback never updates live AI, feedback, logging or the
+results clock. The tape stays in process and does not change settings or write
+files. Replay tests compare observable state hashes on the same build and
+platform. No cross-platform determinism is assumed.
