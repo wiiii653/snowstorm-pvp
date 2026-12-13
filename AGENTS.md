@@ -95,7 +95,7 @@ readability testing remains pending.
 Character action polish articulates throw mittens and pompom follow-through,
 tucks the lead boot on slide entry/recovery, and adds four knockout atlas poses
 (collapse, cap bounce and settling into snow). Knockouts use the existing respawn
-deadline, settle after 18 ticks and show the final pose with Animations Off.
+deadline, settle after 27 ticks and show the final pose with Animations Off.
 Standing/action atlas rows are now 47 per player; cell sizes are unchanged.
 
 New matches/rematches and applied setup now show a three-second client-only
@@ -142,3 +142,9 @@ F4 Local Match Log and --match-log opt into JSON Lines beside settings.json.
 The headless snowstorm_sweep tool compares seeded bot matches across native
 arenas and modes. The session script and sweep findings are in AgentDocs.
 Human balance, colour readability and physical pad checks remain pending.
+
+CombatFeedback now tracks up to 1,500 particles for windblown trails, impacts,
+slides, walls, knockouts, gifts and hill points. Power auras, score sparks and
+match-point shimmer follow match ticks. F4 Screen Shake defaults on for
+knockouts and wall breaks. Animations Off suppresses shake and optional effects.
+Human readability and motion comfort checks remain pending.

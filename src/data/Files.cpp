@@ -429,6 +429,7 @@ Settings parseSettings(std::string_view source)
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
         if (root.contains("match_log")) s.matchLog=root.at("match_log").get<bool>();
+        if (root.contains("screen_shake")) s.screenShake=root.at("screen_shake").get<bool>();
         if (root.contains("animations")) s.animations=root.at("animations").get<bool>();
         if (root.contains("keyboard_auto_fire")) s.keyboardAutoFire=root.at("keyboard_auto_fire").get<bool>();
         if (root.contains("slide_balance"))
@@ -515,6 +516,7 @@ Settings accessibilitySettings(Settings active, const Settings& edited)
 {
     active.uiScale=edited.uiScale;
     active.matchLog=edited.matchLog;
+    active.screenShake=edited.screenShake;
     active.musicVolume=edited.musicVolume;
     active.effectsVolume=edited.effectsVolume;
     active.keyboardAutoFire=edited.keyboardAutoFire;
@@ -563,7 +565,8 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
             {"controller_only",slot>=2 || s.controllerOnly[slot]}});
     }
     J root={{"version",1},{"players",std::move(players)},{"slots",std::move(slots)},{"player_count",s.playerCount},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
-        {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},{"match_log",s.matchLog},
+        {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"screen_shake",s.screenShake},
+        {"animations",s.animations},{"match_log",s.matchLog},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},
         {"keyboard_auto_fire",s.keyboardAutoFire},

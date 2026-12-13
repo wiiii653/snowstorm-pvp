@@ -91,3 +91,10 @@ human readability still require [physical playtests](CONTROLLER_PLAYTEST.md).
 The toggle applies immediately to future completions, including the active
 match. Logs stay beside settings.json. See the
 [playtest session script](LOCAL_PLAYTEST.md) for fields and collection steps.
+
+## Screen shake
+
+F4 **Screen Shake** saves the optional version-1 boolean `screen_shake`
+(default true). Turn it off to keep the camera fixed during knockouts and
+wall shatters. F2 Animations Off always suppresses shake and sprite hit flashes
+while preserving the F4 preference. HUD and menus never shake.

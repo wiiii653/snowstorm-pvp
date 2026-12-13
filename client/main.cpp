@@ -354,6 +354,7 @@ int run(int argc, char* argv[])
             if (menu.selected==2) accessDraft.uiScale=3-accessDraft.uiScale;
             if (menu.selected==3) accessDraft.keyboardAutoFire=!accessDraft.keyboardAutoFire;
             if (menu.selected==6) accessDraft.matchLog=!accessDraft.matchLog;
+            if (menu.selected==7) accessDraft.screenShake=!accessDraft.screenShake;
             return;
         }
         using Row = snowstorm::SetupRow;
@@ -949,6 +950,8 @@ int run(int argc, char* argv[])
             overlay.keyboardAutoFire=settings.keyboardAutoFire;
             overlay.aimLocked=aimLocked;
             overlay.notices=feedback.notices();
+            overlay.particles=&feedback.particles();
+            overlay.screenShake=settings.screenShake;
             overlay.players=settings.players;
             overlay.uiScale=settings.uiScale;
             overlay.keyboardBindings=settings.keyboardBindings;
@@ -994,6 +997,8 @@ int run(int argc, char* argv[])
             std::array<std::string,snowstorm::maxPlayers> labels{};
             for (std::size_t slot=0;slot<settings.playerCount;++slot) labels[slot]="CPU";
             const auto& cues=exhibition->feedback;
+            overlay.particles=&cues.particles();
+            overlay.screenShake=settings.screenShake;
             renderer.draw(pixelFrame,exhibition->world,false,labels,
                           settings.animations ? cues.values() : std::array<snowstorm::PlayerFeedback,snowstorm::maxPlayers>{},
                           cues.bursts(),settings.animations,!audio || audio->muted(),

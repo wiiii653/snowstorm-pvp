@@ -47,6 +47,7 @@ struct Settings
     float movementDeadzone{0.18F};
     float aimDeadzone{0.22F};
     bool animations{true};
+    bool screenShake{true};
     bool matchLog{false};
     bool keyboardAutoFire{true};
     SlideBalance slideBalance{SlideBalance::Classic};
