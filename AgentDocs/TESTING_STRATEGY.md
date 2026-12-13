@@ -353,7 +353,6 @@ The `[ctf]` tests exercise steals on every map at each difficulty, both flags
 away, manual and timed returns, friendly shots, shared captures, timeout,
 presets and invalid bases. Recap tests check the saved mode and team log.
 
-
 ## Combined rendering
 
 Run full Debug and Release CTest. Verify legacy display and shake defaults,

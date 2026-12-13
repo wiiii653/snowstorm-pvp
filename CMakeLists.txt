@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(SnowstormPvP VERSION 0.2.0 LANGUAGES CXX)
+project(SnowstormPvP VERSION 0.3.0 LANGUAGES CXX)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
     message(FATAL_ERROR "Use an out-of-source build: cmake -S . -B build")
