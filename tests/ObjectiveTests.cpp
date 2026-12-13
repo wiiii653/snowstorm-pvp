@@ -10,7 +10,7 @@ namespace
 {
 using namespace snowstorm;
 constexpr std::array maps{"frosty-crossroads.json","frosty-clearing.json","snowfort-courtyard.json",
-                          "split-ridge.json","polar-loop.json"};
+                          "split-ridge.json","polar-loop.json","frosty-crossroads.ldtk"};
 
 Arena openArena()
 {
@@ -125,6 +125,34 @@ TEST_CASE("Hill progress survives contests and excludes knocked-out players", "[
     REQUIRE(world.players()[1].score==0);
     wait(world,world.tick()+World::hillPointTicks-1);
     REQUIRE(world.players()[1].score==1);
+}
+
+TEST_CASE("Hill warning and scoring switch sites on the relocation tick", "[objectives]")
+{
+    auto arena=openArena();
+    arena.hillPoints={{11,12},{15,12}};
+    auto rules=hillRules();
+    rules.scoreLimit=50;
+    World world(rules,arena);
+    wait(world,World::hillMoveTicks-World::hillWarningTicks-1);
+    REQUIRE_FALSE(world.hillMoveImminent());
+    world.step({});
+    REQUIRE(world.hillMoveImminent());
+    const auto first=world.hill()->capturer().value();
+    const auto next=world.hill()->next;
+    wait(world,World::hillMoveTicks-1);
+    REQUIRE(world.hillMoveImminent());
+    REQUIRE(world.hill()->progress[first]==World::hillPointTicks-1);
+    world.step({});
+    REQUIRE_FALSE(world.hillMoveImminent());
+    REQUIRE(world.hill()->center.x==next.x);
+    REQUIRE(world.hill()->capturer()==1-first);
+    REQUIRE(world.hill()->progress[first]==World::hillPointTicks-1);
+    REQUIRE(world.hill()->progress[1-first]==1);
+    const int banked=world.players()[first].score;
+    wait(world,2*World::hillMoveTicks);
+    REQUIRE(world.hill()->progress[first]==0);
+    REQUIRE(world.players()[first].score==banked+1);
 }
 
 TEST_CASE("Seeded objective placements replay on every bundled arena", "[objectives]")

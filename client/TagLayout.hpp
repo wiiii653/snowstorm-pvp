@@ -21,6 +21,11 @@ struct TagBox
 class TagLayout
 {
 public:
+    // A fixed HUD overlay takes priority over all candidate positions.
+    void reserveHeader(int left,int right,int bottom)
+    {
+        headers_.push_back({left,0,right-left,bottom});
+    }
     void avoid(TagBox cue) { cues_.push_back(cue); }
 
     // Prefer the usual position, then a short stack or a side placement.
@@ -34,6 +39,8 @@ public:
         int bestCost=std::numeric_limits<int>::max();
         const auto consider=[&](int cx,int y) {
             TagBox box{std::clamp(cx-width/2,4,636-width),std::clamp(y,79,333-height),width,height};
+            for (const auto& header:headers_)
+                if (box.overlaps(header)) box.y=header.height;
             const int dx=box.x+width/2-feetX, dy=box.y-preferredY;
             int cost=dx*dx+dy*dy;
             if (cost>=bestCost) return;
@@ -52,7 +59,7 @@ public:
         {
             // At most three prior tags of height <= 18. Even at corners
             // the central column alone offers over six distinct rows.
-            for (int step=-7;step<=7;++step)
+            for (int step=-7;step<=9;++step)
             {
                 const int y=middle+step*20;
                 consider(feetX,y);
@@ -64,6 +71,6 @@ public:
         return best;
     }
 private:
-    std::vector<TagBox> cues_,placed_;
+    std::vector<TagBox> headers_,cues_,placed_;
 };
 }

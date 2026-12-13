@@ -96,7 +96,7 @@ F2 offers King of the Hill alongside the default Free for All and a mode-default
 Present Drops toggle. The headless world owns seeded hill placement, accumulated
 capture, gift pickups and timed power effects. Optional JSON and LDtk hill points
 support custom maps. All three AI levels can capture and win against an idle
-opponent on each of the five native arenas. The client shows the active hill,
+opponent on all five native arenas and the LDtk sample. The client shows the active hill,
 next-ring warning, gift spawn, power status and score type at both UI sizes.
 Headless checks exercise rules and replay consistency. Human balance, live
 two-player readability and physical-controller testing remain pending.

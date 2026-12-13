@@ -779,7 +779,7 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         const int half=textWidth(state,scale)/2+5;
         pixels.rect(320-half,56,half*2,8*scale+4,shadow);
         pixels.centered(state,320,58,hill->contested() ? orange : gold,scale);
-        if (hill->movesAt>world.tick() && hill->movesAt-world.tick()<=World::hillWarningTicks)
+        if (world.hillMoveImminent())
         {
             const auto next="NEXT HILL "+std::to_string((hill->movesAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S";
             const int nextHalf=textWidth(next,scale)/2+5;

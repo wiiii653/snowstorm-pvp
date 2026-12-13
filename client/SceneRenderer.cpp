@@ -1013,8 +1013,9 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("F5 PLAYERS GIVES EACH PLAYER A DIFFERENT OUTFIT COLOUR");
     paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
     paragraphs.push_back("FREE FOR ALL SCORES ONE POINT PER OPPONENT ELIMINATION");
-    paragraphs.push_back("KING OF THE HILL / STAND ALONE IN THE RING FOR ONE SECOND OF TOTAL CAPTURE PER POINT");
-    paragraphs.push_back("CONTESTED HILLS PAUSE CAPTURE / KNOCKOUTS DO NOT SCORE / FOLLOW THE DASHED NEXT RING");
+    paragraphs.push_back("KING OF THE HILL / EARN ONE POINT PER SECOND ALONE IN THE SOLID RING");
+    paragraphs.push_back("CONTESTING PAUSES CAPTURE / YOU KEEP PARTIAL PROGRESS / KNOCKOUTS DO NOT SCORE");
+    paragraphs.push_back("ON MOVING HILLS THE DASHED RING SHOWS THE NEXT SITE TWO SECONDS BEFORE THE MOVE");
     paragraphs.push_back("PRESENTS DROP EVERY EIGHT SECONDS / WALK OVER ONE TO REPLACE YOUR POWER");
     paragraphs.push_back("GIANT SNOWBALL / TWO WIDER THROWS DEAL TWO DAMAGE");
     paragraphs.push_back("TRIPLE SHOT / YOUR NEXT THROW SPREADS THREE SNOWBALLS");
@@ -1038,8 +1039,6 @@ std::vector<std::string> helpLines(const Settings& settings)
         paragraphs.push_back("THREE LIVES / LAST SURVIVOR WINS / AT TIME COUNT LIVES THEN KOS");
     else
         paragraphs.push_back("RESPAWN SHIELD LASTS ONE SECOND / THROW OR BUILD ENDS IT");
-    if (settings.mode==MatchMode::KingOfTheHill)
-        paragraphs.push_back("HOLD THE HILL ALONE FOR ONE POINT PER SECOND / CONTESTING PAUSES BANKED PROGRESS");
     paragraphs.push_back("F2 MATCH SETUP: CHOOSE TWO TO FOUR PLAYERS AND EACH SLOT INPUT OR AI LEVEL");
     paragraphs.push_back("P3 AND P4 HUMANS USE PADS / START OR OPTIONS ON AN IDLE PAD JOINS AN OPEN SLOT");
     paragraphs.push_back("F5 OPENS PLAYERS / SAVE NAMES OUTFITS AND CAPS");
@@ -1145,7 +1144,8 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
     auto& face=menuTarget(target);
     panel(face,{36,104},{568,234});
     rect(face,{176,83},{288,18},C(12,21,49));
-    centered(face,"LOCAL SNOWBALL SHOWDOWN",85,C(224,251,255),2);
+    centered(face,settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" :
+             settings.mode==MatchMode::LastSnowmanStanding ? "LAST SNOWMAN STANDING" : "LOCAL SNOWBALL SHOWDOWN",85,C(224,251,255),2);
 
     if (settings.playerCount==2)
     {
@@ -1331,7 +1331,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     if (effects) drawImpactLayer(target,world,overlay.particles,bursts,accents);
     if (const auto& hill=world.hill())
     {
-        if (hill->movesAt>world.tick() && hill->movesAt-world.tick()<=World::hillWarningTicks)
+        if (world.hillMoveImminent())
             objectiveRing(scenery,hill->next,winterAccent(style),true);
         const auto capturer=hill->capturer();
         const auto color=hill->contested() ? C(239,93,112) :
@@ -1437,8 +1437,18 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     }
     // Reserve room for the notice rail, including score and hill notices.
     layout.avoid({0,76,640,overlay.uiScale==2 ? 22 : 6});
-    if (world.players().size()==2 && (feedback[0].scorePop>0 || feedback[1].scorePop>0))
-        layout.avoid({235,78,170,54});
+    // Large NEXT HILL ends at y=96. Allow space for the 16-pixel score badges
+    // and the two-pixel arena shake before placing any name or respawn tag.
+    const bool largeWarning=world.hillMoveImminent() && overlay.uiScale==2;
+    const int duelPopupTop=largeWarning ? 98 : 80;
+    if (largeWarning) layout.reserveHeader(235,405,98);
+    if (world.players().size()==2)
+    {
+        if (feedback[0].scorePop>0 || feedback[1].scorePop>0)
+            layout.reserveHeader(235,405,duelPopupTop+(feedback[1].scorePop>0 ? 35 : 18));
+    }
+    else if (std::any_of(feedback.begin(),feedback.end(),[](const auto& cue){ return cue.scorePop>0; }))
+        layout.reserveHeader(0,640,96);
     // Place sights and identity labels over weather and airborne powder.
     for (std::size_t i=0;i<world.players().size();++i)
     {
@@ -1532,9 +1542,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 constexpr std::array<float,maxPlayers> compactCenters{61,178,462,579};
                 const bool duel=world.players().size()==2;
                 const float center=duel ? 320.0F : compactCenters[slot];
-                const bool warning=world.hill() && world.hill()->movesAt>world.tick() &&
-                    world.hill()->movesAt-world.tick()<=World::hillWarningTicks;
-                const float y=duel ? (warning ? 97 : 80)+static_cast<float>(slot)*17 : 78.0F;
+                const float y=duel ? duelPopupTop+static_cast<float>(slot)*17 : 78.0F;
                 const auto label=duel ? overlay.players[slot].name+" SCORES" :
                     "P"+std::to_string(slot+1);
                 const float width=static_cast<float>(label.size()*6+34);
@@ -1547,8 +1555,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         const bool duel=world.players().size()==2;
         const bool wide=!duel && overlay.uiScale==2;
         panel(target,wide ? V{12,105} : V{52,105},wide ? V{616,164} : V{536,150});
-        const std::string_view heading=world.rules().mode==MatchMode::LastSnowmanStanding ?
-            "LAST SNOWMAN STANDING" : "SNOWBALL SHOWDOWN";
+        const std::string_view heading=world.hill() ? "KING OF THE HILL" :
+            world.rules().mode==MatchMode::LastSnowmanStanding ? "LAST SNOWMAN STANDING" : "SNOWBALL SHOWDOWN";
         drawMenuHeading(target,heading,{320-9.0F*heading.size(),116},2);
         for (std::size_t slot=0;slot<world.players().size();++slot)
         {
@@ -1822,13 +1830,13 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         preset+=std::to_string(settings.durationSeconds/60)+" MIN";
     }
     std::vector<std::string> rows{
+        std::string("MODE  ")+(survival ? "LAST SNOWMAN STANDING" : settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" : "FREE FOR ALL"),
         "MATCH PRESET  "+preset,
         "ARENA  "+std::filesystem::path(settings.map).filename().string(),
         "SCORE LIMIT  "+std::to_string(settings.scoreLimit),
         "MATCH SECONDS  "+std::to_string(settings.durationSeconds),
         "PLAYER COUNT  "+std::to_string(settings.playerCount),
         slotLabel(0),slotLabel(1),slotLabel(2),slotLabel(3),
-        std::string("MODE  ")+(survival ? "LAST SNOWMAN STANDING" : settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" : "FREE FOR ALL"),
         std::string("PRESENT DROPS  ")+(settings.presentDrops.value_or(settings.mode==MatchMode::KingOfTheHill) ? "ON" : "OFF"),
         "WEATHER  "+std::string(weatherModeName(settings.weather)),
         std::string("SLIDE BALANCE  ")+(settings.slideBalance==SlideBalance::Tactical ? "TACTICAL / 1 SHOT / 5 SEC" : "CLASSIC / 3 SHOTS / 3 SEC"),
@@ -1840,8 +1848,12 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         "PLAYERS / EDIT PROFILES"};
     if (survival) rows.erase(rows.begin()+static_cast<int>(SetupRow::Score));
     const auto row=setupRow(selected,settings.mode);
-    if (row==SetupRow::Mode && survival && status=="CHANGES START A NEW MATCH")
-        status="THREE LIVES / LIVES THEN KOS AT TIME";
+    if (row==SetupRow::Mode && status=="CHANGES START A NEW MATCH")
+    {
+        if (settings.mode==MatchMode::KingOfTheHill) status="HOLD THE RING ALONE / 1 POINT PER SECOND";
+        else if (survival) status="THREE LIVES / LIVES THEN KOS AT TIME";
+        else status="KNOCK OUT OPPONENTS TO SCORE";
+    }
     if (row==SetupRow::Arena && status=="CHANGES START A NEW MATCH")
     {
         const auto map=std::filesystem::path(settings.map).filename();

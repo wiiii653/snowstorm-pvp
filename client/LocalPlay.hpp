@@ -25,8 +25,8 @@ struct MenuCommand
 
 enum class SetupRow
 {
-    Preset, Arena, Score, Duration, PlayerCount, P1, P2, P3, P4,
-    Mode, Drops, Weather, Slides, Fire, MoveDeadzone, AimDeadzone, Animations, Scale, Players, Count
+    Mode, Preset, Arena, Score, Duration, PlayerCount, P1, P2, P3, P4,
+    Drops, Weather, Slides, Fire, MoveDeadzone, AimDeadzone, Animations, Scale, Players, Count
 };
 constexpr int setupRowCount(MatchMode mode)
 {

@@ -16,6 +16,23 @@ and [CRT](standard-crt.png) with [Arcade](standard-snowfort-courtyard-4-blizzard
   knockout near the ring at 401, shatter at 609 and pickup at 1099 in Blizzard.
   Tick 1440 in Clear shows an active power while the next gift is available.
 
+## King of the Hill setup and relocation
+
+F2 opens on Mode. Compare [Standard setup](standard-setup.png) and
+[Large setup](large-setup.png) with the scoring hint, then the
+[title](large-title.png) and [countdown](large-countdown.png).
+These captures use the four-player Quick preset.
+
+- [Large duel, Snowfort Courtyard](large-relocation-score.png) at tick 855
+  shows NEXT HILL 2S, the dashed destination and FROST SCORES +1. The
+  countdown ends at native y=96 and the score plate starts at y=98.
+- [Large four-player match, Frosty Crossroads](large-relocation-knockouts.png)
+  at tick 2231 shows NEXT HILL 1S and a contested ring. The two KO and
+  respawn plates stack below the ring, clear of the countdown and living names.
+
+Both relocation samples use Clear weather. The layout test also crowds four
+tags against the reserved countdown and score area at the northern edge.
+
 ## Visibility checks
 
 | Event | Integrated | Tuned |
@@ -112,4 +129,4 @@ One observed-tick rise scales the wall during construction. Light pools stay in 
 wash out actors. Camera shake ends before the portrait HUD and menu layers.
 Display Style and Screen Shake occupy separate F4 rows. An Xvfb keyboard
 check with Large UI and Animations Off saved CRT and shake disabled together
-from settings missing both fields. Debug and Release each passed 200 tests including crowded label placement.
+from settings missing both fields. Debug and Release each passed 202 tests including crowded label placement.

@@ -9,7 +9,12 @@ fi
 session=$(mktemp -d)
 trap 'rm -f "$session/settings.json" "$session/frame.png"; rmdir "$session"' EXIT
 game="$root/bin/snowstorm-pvp"
-printf '%s\n' '{"version":1,"match_mode":"last_snowman_standing","duration_seconds":90}' > "$session/settings.json"
+if [ "${1:-}" = --koth ]; then
+    shift
+    printf '%s\n' '{"version":1,"match_mode":"king-of-the-hill","match_preset":"quick"}' > "$session/settings.json"
+else
+    printf '%s\n' '{"version":1,"match_mode":"last_snowman_standing","duration_seconds":90}' > "$session/settings.json"
+fi
 if [ "${1:-}" = --check ]; then
     (cd "$root" && sha256sum --quiet -c SHA256SUMS)
     "$game" --help >/dev/null

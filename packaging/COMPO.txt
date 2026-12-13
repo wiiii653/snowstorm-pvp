@@ -23,6 +23,8 @@
   For a quick stage duel, choose Last Snowman Standing in F2.
   Three hits cost one of your three lives. At time, compare lives then KOs.
   In Free for All, knock out your rival to score. Respawns are unlimited.
+  In King of the Hill, earn a point per second alone in the solid ring.
+  Contests pause capture. Follow the dashed preview when the hill moves.
   Slide through shots, build cover and think twice before hitting a snowman.
 
   Original synthesized score

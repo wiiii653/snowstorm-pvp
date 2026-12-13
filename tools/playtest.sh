@@ -61,6 +61,8 @@ echo "Playtest output: $out"
     test -s "$name/$guide"
     if [[ $edition == stage ]]; then
         "$name/stage.sh" --check
+        "$name/stage.sh" --koth --no-audio --screenshot stage-koth.png
+        test -s stage-koth.png
         LD_LIBRARY_PATH="$content/runtime" ldd "$content/snowstorm_client" > runtime.log
         for library in "$content"/runtime/*; do
             grep -Fq "=> $library (" runtime.log

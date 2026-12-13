@@ -307,13 +307,13 @@ TEST_CASE("Last Snowman Standing setup skips the score row and wraps at Players"
     LocalMenu menu;
     menu.show(LocalScreen::Settings);
     constexpr auto mode=MatchMode::LastSnowmanStanding;
-    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Preset);
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Mode);
     MenuCommand command;
     command.vertical=-1;
     (void)menu.input(command,mode);
     REQUIRE(setupRow(menu.selected,mode)==SetupRow::Players);
     command.vertical=1;
-    for (int i=0;i<3;++i) (void)menu.input(command,mode);
+    for (int i=0;i<4;++i) (void)menu.input(command,mode);
     REQUIRE(setupRow(menu.selected,mode)==SetupRow::Duration);
     REQUIRE(setupRow(menu.selected,MatchMode::FreeForAll)==SetupRow::Score);
 }
@@ -441,4 +441,21 @@ TEST_CASE("Identity tags prefer the owner and move clear of sights", "[local-pla
     const auto moved=layout.place(300,220,40,18,false);
     CHECK_FALSE(moved.overlaps(sight));
     CHECK_FALSE(moved.overlaps(normal));
+}
+
+TEST_CASE("Crowded tags clear the Large relocation and score notices", "[local-play][hud]")
+{
+    TagLayout layout;
+    layout.reserveHeader(235,405,98);
+    layout.reserveHeader(235,405,133);
+    const TagBox notices{235,0,170,133};
+    std::vector<TagBox> tags;
+    for (int i=0;i<4;++i)
+    {
+        const auto box=layout.place(320,100,82,i<2 ? 18 : 11,i>=2);
+        REQUIRE(box.width==82);
+        CHECK_FALSE(box.overlaps(notices));
+        for (const auto& previous:tags) CHECK_FALSE(box.overlaps(previous));
+        tags.push_back(box);
+    }
 }
