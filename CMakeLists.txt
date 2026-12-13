@@ -70,6 +70,7 @@ if(SNOWSTORM_BUILD_CLIENT)
     target_compile_definitions(snowstorm_controllers PUBLIC SDL_MAIN_HANDLED)
     snowstorm_configure_target(snowstorm_controllers)
     add_executable(snowstorm_client client/main.cpp client/SceneRenderer.cpp client/PostProcess.cpp
+        client/Lighting.cpp
         client/ArcadeEffects.cpp client/TitleEffects.cpp client/WeatherRenderer.cpp client/MatchHud.cpp client/ArcadeAudio.cpp)
     target_link_libraries(snowstorm_client PRIVATE snowstorm_data snowstorm_controllers snowstorm_feedback snowstorm_ai
         SFML::Graphics SFML::Window SFML::Audio)

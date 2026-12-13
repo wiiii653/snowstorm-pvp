@@ -239,8 +239,8 @@ The snowfield fills a 640x280 pixel rectangle at (0,56). Its northern 36 pixels
 provide headroom for taller actors; the complete 24x24 ground plane maps to
 640x244 pixels at (0,92). A character standing against the north boundary keeps
 its full hat below the scoreboard. Labels move to the side near that boundary.
-The decorative outer trees, lamps, crates, floating ice rim and aurora border
-are removed from gameplay. The top scoreboard and bottom weather/help footer
+A snowy fence with lanterns and distant pines occupies only the headroom,
+behind players and labels. Navy shadows soften the other edges. The top scoreboard and bottom weather/help footer
 remain outside the ground surface. Camera scales and controller screen-to-world
 projection share constants in `InputProjection.hpp`; world size, collision and
 simulation speeds are unchanged. Weather covers the expanded surface, and player
@@ -297,7 +297,7 @@ Animations Off. Weather coatings and melting still render over the decorated ice
 
 Decoration stays attached to existing cover. Arena geometry, spawns, collision,
 weather rules and projection are unchanged. The remaining built-in maps now use related presentation palettes; custom maps
-retain their original appearance. Physical
+use neutral lighting and undecorated cover. Physical
 controller and two-person readability/feel checks remain outstanding.
 
 ## Character action polish
@@ -350,7 +350,15 @@ Map styles are selected only for known built-in IDs: Courtyard uses blue ice and
 amber, Split Ridge blue-violet snow and gold, Polar Loop turquoise snow/lighting,
 Frosty Clearing warm cream, and Crossroads lavender. Existing props receive small
 wind-packed snow footings. Cover maps share decorated ice and themed trim; open
-maps gain no cover or collision. Custom maps keep their existing palette.
+maps gain no cover or collision. Ground lighting adds dawn in Clearing,
+golden afternoon at Crossroads, blue hour in Courtyard, twilight on the Ridge
+and aurora reflections on Polar Loop. Custom maps use daylight. The title
+shares the lit fence and ordered dithering around the moon.
+
+Packed paths and ice are cosmetic. Shadows sit below actors and objectives.
+Tree sway, lamp glints and ice sheen use match ticks and stop with Animations
+Off. A one-pixel rim separates players from textured snow. Human readability
+checks with two to four players remain pending.
 
 ## Local player profiles
 

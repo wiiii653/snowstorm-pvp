@@ -1,6 +1,7 @@
 #pragma once
 
 #include "snowstorm/simulation/World.hpp"
+#include "SnowTracks.hpp"
 
 #include <array>
 #include <vector>
@@ -28,6 +29,7 @@ class WeatherFeedback
   public:
     void reset(const World &world);
     void observe(const World &world);
+    [[nodiscard]] const SnowTracks& tracks() const { return tracks_; }
     [[nodiscard]] float snow(SnowSurface surface, std::uint64_t id) const;
     [[nodiscard]] float fallenSnow(std::uint64_t id) const;
     [[nodiscard]] const std::vector<TreeSnowFall> &treeFalls() const
@@ -43,6 +45,7 @@ class WeatherFeedback
     }
 
   private:
+    SnowTracks tracks_;
     struct Coating
     {
         SnowSurface surface;

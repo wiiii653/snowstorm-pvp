@@ -1,5 +1,7 @@
 #include "TitleEffects.hpp"
 #include "BitmapFont.hpp"
+#include "Lighting.hpp"
+#include "SnowDither.hpp"
 
 #include <SFML/Graphics/Vertex.hpp>
 
@@ -178,6 +180,15 @@ void TitleEffects::drawBackdrop(sf::RenderTarget& target, bool animated) const
             pixels.rect(x,crest+y-10,2,1,C(137,119,202,alpha/2));
         }
     }
+    // A restrained halo shares the arena's ordered pixel coverage.
+    for (int y=-26;y<=26;++y)
+        for (int x=-26;x<=26;++x)
+        {
+            const int light=26*26-x*x-y*y;
+            if (light<=0) continue;
+            const int band=(light/10+snowDither(x,y))/16;
+            if (band) pixels.rect(580+x,29+y,1,1,C(93,193,245,band*15));
+        }
     // Pixel moon, with a shaded crescent edge, stays well clear of the logo.
     for(int row=-10;row<=10;++row)
     {
@@ -232,6 +243,10 @@ void TitleEffects::drawBackdrop(sf::RenderTarget& target, bool animated) const
             pixels.rect((i * 83 + 13) % 640, (i * 43 + 7) % 360, 1, 1, C(82, 121, 145));
     }
     pixels.draw(target);
+    if (!bank_) bank_.emplace(Lighting::titleBank());
+    sf::Sprite bank(*bank_);
+    bank.setPosition({0,307});
+    target.draw(bank);
 }
 
 void TitleEffects::drawLogo(sf::RenderTarget& target, bool animated) const

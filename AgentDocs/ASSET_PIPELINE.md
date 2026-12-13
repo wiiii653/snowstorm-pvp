@@ -67,10 +67,16 @@ ArcadeAudio streams the user-supplied `audio/winter-bell.mp3` for the title and
 missing or invalid tracks log a diagnostic and leave that screen silent. No
 additional audio dependency is used. See the asset manifest for provenance.
 
-The board uses `assets/terrain/snowfield.png`, generated with the built-in image
-generation tool. Its prompt and provenance are recorded alongside the asset.
-ResourceManager loads it once; the renderer maps it across the board with nearest
-filtering and a pale overlay to preserve player/projectile contrast. Character
+## Native arena art
+
+Run `python3 tools/generate_snowfield.py` to recreate the 640×280
+`assets/terrain/snowfield.png` tile sheet using the Python standard library.
+ResourceManager loads the source image once. Lighting caches a nearest-sampled
+texture by map style and projected geometry. It paints dithered light and
+shadows, snowbanks and paths over the base before the dynamic layers render.
+The title reuses the lamp-lit fence and bank. See `assets/terrain/README.md`.
+
+Character
 sprites retain editable code-native patterns: 28x36 standing/action cells and
 48x48 slide cells. Eight walk poses per facing follow distance, with idle,
 coat puffing, blinking, three throwing phases retaining walk legs, and reaction

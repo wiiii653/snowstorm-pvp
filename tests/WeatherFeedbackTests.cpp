@@ -1,3 +1,4 @@
+#include "SnowDither.hpp"
 #include "CombatFeedback.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -311,4 +312,50 @@ TEST_CASE("Snow showers freeze at results and clear on reset while bare rain tre
     REQUIRE(world.obstacles()[0].snowShedAt > 0);
     REQUIRE(feedback.weather().treeFalls().empty());
     REQUIRE(feedback.weather().fallenSnow(71) == 0);
+}
+
+TEST_CASE("Snow tracks alternate by distance, freeze, fill in and clear on reset", "[weather]")
+{
+    auto world = snowyWorld();
+    WeatherFeedback weather;
+    weather.reset(world);
+    const auto& marks = weather.tracks().marks();
+    for (int i=0; i<18; ++i)
+    {
+        world.step({{{0,1},{}}});
+        weather.observe(world);
+    }
+    REQUIRE(marks.size() >= 2);
+    REQUIRE(marks[0].side == 1);
+    REQUIRE(marks[1].side == -1);
+    const auto count = marks.size();
+    weather.observe(world);
+    REQUIRE(marks.size() == count);
+    for (Tick i=0; i<SnowTracks::lifetime; ++i)
+    {
+        world.step({});
+        weather.observe(world);
+    }
+    REQUIRE(marks.empty());
+    world.step({{{0,1},{}}}, {}, {}, {}, {}, {true,false});
+    weather.observe(world);
+    REQUIRE_FALSE(marks.empty());
+    REQUIRE(marks.back().side == 0);
+    weather.reset(world);
+    REQUIRE(marks.empty());
+}
+
+TEST_CASE("Snow lighting distributes each coverage step once per tile", "[weather]")
+{
+    for (int step=0; step<=16; ++step)
+    {
+        int lit=0;
+        for (int y=0; y<4; ++y)
+            for (int x=0; x<4; ++x)
+            {
+                REQUIRE(snowDither(x,y) == snowDither(x-4,y+4));
+                if (snowDither(x,y)<step) ++lit;
+            }
+        REQUIRE(lit == step);
+    }
 }

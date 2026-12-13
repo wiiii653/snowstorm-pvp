@@ -1,9 +1,11 @@
 #pragma once
 
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/Texture.hpp>
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 namespace snowstorm
@@ -46,5 +48,6 @@ private:
     std::uint32_t seed_{0x534E4F57U};
     std::uint64_t tick_{};
     double accumulator_{};
+    mutable std::optional<sf::Texture> bank_;
 };
 } // namespace snowstorm

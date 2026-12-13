@@ -1,11 +1,11 @@
 # Snowfield
 
-`snowfield.png` is the original output of the built-in OpenAI image generation
- tool, created on 2026-10-20 for this project. No reference image was supplied.
-The renderer uses nearest-neighbor sampling and a translucent pale snow overlay
-to keep the surface below the contrast of players and cover. It is a required
-client asset, staged by the existing CMake asset target. No new dependencies.
+Run `python3 tools/generate_snowfield.py` from the repository root to reproduce
+`snowfield.png`. The generator uses Python's standard library and a fixed seed.
+It lays out ten by seven 64×40 tiles on a 640×280 canvas. Broad ridges cross
+tile boundaries and each tile contributes wind lips, ice flecks and crystals.
 
-## Generation prompt
-
-Use case: stylized-concept. Asset type: production game terrain texture for Snowstorm PvP, a cozy retro pixel art snowball battle. Generate one flat rectangular overhead snow ground texture, landscape aspect 2:1, no perspective, no border. Pale blue white packed snow with sparse delicate wind-carved drifts, subtle ice flecks and softly shaded snow grains. Restrained icy blue shadows, ivory highlights, very low contrast so small blue and orange player sprites remain legible. Consistent small crisp square pixel clusters, 16-bit console aesthetic. Entire image is walkable empty snow ground. No objects, trees, rocks, people, footprints, text, UI, shadows from objects or watermark. This texture will be mapped once across the whole rectangular game arena; keep all edges equally pale and unobtrusive.
+Lighting.cpp adds paths from the loaded spawns toward the centre and cover,
+a snowy fence, pools of light, map colours and shadows at native resolution.
+Ice sheen and tracks are drawn separately. The competition staging script
+continues to provide its own 640×280 base under these same layers.
