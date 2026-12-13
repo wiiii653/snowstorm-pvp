@@ -59,6 +59,13 @@ Controllers::~Controllers()
     for (auto& slot : slots_) slot.pad.reset();
     SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS);
 }
+void Controllers::rumble(std::size_t slot, std::uint16_t low, std::uint16_t high, unsigned milliseconds)
+{
+    if (slot>=slots_.size() || !milliseconds) return;
+    auto* pad=slots_[slot].pad.get();
+    if (pad && SDL_GameControllerHasRumble(pad))
+        (void)SDL_GameControllerRumble(pad,low,high,milliseconds);
+}
 void Controllers::configureSlots(std::array<bool,maxPlayers> eligible, bool legacy)
 {
     if (eligible==eligible_ && legacy==legacy_) return;

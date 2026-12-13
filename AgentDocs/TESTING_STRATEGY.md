@@ -216,7 +216,7 @@ cleanup. These tests do not initialize SFML audio. Local rendered previews cover
 normal play, simultaneous diagonal slides, knockout, effects-off, and results.
 AudioTests covers pan, pitch, priority, admission, accepted actions, impact
 types, slide phases, hill scoring and countdown boundaries without a device.
-The audio preview reads all 46 buffers and mixes a four-bot match. An Xvfb
+The audio preview reads all 47 buffers and mixes a four-bot match. An Xvfb
 keyboard smoke run with a null audio device covered title entry, countdown,
 throw, pause, resume, mute, unmute and clean exit. See
 [asset pipeline](ASSET_PIPELINE.md) for reproduction. Listening and
@@ -342,13 +342,20 @@ reset, stable award ties, legacy preference parsing and JSON Lines round-trip.
 Display captures supplement automated checks. The
 [session script](LOCAL_PLAYTEST.md) covers the outstanding human tests.
 
+Use `--all MAP_ID` after the seed for every mode on one arena.
 Pass `--objectives` after the seed to sweep King of the Hill, Last Snowman
 Standing and Capture the Flag. Use `--koth` or `--ctf` for one mode. CTF CSV
 winners are A, B or 0 for a draw. All winning teammates receive win credit.
 An optional native map ID after any of these switches runs a single map
 with the same cell and seed rules, so a long run can be split by map.
 
-Objective tests include all five native arenas and the LDtk sample for seeded
+MapRoutesTests checks connected spawns, outer paths, authored hills, flag homes
+and sampled drops on the three additional arenas. ComputerTests requires a
+Quick win before timeout in every mode against idle P1 at each difficulty on
+those maps. See screenshots/arenas/ for both UI sizes and the clear/blizzard
+matrix for two and four players in KotH and CTF.
+
+Objective tests include the original five native arenas and the LDtk sample for seeded
 hill placement and CPU capture at every difficulty. A two-site fixture verifies
 the warning boundary, the new capturer on the relocation tick and completion
 of banked progress when the original hill returns. Stage packaging also renders
@@ -383,3 +390,22 @@ tick. Training tests cover all CTF practice rosters and the results menu.
 See the [integration gallery](../screenshots/integration/) for the Xvfb
 keyboard checks and the music-free CTF preview. Virtual pad tests cover menu
 input edges. Physical controllers and listening tests remain pending.
+
+## Arcade polish
+
+The replay matrix checks the playable ten-second window and reconstruction
+after eviction. Automatic clip tests cover end reasons, motion settings,
+half speed, one-shot playback and skip commands. Run the `[rumble]` filter
+in both test binaries for tick selection, motor scaling, team outcomes and
+virtual SDL routing across a swap. See [visual and callback checks](../screenshots/polish/).
+Physical strength and comfort remain unverified.
+
+## Integrated careers and replay
+
+ProgressTests exercises all eight native IDs, a repeated arena, an unrelated
+custom ID and a version 1 migration with both complete and partial Snow Tour
+records. The [Xvfb walkthrough](../screenshots/v0.4/) covers both UI sizes,
+the automatic highlight, post-highlight rewards and a manual restart.
+A separate headless check ran a Hard CPU against idle P1 to five hill points
+on Candy Cane Village, Frozen Harbor and Workshop Yard. Both replay paths
+reached the recorded winning tick and score without producing a trophy cue.

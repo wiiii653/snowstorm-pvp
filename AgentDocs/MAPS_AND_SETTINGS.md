@@ -41,8 +41,8 @@ Options are arena, score limit (1..50 in Free for All and Capture the Flag, 1..1
 steps), movement/aim radial deadzones (0..50%), combat animations, and window
 pixel scale (1..4). The default remains 10 points / 300 seconds / 18% movement /
 22% aim / animations on / 2x window size. The default arena is Frosty Crossroads;
-Frosty Clearing and Frosty Crossroads have no permanent rectangular cover. Both
-bundled native JSON maps contain six holiday props with different layouts.
+Frosty Clearing and Frosty Crossroads have no permanent rectangular cover. These
+two open arenas contain six holiday props with different layouts.
 The bundled LDtk map also has an empty Collision layer. Custom map collision
 rectangles remain supported; temporary player-built snow walls are unchanged.
 
@@ -118,7 +118,8 @@ Version 1 files without these fields retain Free for All with drops off.
 
 Additional optional fields are `ai_difficulty` (`easy`, `normal`, `hard`; default
 `normal`), `music_volume` (integer 0..100, default 25), `effects_volume` (0..100,
-default 35), `ui_scale` (1 or 2; default 1), `screen_shake` (boolean, default true) and `display_style` (`clean`, `arcade`
+default 35), `ui_scale` (1 or 2; default 1), `rumble` (`off`, `low`, `normal`, default
+`normal`), `auto_replay` (boolean, default true), `screen_shake` (boolean, default true) and `display_style` (`clean`, `arcade`
 or `crt`, default `arcade` even for legacy files). UI scale is independent of window
 pixel scale. [Accessibility](ACCESSIBILITY.md) is available through F4 and menus;
 it saves presentation/input preferences without starting a fresh match.
@@ -148,8 +149,8 @@ Names accept up to ten bitmap characters drawn from ASCII letters (folded to
 uppercase), digits, spaces, and `- / . : +`. Unsupported characters are dropped and outer
 spaces are trimmed. An empty result uses the slot default. P2's role names
 `P2` and `CPU` follow the opponent selection; a personal name survives a switch.
-Colour IDs in cycle order are `blue`, `orange`, `green`, `pink`, `red`, `purple`.
-Hat IDs are `classic`, `stripe`, `contrast`. Missing or malformed profiles and
+Base colour IDs in cycle order are `blue`, `orange`, `green`, `pink`, `red`, `purple`.
+Base hat IDs are `classic`, `stripe`, `contrast`. Missing or malformed profiles and
 unknown field values fall back per field. Defaults are P1/blue/classic and
 P2 (CPU for computer)/orange/classic, P3/green/stripe, and P4/pink/contrast.
 A duplicate colour advances to the next unused palette in cycle order, wrapping
@@ -205,8 +206,13 @@ multi-level custom projects should select their level through the CLI/settings.
 
 ## Native JSON maps
 
-F2 also lists three new cover layouts. Existing default and LDtk maps are
-preserved. Each new arena has four spawns, rotationally symmetric cover and
+Focus Arena in F2 to browse five previews at a time. Left/Right changes the
+selection and Up/Down returns to adjacent setup rows. Each miniature uses
+the loaded cover, holiday props and spawn positions. Gold marks the first two
+spawns (CTF bases). Invalid files keep their place with a preview warning.
+The current file and LDtk level still use the version 1 settings fields.
+
+All six cover layouts have four spawns, rotationally symmetric cover and
 routes around the outside as well as through the center.
 
 | Arena | Layout and choices |
@@ -214,6 +220,9 @@ routes around the outside as well as through the center.
 | `snowfort-courtyard.json` | L-shaped bunkers protect approaches to an open courtyard; wide outer flanks bypass the bunkers. |
 | `split-ridge.json` | Broken horizontal ridges split the arena into lanes; cross through the middle or around either end. |
 | `polar-loop.json` | Central cover offers a shortcut between its halves, with outer loops and flank baffles. |
+| `candy-cane-village.json` | Cottages funnel close fights into a plaza. Hills rotate between the plaza and four outer lanes. |
+| `frozen-harbor.json` | Long shots cross the bay. Four docks screen the outer routes. Ice has normal movement. |
+| `workshop-yard.json` | Crates and stationary conveyors surround one fixed central hill. Cut diagonally between bases. |
 
 Route checks use player clearance and verify all spawns remain connected even
 with the center excluded. AI completion checks exercise all levels. These
@@ -240,7 +249,7 @@ At most 576 finite, positive, nonoverlapping cover rectangles fit inside the are
 There must be 2..16 spawns, with nonoverlapping 0.35-radius footprints clear of
 cover and arena edges. Validation sorts authored spawns by stable ID. The
 first two to four start the active slots and any additional authored positions
-remain valid respawn candidates. The five native arenas provide four symmetric
+remain valid respawn candidates. The eight native arenas provide four symmetric
 spawns. Legacy JSON/LDtk maps with fewer positions generate missing starts
 in memory. A half-unit swept grid finds cells reachable from all authored
 spawns with clearance. Each added spawn maximizes distance to its nearest
@@ -342,3 +351,27 @@ Completed local matches append to `matches.jsonl` beside the settings file.
 For `capture_the_flag`, `winner_slot` is null. The log adds `winner_team` (A,
 B or null for a draw), `team_scores` keyed by letter and each player's
 `team`. A player's `score` counts personal captures.
+
+## Offline careers
+
+Settings version 1 accepts two more colour IDs (`honey`, `ink`), two more
+hat IDs (`sun`, `night`), `trailId` (`snow`, `star`, `mint`) and `podiumId`
+(`plain`, `crown`, `halo`) per player. Missing trail and podium fields use
+snow and plain. The client checks earned items at startup and after reset.
+Duplicate colours fall back to unused base colours.
+
+`progress.json` lives beside settings, or `career.json` when the settings
+filename itself is progress.json or progress.json.bak. Version 2 stores four
+profiles in slot order. Renaming a slot preserves its career. Played and won
+arrays follow FFA, hill, survival and CTF order. Totals, best values and
+weather/map masks determine trophies and unlocks. The eight map bits follow
+Frosty Crossroads, Frosty Clearing, Polar Loop, Snowfort Courtyard, Split Ridge,
+Candy Cane Village, Frozen Harbor and Workshop Yard. Reading version 1 sets
+`legacyTour` for a complete five-bit map mask, preserving the original award.
+The next successful save writes version 2. No personal names are
+written there. A completed local match with humans commits via a closed
+same-directory temporary file and rename. A validated prior save is kept
+as `.bak` (the first save seeds both). An unreadable or unsupported file
+falls back to backup, then fresh careers. A failed save shows an error on
+results and retains in-memory totals. Use one client per settings directory.
+See [Trophy Room](PLAYER_STYLE.md#trophy-room) for credit rules.

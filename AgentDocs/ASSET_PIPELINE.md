@@ -56,7 +56,7 @@ Do not blend smooth vector text or filtered sprites into the retro scene.
 
 ## Original arcade sounds
 
-Run `python3 tools/generate_arcade_audio.py` to reproduce 43 one-shots and three
+Run `python3 tools/generate_arcade_audio.py` to reproduce 44 one-shots and three
 four-second loops in `assets/audio/` (22.05 kHz mono signed PCM16). The Python
 standard-library synth layers variable-duty pulses, triangle bass and seeded
 filtered noise. Envelopes, pitch sweeps, arpeggios, vibrato, sample holding,
@@ -161,3 +161,32 @@ need no external font or PNG decoding for text. The PNG is a reference sheet.
 MatchHud supplies the chrome and gold ramps. TitleEffects uses the plate masks
 for both the bevel and snow contacts. The menu icons are hand-drawn masks in
 MatchHud. No shading or animation is baked into the font.
+
+## Village, harbor and yard
+
+Run `python3 tools/generate_arenas.py` to write the three native JSON files.
+The script rotates a sector four times, keeps spawn IDs in team order and
+writes explicit hill positions. Edit the source sector to preserve symmetry.
+
+Run `python3 tools/generate_pixel_assets.py` to regenerate the existing sheets
+and `assets/sprites/arena_cover.png`. The latter uses `tools/arena_sprite_art.py`
+and contains eight 108×54 cells in one column. The three cottage footprints,
+two docks, crate stack and two conveyor orientations use the row order in
+`client/ArenaArt.hpp`. These sprites share the ice cover's 12-pixel front,
+depth sorting, powder and drips. The renderer fits each to the projected
+rectangle and keeps ordinary ice for other dimensions. The F2 miniatures
+draw directly from arena data and require no image files.
+
+## Trophy Room art and sound
+
+Run `python3 tools/trophy_icons.py` to regenerate the one-bit badges and podium
+art in `client/TrophyIcons.hpp` and the Honey and Ink ramps in
+`client/RewardRamps.inc`. PlayerSprite maps the generated atlas keys for
+both coats and the Sun and Night cap bands. The two coat midtones bracket
+the original six in greyscale. Player markers remain independent of colour.
+ArcadeEffects draws Star crystals or Mint stripes on existing trail particles,
+using the projectile owner's profile. Run `python3 tools/generate_arcade_audio.py`
+to rebuild the bank including the rising trophy arpeggio. AudioDirector
+emits the priority-six chime only when live results report new trophies.
+ArcadeAudio holds it until Results, after any automatic highlight and any
+active victory, draw or capture cue. The chime lowers the music briefly.

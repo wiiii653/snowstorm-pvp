@@ -126,7 +126,7 @@ def bank():
         ('finish', [0, 4, 7, 12, 7, 9, 11, 12, 16, 19, 16, 12], .116, 392),
         ('draw', [12, 7, 5, 2, 5, 7, 2, 0], .136, 392),
         ('move', [0], .039, 587), ('confirm', [0, 7], .052, 659),
-        ('back', [7, 0], .049, 440), ('start', [0, 7, 11, 14], .06, 440)]:
+        ('trophy', [12, 16, 19, 26], .074, 330), ('back', [7, 0], .049, 440), ('start', [0, 7, 11, 14], .06, 440)]:
         c = Chip(name)
         c.arp(notes, step, base, bass=len(notes) >= 4)
         if name in ('finish', 'draw', 'match', 'knockout', 'flag_capture'):

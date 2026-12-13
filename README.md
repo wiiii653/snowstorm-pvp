@@ -12,11 +12,27 @@ Choose **Practice Setup** from pause to change bots, difficulty, arena or
 mode and start a fresh round. Practice has no score cutoff. Survival still
 ends on elimination. Neither training option changes your local roster.
 
-Select **Replay** below Rematch to see the last six seconds, including
+Score-limit wins and final eliminations replay the last four seconds at half speed before results.
+Enter, Escape, Start, A or B skips it. F4 controls Auto Replay and gamepad
+Rumble separately. Animations Off skips automatic highlights.
+
+Select **Replay** below Rematch to see the last ten seconds, including
 team scores in Capture the Flag. Space or A pauses, Left restarts, Right
 changes speed and Escape or B returns to results. Animations Off keeps
 normal speed and a fixed camera. See the [full controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay)
-and [Standard and Large captures](screenshots/integration/).
+and [Standard and Large captures](screenshots/v0.4/).
+
+## Local careers
+
+Open **Trophy Room** from the title or Players. Left/Right selects a slot and
+Up/Down browses records, 24 trophies and eight cosmetic rewards. Equip earned
+coats, caps, trails and podium decorations in **Players**. Snow Tour requires
+all eight native arenas. Previously earned five-map awards stay unlocked.
+
+Only completed local matches count for human slots. Training, demos and
+replays give no credit. Unlocks appear on Results after any highlight.
+Careers live in `progress.json` beside settings. The last **F4** row lets you
+reset one slot with confirmation. See [career rules](AgentDocs/PLAYER_STYLE.md#trophy-room).
 
 ## Capture the Flag
 
@@ -42,8 +58,8 @@ the stage kit, run `./stage.sh --koth` for a Quick exhibition and match.
 Press Enter or A to leave the exhibition and start playing.
 
 Hold the solid ring alone to earn one point per second. Contesting pauses
-capture. Partial seconds carry over through knockouts and moves. On the
-bundled maps the hill moves every 15 seconds. The dashed ring marks the next
+capture. Partial seconds carry over through knockouts and moves. Workshop Yard has one fixed hill.
+On other native maps the hill moves every 15 seconds. The dashed ring marks the next
 site two seconds in advance. At timeout the highest score wins and ties draw.
 
 ## Linux stage kit
@@ -133,13 +149,13 @@ on a pad. Classic slides absorb opponent hits and grant three rapid shots, one p
 the firing cooldown; obstacles and
 environment snowballs remain dangerous. F2 match setup, JSON arenas/settings,
 LDtk import/export, and optional tick-based combat feedback are implemented.
-The original open arenas and three cover layouts are available; players can build
+The two open arenas and six cover layouts are available; players can build
 temporary snow walls. Dynamic rain, snow and blizzards change melting, slides and snowball flight. A title screen starts local play with Enter or pad Start/A; Escape quits. Players on the title or in F2 saves names, outfit colours and hats for all four local slots. Networking is deferred;
 its optional server is only a scaffold.
 
 ## Cabinet graphics
 
-![Snowstorm title and local play menu](screenshots/gfx/combined/standard-title.png)
+![Snowstorm title and local play menu](screenshots/v0.4/standard-title.png)
 
 The shared arena has map-specific lighting, snow tracks and decorated ice.
 Outlined winter sprites, distinct sights and portrait scoreboards identify
@@ -248,7 +264,7 @@ The client opens the shared-screen combat prototype:
 | Left Shift / Right Shift | P1 / P2 slide dodge |
 | R | Start a fresh match, clearing scores, health, and projectiles |
 | F1 | Controls and combat rules, paginated for the selected UI size |
-| F4 | Accessibility: rebinding, separate volumes, UI size, display style and shake |
+| F4 | Accessibility: rebinding, separate volumes, UI size, display style, shake, rumble, auto replay and career reset |
 | F5 | Players: edit all four local profiles |
 | F2 | Match setup, Quick/Standard presets, keyboard fire, slide balance |
 | F3 | Open/close the live controller check; pauses an active match |
@@ -305,8 +321,9 @@ Press **F2** for setup. Up/Down selects a setting; Left/Right changes it;
 Enter saves and starts a new match. Escape cancels to the previous menu (or a
 paused match when opened during play). D-pad/left stick selects and changes
 settings; Cross/A or Start applies, Circle/B cancels.
-Choose Frosty Crossroads (default), Frosty Clearing, the editable LDtk sample,
-or one of three new cover arenas: Snowfort Courtyard, Split Ridge, and Polar Loop. Tune score/time limits, stick deadzones, combat effects, window scale,
+Focus **Arena** to browse generated thumbnails. Choose Frosty Crossroads
+(default), Frosty Clearing, one of six cover layouts or the editable LDtk sample.
+Tune score/time limits, stick deadzones, combat effects, window scale,
 and whether P2 is human or computer-controlled, and Easy/Normal/Hard AI difficulty. In Free for All, Quick Match selects 5 points /
 3 minutes and Standard selects 10 points / 5 minutes. In Last Snowman Standing
 these presets change only the timer. The saved points target is retained.
@@ -332,10 +349,13 @@ holly, chrome headings and gold selection brackets. The frozen match remains
 visible beneath pause and nested settings; title-side menus use the winter backdrop.
 [Menu preview](screenshots/gfx/combined/large-setup.png).
 
-The new arenas offer different routes: **Snowfort Courtyard** has L-shaped bunkers
+The cover arenas offer different routes. **Snowfort Courtyard** has L-shaped bunkers
 and an open center; **Split Ridge** has broken ridges with a central crossing and
-edge flanks; **Polar Loop** has central cover, a shortcut and outer routes. All
-preserve four spawns and rotationally symmetric cover. Existing maps remain available.
+edge flanks; **Polar Loop** has central cover, a shortcut and outer routes. **Candy Cane Village**
+channels fights into a plaza, **Frozen Harbor** has open firing lanes between
+docks, and **Workshop Yard** puts crates and conveyors around a fixed hill.
+All six preserve four spawns and rotationally symmetric cover.
+See the [arena browser](screenshots/v0.4/large-arena.png).
 
 Open **Players** from the title or press **F5** to edit any local profile.
 Outfits, names, caps and shape cues identify the four slots. Saving preserves
@@ -420,11 +440,11 @@ Change related documents together when a decision changes.
 ### Arcade presentation
 
 The local client includes Amiga-inspired copper bands, snow particles, a central
-scoreboard, slide recharge meters, and 46 synthesized effects and weather loops.
+scoreboard, slide recharge meters, and 47 synthesized effects and weather loops.
 The mix pans sounds across the arena and gives match announcements priority.
 A [15-second stereo demo](screenshots/audio/four-bots.wav) features four bots
 playing King of the Hill in rain, with the music omitted. The
-[Capture the Flag preview](screenshots/integration/ctf-four-bots.wav)
+[Capture the Flag preview](screenshots/v0.4/ctf-four-bots.wav)
 includes the pickup, defending team's alarm, drop, return and capture fanfare.
 In the regular build, Winter Bell Loop (`winter-bell.mp3`) loops on the title screen; Arcade Bell
 (`arcade.mp3`) loops during matches/results. Music pauses with gameplay, setup,

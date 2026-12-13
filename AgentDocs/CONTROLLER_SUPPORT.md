@@ -87,8 +87,12 @@ For an unmapped device or a driver variant, supply an SDL2 mapping file with:
 An optional `assets/controllers/gamecontrollerdb.txt` is loaded automatically when
 present. No external database is downloaded implicitly. Diagnostics print raw
 names and mapped/unmapped status; the HUD shows PS4, PS5, Xbox, or generic PAD.
-No rumble, adaptive triggers, gyro, touchpad actions, or in-game Bluetooth pairing
-are implemented.
+The adapter checks SDL_GameControllerHasRumble before sending timed
+dual-motor pulses through SDL_GameControllerRumble. Unsupported pads stay
+silent. Only assigned human slots receive feedback, including after swaps.
+See [Rumble and Auto Replay](ACCESSIBILITY.md#rumble-and-auto-replay).
+Adaptive triggers, gyro, touchpad actions and in-game Bluetooth pairing
+remain unimplemented.
 
 ## Live controller check
 

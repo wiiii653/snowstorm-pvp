@@ -23,7 +23,7 @@ With three or four players the adapter prioritizes nearby visible living opponen
 and gives extra weight to players in the hill. Computers approach separate points
 inside the ring, make room for nearby players and divert for reachable nearby
 presents when unpowered. Headless tests cover four computers in Free for All, King of
-the Hill and Last Snowman Standing on all five native maps at every difficulty.
+the Hill and Last Snowman Standing on all eight native maps at every difficulty.
 
 Navigation uses the existing bounded grid. Firing candidates and sight checks
 include extra clearance so movement followed by launch validation does not trap

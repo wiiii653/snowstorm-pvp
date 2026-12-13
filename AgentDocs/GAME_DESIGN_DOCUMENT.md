@@ -297,7 +297,7 @@ targets above and the same timeout tiebreaker.
 
 ## Deferred scope
 
-Networking/dedicated servers, team deathmatch, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
+Networking/dedicated servers, team deathmatch, Scout/Tank/Builder/Frost Mage classes, cosmetic shops,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.
 

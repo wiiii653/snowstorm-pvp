@@ -34,17 +34,33 @@ ArcadeAudio::ArcadeAudio(const std::filesystem::path& root)
     }
 }
 
-void ArcadeAudio::beginMatch(const World& world)
+void ArcadeAudio::beginMatch(const World& world,bool automaticReplay)
 {
     previous_.emplace(world);
     count_=4;
+    if (!automaticReplay) pendingTrophy_=false;
 }
 
-void ArcadeAudio::observe(const World& world)
+void ArcadeAudio::observe(const World& world,bool unlocked)
 {
     if (previous_ && !muted_)
-        for (auto event:matchSounds(*previous_,world)) play(event);
+        for (auto event:matchSounds(*previous_,world,unlocked))
+        {
+            if (event.cue==Cue::Trophy) pendingTrophy_=true;
+            else play(event);
+        }
     previous_.emplace(world);
+}
+
+void ArcadeAudio::playPendingTrophy()
+{
+    if (!pendingTrophy_) return;
+    refresh();
+    for (const auto& voice:active_)
+        if (voice.serial && (voice.cue==Cue::Victory || voice.cue==Cue::Draw || voice.cue==Cue::FlagCapture))
+            return;
+    pendingTrophy_=false;
+    play({Cue::Trophy});
 }
 
 void ArcadeAudio::countdown(int count)
@@ -137,7 +153,7 @@ void ArcadeAudio::updateMusic(MusicTrack track, bool paused, double elapsed, con
     const bool sting=std::any_of(active_.begin(),active_.end(),[](Voice v) {
         return v.serial && (v.cue==Cue::Match || v.cue==Cue::Knockout ||
                             v.cue==Cue::FlagCapture || v.cue==Cue::FlagAlarm ||
-                            v.cue==Cue::Victory || v.cue==Cue::Draw);
+                            v.cue==Cue::Trophy || v.cue==Cue::Victory || v.cue==Cue::Draw);
     });
     duck_=std::clamp(duck_+dt*(sting ? -10.F : 1.5F),.42F,1.F);
     const bool lift=playing && matchPointMask(*playing);

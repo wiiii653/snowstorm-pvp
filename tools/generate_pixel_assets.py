@@ -27,6 +27,7 @@ def draw(pixels, width, x, y, pattern, palette):
                 pixels[(y + row) * width + x + col] = (*palette[value], 255)
 
 from player_sprite_art import generate_players
+from arena_sprite_art import generate_cover
 
 generate_players(png, draw)
 
@@ -67,4 +68,5 @@ palette = {'O': (28, 49, 62), 's': (63, 119, 116), 't': (42, 82, 86),
 pixels = [(0, 0, 0, 0)] * (20 * 32)
 draw(pixels, 20, 0, 0, TREE, palette)
 png('pine.png', 20, 32, pixels)
-print('Generated 28x36 players (47 poses, 4 facings), 48x48 slides (6 poses, 8 facings), and legacy pine.')
+generate_cover(png)
+print('Generated 28x36 players (47 poses, 4 facings), 48x48 slides (6 poses, 8 facings), legacy pine and eight arena cover sprites.')

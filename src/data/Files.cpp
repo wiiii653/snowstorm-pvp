@@ -241,7 +241,7 @@ std::string sanitizePlayerName(std::string_view name)
 void cycleProfileColor(PlayerProfiles& profiles, std::size_t slot, int direction)
 {
     auto& profile=profiles.at(slot);
-    const auto count=playerColorIds.size();
+    constexpr std::size_t count=6; // Base outfits. Earned variants require a career check.
     const auto step=direction<0 ? count-1 : 1;
     do profile.colorId=(profile.colorId+step)%count;
     while (std::any_of(profiles.begin(),profiles.end(),[&](const auto& other) {
@@ -258,12 +258,14 @@ void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent)
         if (p.name.empty() || (slot==1 && (p.name=="P2" || p.name=="CPU")))
             p.name=slot==1 && opponent==Opponent::Computer ? "CPU" : defaultPlayerProfiles[slot].name;
         if (p.colorId>=playerColorIds.size()) p.colorId=slot;
+        if (p.trailId>=trailIds.size()) p.trailId=0;
+        if (p.podiumId>=podiumIds.size()) p.podiumId=0;
         if (p.hatId>=playerHatIds.size()) p.hatId=defaultPlayerProfiles[slot].hatId;
     }
     std::array<bool,playerColorIds.size()> used{};
     for (auto& profile:profiles)
     {
-        while (used[profile.colorId]) profile.colorId=(profile.colorId+1)%used.size();
+        while (used[profile.colorId]) profile.colorId=(profile.colorId+1)%6;
         used[profile.colorId]=true;
     }
 }
@@ -312,6 +314,7 @@ void validateSettings(const Settings& s)
          s.mode!=MatchMode::CaptureTheFlag) ||
         s.objectiveSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Invalid match mode or objective seed");
+    if (static_cast<std::size_t>(s.rumble)>=rumbleIds.size()) fail("Invalid rumble setting");
     validateBindings(s.keyboardBindings);
     validateBindings(s.padBindings);
     if (static_cast<std::size_t>(s.displayStyle)>=displayStyleIds.size()) fail("Invalid display style");
@@ -441,6 +444,14 @@ Settings parseSettings(std::string_view source)
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
         if (root.contains("match_log")) s.matchLog=root.at("match_log").get<bool>();
         if (root.contains("tutorial_stars")) s.tutorialStars=integer(root.at("tutorial_stars"));
+        if (root.contains("rumble"))
+        {
+            const auto value=root.at("rumble").get<std::string>();
+            const auto found=std::find(rumbleIds.begin(),rumbleIds.end(),value);
+            if (found==rumbleIds.end()) fail("rumble must be off, low or normal");
+            s.rumble=static_cast<Rumble>(found-rumbleIds.begin());
+        }
+        if (root.contains("auto_replay")) s.autoReplay=root.at("auto_replay").get<bool>();
         if (root.contains("screen_shake")) s.screenShake=root.at("screen_shake").get<bool>();
         if (root.contains("animations")) s.animations=root.at("animations").get<bool>();
         if (root.contains("keyboard_auto_fire")) s.keyboardAutoFire=root.at("keyboard_auto_fire").get<bool>();
@@ -514,6 +525,8 @@ Settings parseSettings(std::string_view source)
                 const auto color=item.find("colorId");
                 if (color!=item.end() && color->is_string())
                     p.colorId=colorId(color->get_ref<const std::string&>()).value_or(i);
+                p.trailId=id("trailId",trailIds,0);
+                p.podiumId=id("podiumId",podiumIds,0);
                 p.hatId=id("hatId",playerHatIds,defaultPlayerProfiles[i].hatId);
             }
         }
@@ -530,6 +543,8 @@ Settings accessibilitySettings(Settings active, const Settings& edited)
     active.uiScale=edited.uiScale;
     active.matchLog=edited.matchLog;
     active.screenShake=edited.screenShake;
+    active.rumble=edited.rumble;
+    active.autoReplay=edited.autoReplay;
     active.musicVolume=edited.musicVolume;
     active.effectsVolume=edited.effectsVolume;
     active.keyboardAutoFire=edited.keyboardAutoFire;
@@ -568,7 +583,8 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
     J players=J::array();
     for (const auto& profile:profiles)
         players.push_back({{"name",profile.name},{"colorId",playerColorIds[profile.colorId]},
-                           {"hatId",playerHatIds[profile.hatId]}});
+                           {"hatId",playerHatIds[profile.hatId]},{"trailId",trailIds[profile.trailId]},
+                           {"podiumId",podiumIds[profile.podiumId]}});
     J slots=J::array();
     for (std::size_t slot=0;slot<maxPlayers;++slot)
     {
@@ -587,6 +603,7 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"weather",weather},{"weather_seed",s.weatherSeed},
         {"slide_balance",s.slideBalance==SlideBalance::Tactical ? "tactical" : "classic"},
         {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
+        {"rumble",rumbleIds.at(static_cast<std::size_t>(s.rumble))},{"auto_replay",s.autoReplay},
         {"display_style",displayStyleIds.at(static_cast<std::size_t>(s.displayStyle))},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
         {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)},

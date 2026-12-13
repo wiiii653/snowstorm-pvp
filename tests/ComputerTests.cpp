@@ -173,7 +173,8 @@ TEST_CASE("Computer issues no actions while eliminated", "[computer]")
 TEST_CASE("Computer can complete a match on every bundled arena", "[computer][maps]")
 {
     for (const auto* name : {"frosty-clearing.json","frosty-crossroads.json","frosty-crossroads.ldtk",
-                            "snowfort-courtyard.json","split-ridge.json","polar-loop.json"})
+                            "snowfort-courtyard.json","split-ridge.json","polar-loop.json",
+                            "candy-cane-village.json","frozen-harbor.json","workshop-yard.json"})
     {
       for (const auto difficulty:{ComputerDifficulty::Easy,ComputerDifficulty::Normal,ComputerDifficulty::Hard})
       {
@@ -238,4 +239,31 @@ TEST_CASE("AI difficulty changes reaction and aim while retaining normal combat 
         REQUIRE(first.update(fresh,1).aim.x==reference.update(fresh,1).aim.x);
     }
     REQUIRE_THROWS(ComputerPlayer(static_cast<ComputerDifficulty>(99)));
+}
+
+TEST_CASE("Every difficulty closes out Quick matches against an idle rival", "[computer][maps][objectives]")
+{
+    for (const auto* name:{"candy-cane-village.json","frozen-harbor.json","workshop-yard.json"})
+    {
+        INFO(name);
+        const auto arena=loadArena(std::filesystem::path(SNOWSTORM_TEST_DATA_DIR)/"maps"/name);
+        for (auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill,
+                        MatchMode::LastSnowmanStanding,MatchMode::CaptureTheFlag})
+            for (auto difficulty:{ComputerDifficulty::Easy,ComputerDifficulty::Normal,ComputerDifficulty::Hard})
+            {
+                INFO(static_cast<int>(mode));
+                INFO(difficultyName(difficulty));
+                Settings settings;
+                settings.mode=mode;
+                settings.weather=WeatherMode::Clear;
+                settings.objectiveSeed=19;
+                applyMatchPreset(settings,MatchPreset::Quick);
+                World world(settings.matchRules(),arena);
+                ComputerPlayer computer(difficulty);
+                while (world.result()==MatchResult::Playing)
+                    stepComputer(world,computer.update(world,1));
+                REQUIRE(world.endReason()!=MatchEnd::TimeLimit);
+                REQUIRE(world.result()==(mode==MatchMode::CaptureTheFlag ? MatchResult::TeamB : MatchResult::Player2));
+            }
+    }
 }

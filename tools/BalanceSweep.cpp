@@ -11,7 +11,8 @@
 namespace
 {
 using namespace snowstorm;
-constexpr std::array maps{"frosty-crossroads","frosty-clearing","snowfort-courtyard","split-ridge","polar-loop"};
+constexpr std::array maps{"frosty-crossroads","frosty-clearing","snowfort-courtyard","split-ridge","polar-loop",
+                          "candy-cane-village","frozen-harbor","workshop-yard"};
 constexpr std::array modes{"FFA","KotH","LSS","CTF"};
 constexpr std::array levels{"Easy","Normal","Hard","Mixed"};
 constexpr std::array presets{"Quick","Standard"};
@@ -37,7 +38,7 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
          unsigned matches, unsigned firstSeed, std::string_view filter, std::string_view onlyMap)
 {
     const bool tiny=filter=="--tiny";
-    const std::size_t firstMode=filter.empty() ? 0U : filter=="--ctf" ? 3U : 1U;
+    const std::size_t firstMode=(filter.empty() || filter=="--all") ? 0U : filter=="--ctf" ? 3U : 1U;
     const std::size_t modeEnd=tiny || filter=="--koth" ? 2U : modes.size();
     csv<<"map,mode,slots,difficulty,presents,preset,seed,winner,end_reason,ticks,contested_ticks,score_gap_ticks";
     for (std::size_t slot=1;slot<=maxPlayers;++slot)
@@ -181,17 +182,17 @@ int main(int argc, char** argv)
     {
         if (argc<4 || argc>8)
         {
-            std::cerr<<"Usage: snowstorm_sweep DATA_DIR CSV MARKDOWN [MATCHES_PER_CELL=50] [FIRST_SEED=0] [--tiny|--objectives|--koth|--ctf [MAP_ID]]\n";
+            std::cerr<<"Usage: snowstorm_sweep DATA_DIR CSV MARKDOWN [MATCHES_PER_CELL=50] [FIRST_SEED=0] [--tiny|--all|--objectives|--koth|--ctf [MAP_ID]]\n";
             return 1;
         }
         const unsigned matches=argc>4 ? number(argv[4]) : 50;
         const unsigned firstSeed=argc>5 ? number(argv[5]) : 0;
         const std::string_view filter=argc>=7 ? argv[6] : "";
-        const bool objectives=filter=="--objectives" || filter=="--koth" || filter=="--ctf";
+        const bool mapFilter=filter=="--all" || filter=="--objectives" || filter=="--koth" || filter=="--ctf";
         const std::string_view onlyMap=argc==8 ? argv[7] : "";
-        if (argc==8 && (!objectives || std::find(maps.begin(),maps.end(),onlyMap)==maps.end()))
-            throw std::invalid_argument("MAP_ID must be a native map and requires --objectives, --koth or --ctf");
-        if (!matches || matches>10000 || firstSeed>std::numeric_limits<unsigned>::max()-(matches-1) || (argc>=7 && filter!="--tiny" && !objectives))
+        if (argc==8 && (!mapFilter || std::find(maps.begin(),maps.end(),onlyMap)==maps.end()))
+            throw std::invalid_argument("MAP_ID must be a native map and requires --all, --objectives, --koth or --ctf");
+        if (!matches || matches>10000 || firstSeed>std::numeric_limits<unsigned>::max()-(matches-1) || (argc>=7 && filter!="--tiny" && !mapFilter))
             throw std::invalid_argument("Invalid seed range, match count or mode");
         std::ofstream csv(argv[2]), report(argv[3]);
         csv.exceptions(std::ios::failbit|std::ios::badbit);

@@ -56,7 +56,8 @@ std::array<bool,2304> reachable(const Arena& arena, bool avoidCenter)
 
 TEST_CASE("Cover arenas retain connected spawns and both outer flanks", "[maps][routes]")
 {
-    for (const auto* name:{"snowfort-courtyard.json","split-ridge.json","polar-loop.json"})
+    for (const auto* name:{"snowfort-courtyard.json","split-ridge.json","polar-loop.json",
+                            "candy-cane-village.json","frozen-harbor.json","workshop-yard.json"})
     {
         INFO(name);
         const auto arena=loadArena(std::filesystem::path(SNOWSTORM_TEST_DATA_DIR)/"maps"/name);
@@ -81,5 +82,40 @@ TEST_CASE("Cover arenas retain connected spawns and both outer flanks", "[maps][
                 return other.minimum.x==24-cover.maximum.x && other.maximum.x==24-cover.minimum.x &&
                        other.minimum.y==24-cover.maximum.y && other.maximum.y==24-cover.minimum.y;
             }));
+    }
+}
+
+TEST_CASE("New arena objectives share the four-spawn route network","[maps][routes]")
+{
+    for (const auto* name:{"candy-cane-village.json","frozen-harbor.json","workshop-yard.json"})
+    {
+        INFO(name);
+        const auto arena=loadArena(std::filesystem::path(SNOWSTORM_TEST_DATA_DIR)/"maps"/name);
+        const auto seen=reachable(arena,false);
+        const auto connected=[&](Vector2 point) {
+            for (int cell=0;cell<2304;++cell)
+                if (seen[cell] && std::hypot(center(cell).x-point.x,center(cell).y-point.y)<.5F)
+                    return true;
+            return false;
+        };
+        REQUIRE_FALSE(arena.hillPoints.empty());
+        for (auto hill:arena.hillPoints) REQUIRE(connected(hill));
+        for (const auto& prop:arena.props)
+            REQUIRE(std::any_of(arena.props.begin(),arena.props.end(),[&](const auto& other) {
+                return other.kind==prop.kind && other.center.x==24-prop.center.x && other.center.y==24-prop.center.y;
+            }));
+        for (auto mode:{MatchMode::KingOfTheHill,MatchMode::CaptureTheFlag})
+        {
+            MatchRules rules;
+            rules.mode=mode;
+            rules.playerCount=4;
+            rules.presentDrops=true;
+            World world(rules,arena);
+            if (mode==MatchMode::CaptureTheFlag)
+                for (const auto& flag:world.flags()) REQUIRE(connected(flag.home));
+            for (Tick tick=0; tick<=World::presentInterval; ++tick) world.step({});
+            REQUIRE(world.present());
+            REQUIRE(connected(world.present()->center));
+        }
     }
 }

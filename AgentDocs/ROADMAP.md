@@ -4,6 +4,13 @@ The implemented product is a two-to-four-player shared-screen local game. The cl
 runs the authoritative simulation; a server is not required. Physical controller
 coverage and two-person tuning remain manual validation work.
 
+## Arena variety — implemented
+
+The F2 arena browser previews all eight native maps and the LDtk sample.
+Candy Cane Village, Frozen Harbor and Workshop Yard add quarter-turn symmetric
+cover and themed lighting. See the [bot sweep](BALANCE_SWEEP.md) for side
+bias and pacing. Human balance and readability checks remain open.
+
 ## First-time play — implemented
 
 The [interactive tutorial and solo practice](MAPS_AND_SETTINGS.md#tutorial-and-practice)
@@ -27,7 +34,7 @@ and simultaneous final eliminations. King of the Hill scores one point per
 second of sole occupancy. Quick and Standard targets are 30/60 for two players,
 20/40 for three and 15/30 for four, with unchanged 180/300-second limits.
 The [bot sweep](BALANCE_SWEEP.md#player-count-targets) checks pacing across
-all five maps. Human balance testing remains pending.
+the original five maps. Human balance testing remains pending.
 Use the [readiness checklist](../packaging/PLAYTEST.md) and `tools/playtest.sh`
 for the Linux candidate. Human play, physical controllers and audio review
 remain open. Public distribution awaits music rights clearance.
@@ -61,8 +68,8 @@ LDtk import/export supports the documented subset. King of the Hill is described
 
 ## Local player profiles — implemented
 
-Four local profiles persist a bitmap name, one of six distinct outfit palettes,
-and one of three cap treatments. Players opens from the title, F2 setup or F5.
+Four local profiles persist a bitmap name, one of six base outfit palettes,
+and one of three base cap treatments. Players opens from the title, F2 setup or F5.
 Keyboard typing and pad presets share a preview page per slot. Saving profiles
 preserves the current match and pending setup choices. Two-person readability,
 including colour-vision differences and physical pad use, still needs a playtest.
@@ -106,7 +113,7 @@ F2 offers King of the Hill alongside the default Free for All and a mode-default
 Present Drops toggle. The headless world owns seeded hill placement, accumulated
 capture, gift pickups and timed power effects. Optional JSON and LDtk hill points
 support custom maps. All three AI levels can capture and win against an idle
-opponent on all five native arenas and the LDtk sample. The client shows the active hill,
+opponent on all eight native arenas and the LDtk sample. The client shows the active hill,
 next-ring warning, gift spawn, power status and score type at both UI sizes.
 Headless checks exercise rules and replay consistency. Human balance, live
 two-player readability and physical-controller testing remain pending.
@@ -126,7 +133,7 @@ generate extra spawns when reachable space permits. All four players have saved
 profiles, distinct reticles and numbered markers. The HUD, countdown and ranked
 results fit the shared-screen layout at both UI sizes. Headless checks exercise
 scoring, contests, spawn generation, respawn, wall/power independence, settings
-compatibility and four-computer matches on all five arenas at every difficulty.
+compatibility and four-computer matches on all eight arenas at every difficulty.
 Virtual SDL tests exercise assignment and Start joins. Human balance,
 readability, and physical controller playtests are pending.
 
@@ -172,8 +179,16 @@ colour readability and physical controller checks remain open.
 
 ## Instant replay
 
-Results offer a six-second local replay from bounded command history and
+Results offer a ten-second local replay from bounded command history and
 World copies. See [controls](UI_UX_GUIDELINES.md#instant-replay) and
-[recording](ARCHITECTURE.md#local-instant-replay). File export and automatic
-playback are outside this pass. Physical pad and multiplayer viewing tests
-remain pending.
+[recording](ARCHITECTURE.md#local-instant-replay). F4 controls automatic four-second
+highlights and per-slot rumble. CPU labels appear once per HUD panel.
+See [captures and virtual pad checks](../screenshots/polish/). File export
+is deferred. Physical pad and multiplayer viewing tests remain pending.
+
+## Local progression — implemented
+
+Completed human local matches feed four offline careers, 24 trophies and
+eight cosmetic rewards. The [Trophy Room](PLAYER_STYLE.md#trophy-room)
+opens from title and Players. F4 confirms a single-slot reset. Human colour
+readability, physical controllers and listening tests remain pending.

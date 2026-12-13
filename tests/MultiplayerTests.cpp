@@ -9,7 +9,8 @@ namespace
 {
 using namespace snowstorm;
 constexpr std::array nativeMaps{"frosty-crossroads.json","frosty-clearing.json","snowfort-courtyard.json",
-                                "split-ridge.json","polar-loop.json"};
+                                "split-ridge.json","polar-loop.json",
+                            "candy-cane-village.json","frozen-harbor.json","workshop-yard.json"};
 template<class T> using Slots=std::array<T,maxPlayers>;
 
 Arena openArena()

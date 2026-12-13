@@ -3,6 +3,7 @@
 #include "InstantReplay.hpp"
 #include "MenuStyle.hpp"
 #include "SceneRenderer.hpp"
+#include "TrophyRoom.hpp"
 
 namespace snowstorm
 {
@@ -51,11 +52,19 @@ void frame(sf::RenderTarget& target, const InstantReplay& replay, const Settings
         const auto color=flags ? (i==0 ? C(101,221,255) : gold) : playerAccent(settings.players[i]);
         drawBitmapText(target,label,{center-6*label.size(),7},color,2,0);
         drawBitmapText(target,score,{center-6*score.size(),29},C::White,2,0);
+        // Only reveal winner decorations on the held final frame.
+        if (hasTeamWinner(world.result()) && i==(world.result()==MatchResult::TeamA ? 0U : 1U))
+        {
+            for (std::size_t slot=i;slot<world.players().size();slot+=2)
+                drawPodium(target,settings.players[slot].podiumId,{center+(slot<2 ? -55.F : 55.F),22});
+        }
+        else if (hasWinner(world.result()) && i==winnerSlot(world.result()))
+            drawPodium(target,settings.players[i].podiumId,{center-27,22});
     }
     const std::string_view status=replay.paused() ? "PAUSED" : !replay.remaining() ? "FINISH" :
                                   replay.slow() ? "SLOW 1/2" : "PLAY 1X";
     drawBitmapText(target,status,{624-12.0F*status.size(),19},gold,2,0);
-    const std::string_view hint=settings.animations ?
+    const std::string_view hint=replay.automatic() ? "ENTER / ESC / START / A / B  SKIP" : settings.animations ?
         "SPACE/A PAUSE  LEFT RESET  RIGHT SPEED  ESC/B EXIT" :
         "SPACE/A PAUSE   LEFT RESET   ESC/B EXIT";
     const int scale=settings.uiScale;

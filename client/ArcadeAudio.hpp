@@ -12,8 +12,9 @@ class ArcadeAudio
 {
 public:
     explicit ArcadeAudio(const std::filesystem::path& root);
-    void beginMatch(const World& world);
-    void observe(const World& world);
+    void beginMatch(const World& world,bool automaticReplay=false);
+    void observe(const World& world,bool unlocked=false);
+    void playPendingTrophy();
     void countdown(int count);
     void play(SoundEvent event);
     void silence();
@@ -41,6 +42,7 @@ private:
     std::array<Loop,3> loops_{{{Cue::Rain},{Cue::Wind},{Cue::Blizzard}}};
     std::optional<AudioFrame> previous_;
     int count_{};
+    bool pendingTrophy_{};
     bool muted_{false};
     int musicVolume_{25};
     int effectsVolume_{35};

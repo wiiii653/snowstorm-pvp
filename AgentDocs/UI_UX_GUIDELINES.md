@@ -374,7 +374,7 @@ fall back to Standard for the whole table if unusually long totals require it.
 Accuracy uses projectiles launched, so Triple Shot can land several
 hits from one throw. Awards follow a fixed category order and skip tied top
 values. Sharpshooter requires five throws. The end reason sits above the table,
-and the weather footer is hidden during results. All five menu actions remain available through keyboard and pad
+and the weather footer is hidden during results. All six menu actions remain available through keyboard and pad
 navigation with Rematch selected first. The four-pose raised-mitten triumph
 uses a client clock that freezes in nested menus/on focus loss and is static
 with Animations Off. The frozen arena does not step.
@@ -483,8 +483,18 @@ their destination screen is visible. Animations Off cuts immediately.
 
 ## Instant replay
 
+A local score-limit finish (knockout, hill point or flag capture) or final
+survival elimination, including simultaneous eliminations, plays the last
+four seconds once at half speed. Enter, Escape, Space or any assigned pad's
+Start, A or B skips to results. Automatic playback resumes on focus return.
+Timeouts, training, Animations Off and F4 Auto Replay Off bypass this clip.
+
+New trophies appear on Results after the highlight finishes or is skipped.
+Neither replay path records career progress. Both use the equipped coats,
+caps and projectile trails. Winners show their podium decorations
+on the held final score strip and on Results.
 Rematch remains selected on results. Move down once to Replay and confirm
-with Enter or A/Cross. The last six seconds show compact scores (lives in
+with Enter or A/Cross. The last ten seconds show compact scores (lives in
 survival and team totals in CTF), a progress bar and a gentle zoom toward the final action. The last
 1.5 seconds run at half speed unless overridden. Animations Off keeps normal
 speed, disables speed changes and holds the camera steady.

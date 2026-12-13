@@ -10,17 +10,21 @@
 
 namespace snowstorm
 {
+enum class Rumble { Off, Low, Normal };
+inline constexpr std::array<std::string_view,3> rumbleIds{"off","low","normal"};
 enum class DisplayStyle { Clean, Arcade, CRT };
 inline constexpr std::array<std::string_view,3> displayStyleIds{"clean","arcade","crt"};
 enum class Opponent { Human, Computer };
-inline constexpr std::array<std::string_view,6> playerColorIds{"blue","orange","green","pink","red","purple"};
-inline constexpr std::array<std::string_view,3> playerHatIds{"classic","stripe","contrast"};
+inline constexpr std::array<std::string_view,8> playerColorIds{"blue","orange","green","pink","red","purple","honey","ink"};
+inline constexpr std::array<std::string_view,5> playerHatIds{"classic","stripe","contrast","sun","night"};
+inline constexpr std::array<std::string_view,3> trailIds{"snow","star","mint"};
+inline constexpr std::array<std::string_view,3> podiumIds{"plain","crown","halo"};
 inline constexpr std::size_t playerNameLimit=10;
 struct PlayerProfile
 {
     std::string name;
     std::size_t colorId{};
-    std::size_t hatId{};
+    std::size_t hatId{}, trailId{}, podiumId{};
 };
 using PlayerProfiles=std::array<PlayerProfile,maxPlayers>;
 inline const PlayerProfiles defaultPlayerProfiles{{{"P1",0,0},{"P2",1,0},{"P3",2,1},{"P4",3,2}}};
@@ -50,6 +54,8 @@ struct Settings
     float aimDeadzone{0.22F};
     bool animations{true};
     bool screenShake{true};
+    Rumble rumble{Rumble::Normal};
+    bool autoReplay{true};
     int tutorialStars{}; // One bit per completed lesson.
     bool matchLog{false};
     bool keyboardAutoFire{true};

@@ -149,7 +149,7 @@ the eight-tick impact lifetime. CTF compares both flags, carrier health and
 team totals. Stealing from home triggers a pickup and a base-panned alarm.
 A scoring capture uses the team fanfare in place of a generic point or win.
 World never consumes presentation data.
-ArcadeAudio owns 46 optional PCM buffers, twelve one-shot voices and three
+ArcadeAudio owns 47 optional PCM buffers, twelve one-shot voices and three
 crossfading weather channels. Per-cue limits reject duplicates. A full pool
 replaces the oldest lowest-priority sound only for an equal or higher priority.
 Tick-seeded pitch scatter affects action sounds. Music dips during knockouts,
@@ -213,7 +213,8 @@ No SFML/SDL types enter saved settings, AI or simulation. Neutral gating and
 edge consumption use new bindings, including old held pad controls.
 
 Accessibility and binding screens edit a separate Settings draft. The data helper
-`accessibilitySettings` merges only volumes, UI size, keyboard fire and bindings
+`accessibilitySettings` merges volumes, UI size, keyboard fire, bindings,
+display style, screen shake, match logging, rumble and auto replay
 into active settings. Save validates/writes first, applies adapters/audio second,
 and returns to the originating menu or pause. World, computer state, clock,
 scores and effects are preserved; pending inputs are cleared. Cancel discards
@@ -284,9 +285,10 @@ return deadlines. Slot order determines teams and personal captures determine
 team totals. A deque holds up to six blocks and evicts whole blocks,
 keeping at least ten seconds after filling. Recording tick zero clears the tape.
 
-Results can borrow this frozen tape for `InstantReplay`. A separate World and
+Completed matches can borrow this frozen tape for `InstantReplay`. A separate World and
 CombatFeedback start at the oldest retained snapshot and silently warm up to
-the final six seconds. Cosmetic accumulation from before the snapshot may
+the final ten seconds for manual playback or four for automatic highlights.
+Cosmetic accumulation from before the snapshot may
 differ. The client presents each remaining tick once to audio and repeats
 frames at half speed. Playback never updates live AI, feedback, logging or the
 results clock. The tape stays in process and does not change settings or write
