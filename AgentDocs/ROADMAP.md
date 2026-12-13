@@ -61,8 +61,8 @@ LDtk import/export supports the documented subset. King of the Hill is described
 
 ## Local player profiles — implemented
 
-Four local profiles persist a bitmap name, one of six distinct outfit palettes,
-and one of three cap treatments. Players opens from the title, F2 setup or F5.
+Four local profiles persist a bitmap name, one of six base outfit palettes,
+and one of three base cap treatments. Players opens from the title, F2 setup or F5.
 Keyboard typing and pad presets share a preview page per slot. Saving profiles
 preserves the current match and pending setup choices. Two-person readability,
 including colour-vision differences and physical pad use, still needs a playtest.
@@ -177,3 +177,10 @@ World copies. See [controls](UI_UX_GUIDELINES.md#instant-replay) and
 [recording](ARCHITECTURE.md#local-instant-replay). File export and automatic
 playback are outside this pass. Physical pad and multiplayer viewing tests
 remain pending.
+
+## Local progression — implemented
+
+Completed human local matches feed four offline careers, 24 trophies and
+eight cosmetic rewards. The [Trophy Room](PLAYER_STYLE.md#trophy-room)
+opens from title and Players. F4 confirms a single-slot reset. Human colour
+readability, physical controllers and listening tests remain pending.

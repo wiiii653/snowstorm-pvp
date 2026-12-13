@@ -241,7 +241,7 @@ std::string sanitizePlayerName(std::string_view name)
 void cycleProfileColor(PlayerProfiles& profiles, std::size_t slot, int direction)
 {
     auto& profile=profiles.at(slot);
-    const auto count=playerColorIds.size();
+    constexpr std::size_t count=6; // Base outfits. Earned variants require a career check.
     const auto step=direction<0 ? count-1 : 1;
     do profile.colorId=(profile.colorId+step)%count;
     while (std::any_of(profiles.begin(),profiles.end(),[&](const auto& other) {
@@ -258,12 +258,14 @@ void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent)
         if (p.name.empty() || (slot==1 && (p.name=="P2" || p.name=="CPU")))
             p.name=slot==1 && opponent==Opponent::Computer ? "CPU" : defaultPlayerProfiles[slot].name;
         if (p.colorId>=playerColorIds.size()) p.colorId=slot;
+        if (p.trailId>=trailIds.size()) p.trailId=0;
+        if (p.podiumId>=podiumIds.size()) p.podiumId=0;
         if (p.hatId>=playerHatIds.size()) p.hatId=defaultPlayerProfiles[slot].hatId;
     }
     std::array<bool,playerColorIds.size()> used{};
     for (auto& profile:profiles)
     {
-        while (used[profile.colorId]) profile.colorId=(profile.colorId+1)%used.size();
+        while (used[profile.colorId]) profile.colorId=(profile.colorId+1)%6;
         used[profile.colorId]=true;
     }
 }
@@ -514,6 +516,8 @@ Settings parseSettings(std::string_view source)
                 const auto color=item.find("colorId");
                 if (color!=item.end() && color->is_string())
                     p.colorId=colorId(color->get_ref<const std::string&>()).value_or(i);
+                p.trailId=id("trailId",trailIds,0);
+                p.podiumId=id("podiumId",podiumIds,0);
                 p.hatId=id("hatId",playerHatIds,defaultPlayerProfiles[i].hatId);
             }
         }
@@ -568,7 +572,8 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
     J players=J::array();
     for (const auto& profile:profiles)
         players.push_back({{"name",profile.name},{"colorId",playerColorIds[profile.colorId]},
-                           {"hatId",playerHatIds[profile.hatId]}});
+                           {"hatId",playerHatIds[profile.hatId]},{"trailId",trailIds[profile.trailId]},
+                           {"podiumId",podiumIds[profile.podiumId]}});
     J slots=J::array();
     for (std::size_t slot=0;slot<maxPlayers;++slot)
     {

@@ -28,7 +28,7 @@ health, respawns, scoring, match results, and buildable snow walls. F2 match set
 are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented.
 AudioDirector selects tick-based cues headlessly. ArcadeAudio mixes twelve
 prioritized voices, weather loops under Effects, and two streamed music tracks.
-The 46 generated cues include CTF pickup, alarm, drop, return and capture.
+The 47 generated cues include CTF pickup, alarm, drop, return and capture.
 See AgentDocs/ASSET_PIPELINE.md for the synth and four-bot recordings.
 Local player profiles are implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
@@ -116,8 +116,8 @@ Triumph uses four raised-mitten poses on a client-only results clock that freeze
 in nested menus/on focus loss; Animations Off is static. All five native maps
 have themed snow tints and prop-footing accents; cover maps retain decorated ice.
 
-Players opens from the title, F2 or F5 and saves four names, six outfit
-palettes and three cap treatments. Slot labels, reticle shapes and marker counts
+Players opens from the title, F2 or F5 and saves four names, six base outfit
+palettes and three base cap treatments. Slot labels, reticle shapes and marker counts
 identify players. Legacy outfit-only settings migrate into profiles. Saving
 preserves the current match and its input release gate.
 
@@ -187,3 +187,9 @@ live play. CTF replay shows team totals and routes each playback tick through
 the same audio director as live play. Animations Off disables zoom and slow motion. See
 [replay controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay) and
 screenshots/replay/. Human and physical pad checks remain pending.
+
+Offline careers count completed local matches for human slots only. Title
+and Players open the Trophy Room with mode records, 24 achievements and
+eight cosmetic rewards. F4 confirms a per-slot reset. See
+[career rules](AgentDocs/PLAYER_STYLE.md#trophy-room) and screenshots/progression/.
+Human colour readability and physical pad checks remain pending.

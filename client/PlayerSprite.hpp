@@ -15,7 +15,8 @@ inline constexpr std::array<Ramp,playerColorIds.size()> palettes{{
     {{0x349654,0x70cc78,0x1e603c,0xb0e8aa,0xd64246,0x8a222c,0xfa9c92}},
     {{0xde62ba,0xfa9ce2,0x98347c,0xffcef0,0x5cb6de,0x286896,0xb0e4f6}},
     {{0xcc3038,0xf46662,0x861c28,0xfcaaa0,0xbaccde,0x60728c,0xe6eef6}},
-    {{0x8054be,0xb28aea,0x4e3080,0xd8c0f6,0x62caac,0x287868,0xacf0d6}}
+    {{0x8054be,0xb28aea,0x4e3080,0xd8c0f6,0x62caac,0x287868,0xacf0d6}},
+#include "RewardRamps.inc"
 }};
 
 constexpr std::uint32_t remapPixel(std::uint32_t rgba, std::size_t slot,
@@ -37,7 +38,8 @@ constexpr std::uint32_t remapPixel(std::uint32_t rgba, std::size_t slot,
         result=rgb==0xfafeed ? (hatId==2 ? colors[4] : 0xfbfeed)
                             : (hatId==2 ? colors[5] : 0xa9d3d7);
     else if (rgb==source[0]-0x010000 || rgb==source[1]-0x010000)
-        result=rgb==source[0]-0x010000 ? colors[hatId==1 ? 4 : 0] : colors[hatId==1 ? 6 : 1];
+        result=hatId>=3 ? palettes[hatId+3][rgb==source[0]-0x010000 ? 0 : 1] :
+               rgb==source[0]-0x010000 ? colors[hatId==1 ? 4 : 0] : colors[hatId==1 ? 6 : 1];
     else
         for (std::size_t i=0;i<source.size();++i)
             if (rgb==source[i]) { result=colors[i]; break; }

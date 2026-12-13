@@ -1,3 +1,5 @@
+#include "LocalProgress.hpp"
+#include "TrophyRoom.hpp"
 #include "SceneRenderer.hpp"
 #include "InstantReplay.hpp"
 #include "ReplayView.hpp"
@@ -141,6 +143,8 @@ int run(int argc, char* argv[])
         return 0;
     }
     auto settings=std::filesystem::exists(settingsPath) ? snowstorm::loadSettings(settingsPath) : snowstorm::Settings{};
+    snowstorm::LocalProgress progress(settingsPath);
+    snowstorm::enforceUnlocks(settings,progress.careers);
     if (mapOverride) settings.map=std::filesystem::absolute(*mapOverride).string();
     if (mapOverride) settings.level.clear();
     if (!level.empty()) settings.level=level;
@@ -260,6 +264,8 @@ int run(int argc, char* argv[])
     Screen playersReturn=Screen::Title;
     int playersReturnSelection=0;
     std::size_t profileSlot=0;
+    Screen trophyReturn=Screen::Title;
+    int trophySelection=0;
     std::optional<std::string> nameEntry;
     std::string profileStatus;
     double previewSeconds=0;
@@ -356,6 +362,11 @@ int run(int argc, char* argv[])
         snowstorm::normalizeProfiles(value.players,value.opponent);
     };
     const auto changeSetting=[&](int direction) {
+        if (menu.screen==Screen::Trophy || (menu.screen==Screen::Accessibility && menu.selected==9))
+        {
+            progress.slot=(progress.slot+snowstorm::maxPlayers+direction)%snowstorm::maxPlayers;
+            return;
+        }
         if (menu.screen==Screen::Players)
         {
             auto& profile=playersDraft.players[profileSlot];
@@ -374,10 +385,9 @@ int run(int argc, char* argv[])
                 profile.name=found==names.end() ? names[0] : names[cycle(found-names.begin(),names.size())];
                 break;
             }
-            case 2:
-                snowstorm::cycleProfileColor(playersDraft.players,profileSlot,direction);
+            case 2: case 3: case 5: case 6:
+                snowstorm::cycleReward(playersDraft,progress.careers[profileSlot],profileSlot,menu.selected,direction);
                 break;
-            case 3: profile.hatId=cycle(profile.hatId,snowstorm::playerHatIds.size()); break;
             }
             return;
         }
@@ -490,6 +500,32 @@ int run(int argc, char* argv[])
             else show(Screen::Playing);
             break;
         case Action::Settings: openSettings(); break;
+        case Action::Trophy:
+            trophyReturn=menu.screen;
+            trophySelection=menu.selected;
+            progress.slot=menu.screen==Screen::Players ? profileSlot : 0;
+            show(Screen::Trophy);
+            break;
+        case Action::Reset: show(Screen::Reset); break;
+        case Action::Erase:
+            if (progress.erase())
+            {
+                for (auto* value:{&settings,&draft,&playersDraft,&accessDraft})
+                    snowstorm::enforceUnlocks(*value,progress.careers);
+                accessStatus="CAREER RESET / REWARDS LOCKED";
+                try
+                {
+                    auto saved=std::filesystem::exists(settingsPath) ?
+                        snowstorm::loadSettings(settingsPath) : snowstorm::Settings{};
+                    snowstorm::enforceUnlocks(saved,progress.careers);
+                    snowstorm::saveSettings(settingsPath,saved);
+                }
+                catch (...) { accessStatus="CAREER RESET / OUTFIT SAVE FAILED"; }
+            }
+            else accessStatus="RESET FAILED / CHECK STORAGE";
+            show(Screen::Accessibility);
+            menu.selected=9;
+            break;
         case Action::Players:
             playersReturn=menu.screen==Screen::Playing ? Screen::Paused : menu.screen;
             playersReturnSelection=menu.selected;
@@ -560,6 +596,8 @@ int run(int argc, char* argv[])
         case Action::PreviousValue: changeSetting(-1); break;
         case Action::NextValue: changeSetting(1); break;
         case Action::Cancel:
+            if (menu.screen==Screen::Reset) { show(Screen::Accessibility); menu.selected=9; break; }
+            if (menu.screen==Screen::Trophy) { show(trophyReturn); menu.selected=trophySelection; break; }
             if (menu.screen==Screen::Offer) { saveProgress(); show(Screen::Title); break; }
             if (menu.screen==Screen::Practice) { show(settingsReturn); menu.selected=settingsReturnSelection; break; }
             if (menu.screen==Screen::Players)
@@ -783,7 +821,7 @@ int run(int argc, char* argv[])
                     continue;
                 }
                 padHints=false;
-                if ((menu.screen==Screen::Offer || menu.screen==Screen::Practice) &&
+                if ((menu.screen==Screen::Offer || menu.screen==Screen::Practice || menu.screen==Screen::Trophy || menu.screen==Screen::Reset) &&
                     key->code>=Key::F1 && key->code<=Key::F6) continue;
                 if (key->code==Key::F5)
                 {
@@ -989,7 +1027,7 @@ int run(int argc, char* argv[])
             }
         }
         else if (menu.screen==Screen::Results && window.hasFocus() && settings.animations)
-            victorySeconds=std::fmod(victorySeconds+std::min(elapsed,0.25),24.0);
+            victorySeconds+=std::min(elapsed,0.25);
         if (menu.screen==Screen::Title && window.hasFocus())
         {
             attract.advance(elapsed,selectedArena,settings.animations,settings.matchRules());
@@ -1066,6 +1104,7 @@ int run(int argc, char* argv[])
                 // Isolate incoming fire so only the scripted thrower can damage the training wall.
                 if (menu.tutorial && tutorial.lesson==snowstorm::Lesson::Wall) pendingThrows[0]=false;
                 tape.recordAndStep(world,{input,pendingThrows,pendingBuilds,aim,twinStick,pendingSlides});
+                if (!trainingRoster) progress.tracker.observe(world);
                 feedback.observe(world);
                 pendingThrows={}; pendingBuilds={}; pendingSlides={};
                 accumulator-=snowstorm::tickSeconds;
@@ -1100,16 +1139,17 @@ int run(int argc, char* argv[])
                             settings,inputs,SNOWSTORM_BUILD_VERSION,true))
                             std::cerr<<"Could not append the local match log.\n";
                     }
+                    progress.finish(world,settings,!trainingRoster);
                     victorySeconds=0;
                     show(Screen::Results);
                     if (settings.animations) transition.start(Screen::Results);
-                    if (audio) audio->observe(world);
+                    if (audio) audio->observe(world,!progress.unlocks.empty());
                     break;
                 }
                 if (audio) audio->observe(world);
             }
         }
-        const bool titleMusic=snowstorm::titleMusicContext(menu.screen,settingsReturn,controlsReturn,accessReturn,diagnosticsReturn,playersReturn);
+        const bool titleMusic=snowstorm::titleMusicContext(menu.screen==Screen::Trophy ? trophyReturn : menu.screen,settingsReturn,controlsReturn,accessReturn,diagnosticsReturn,playersReturn);
         if (audio) audio->updateMusic(titleMusic ? snowstorm::MusicTrack::Title : snowstorm::MusicTrack::Gameplay,
             !window.hasFocus() || (replay && replay->paused()) || (menu.screen!=Screen::Title && menu.screen!=Screen::Playing && menu.screen!=Screen::Results),
             elapsed,replay ? &replay->world() : menu.screen==Screen::Playing ? &world : nullptr);
@@ -1127,6 +1167,7 @@ int run(int argc, char* argv[])
             overlay.selected=menu.selected;
             overlay.introCount=matchIntro.count();
             overlay.introRemaining=matchIntro.remaining;
+            if (!backgroundOnly && menu.screen==Screen::Results) overlay.toast=progress.toast(victorySeconds);
             overlay.victoryTick=static_cast<snowstorm::Tick>(victorySeconds*30);
             overlay.backgroundOnly=backgroundOnly;
             overlay.waitingForRelease=waitForRelease && menu.screen==Screen::Playing;
@@ -1146,7 +1187,7 @@ int run(int argc, char* argv[])
             if (menu.tutorial && menu.screen==Screen::Playing && !waitForRelease)
                 snowstorm::drawLesson(pixelFrame,tutorial,world,settings,padHints ? labels[0] : "");
         };
-        const bool menuWindow=menu.screen==Screen::Offer || menu.screen==Screen::Practice ||
+        const bool menuWindow=menu.screen==Screen::Trophy || menu.screen==Screen::Reset || menu.screen==Screen::Offer || menu.screen==Screen::Practice ||
             menu.screen==Screen::Players || menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
             menu.screen==Screen::PadBindings || menu.screen==Screen::Settings ||
             menu.screen==Screen::Controls || menu.screen==Screen::ControllerTest;
@@ -1164,11 +1205,16 @@ int run(int argc, char* argv[])
         }
         if (menu.screen==Screen::Offer || menu.screen==Screen::Practice)
             renderer.drawTrainingMenu(menuFrame,menu.screen==Screen::Offer,draft,menu.selected,setupStatus);
+        else if (menu.screen==Screen::Trophy)
+            snowstorm::drawTrophyRoom(menuFrame,trophyReturn==Screen::Players ? playersDraft : settings,
+                                     progress.careers[progress.slot],progress.slot,menu.selected);
+        else if (menu.screen==Screen::Reset)
+            snowstorm::drawReset(menuFrame,accessDraft.players[progress.slot],progress.slot,menu.selected);
         else if (menu.screen==Screen::Players)
             renderer.drawPlayers(menuFrame,playersDraft,profileSlot,menu.selected,nameEntry,
-                                 static_cast<snowstorm::Tick>(previewSeconds*30),profileStatus);
+                                 static_cast<snowstorm::Tick>(previewSeconds*30),profileStatus,progress.careers[profileSlot]);
         else if (menu.screen==Screen::Accessibility)
-            renderer.drawAccessibility(menuFrame,accessDraft,menu.selected,accessStatus,true);
+            renderer.drawAccessibility(menuFrame,accessDraft,menu.selected,accessStatus,true,progress.slot);
         else if (menu.screen==Screen::KeyBindings || menu.screen==Screen::PadBindings)
             renderer.drawBindings(menuFrame,accessDraft,menu.screen==Screen::PadBindings,
                                   menu.selected,capturingBinding,bindingStatus,true);

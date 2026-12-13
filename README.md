@@ -420,7 +420,7 @@ Change related documents together when a decision changes.
 ### Arcade presentation
 
 The local client includes Amiga-inspired copper bands, snow particles, a central
-scoreboard, slide recharge meters, and 46 synthesized effects and weather loops.
+scoreboard, slide recharge meters, and 47 synthesized effects and weather loops.
 The mix pans sounds across the arena and gives match announcements priority.
 A [15-second stereo demo](screenshots/audio/four-bots.wav) features four bots
 playing King of the Hill in rain, with the music omitted. The

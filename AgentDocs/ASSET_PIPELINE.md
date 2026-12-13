@@ -161,3 +161,15 @@ need no external font or PNG decoding for text. The PNG is a reference sheet.
 MatchHud supplies the chrome and gold ramps. TitleEffects uses the plate masks
 for both the bevel and snow contacts. The menu icons are hand-drawn masks in
 MatchHud. No shading or animation is baked into the font.
+
+## Trophy Room art and sound
+
+Run `python3 tools/trophy_icons.py` to regenerate the one-bit badges and podium
+art in `client/TrophyIcons.hpp` and the Honey and Ink ramps in
+`client/RewardRamps.inc`. PlayerSprite maps the generated atlas keys for
+both coats and the Sun and Night cap bands. The two coat midtones bracket
+the original six in greyscale. Player markers remain independent of colour.
+ArcadeEffects draws Star crystals or Mint stripes on existing trail particles,
+using the projectile owner's profile. Run `python3 tools/generate_arcade_audio.py`
+to rebuild the bank including the rising trophy arpeggio. AudioDirector
+emits the chime only when live results report new trophies.

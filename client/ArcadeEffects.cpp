@@ -75,7 +75,7 @@ using Colors=std::array<C,snowstorm::maxPlayers>;
 
 void drawParticle(Pixels& batch, const snowstorm::Particle& part, snowstorm::Tick tick,
                   const Colors& colors, const std::array<V,snowstorm::maxPlayers>& faces,
-                  std::size_t count)
+                  std::size_t count, std::size_t trail)
 {
     using K=snowstorm::ParticleKind;
     const auto age=tick-part.born;
@@ -94,6 +94,18 @@ void drawParticle(Pixels& batch, const snowstorm::Particle& part, snowstorm::Tic
     case K::Trail:
     case K::HeavyTrail:
     {
+        if (trail==1)
+        {
+            batch.crystal(p,life>.5F ? 4 : 2,faded(C(255,176,35),life));
+            break;
+        }
+        if (trail==2)
+        {
+            batch.box(p-V{2,2},{5,5},faded(C(18,96,124),life));
+            batch.box(p-V{2,2},{5,3},faded(C(98,255,194),life));
+            batch.box(p-V{1,2},{2,3},faded(cream,life));
+            break;
+        }
         const bool thick=part.kind==K::HeavyTrail;
         if (life<0.4F && v%2) break;
         const float width=thick ? 6 : 4;
@@ -237,7 +249,7 @@ void drawScoreSparks(sf::RenderTarget& target, const World& world,
 }
 
 static void particleLayer(Pixels& batch,const World& world,const Particles* particles,
-                          const Colors& colors,bool impacts)
+                          const Colors& colors,bool impacts,const PlayerProfiles* profiles=nullptr)
 {
     if (!particles) return;
     std::array<V,maxPlayers> faces{};
@@ -249,16 +261,17 @@ static void particleLayer(Pixels& batch,const World& world,const Particles* part
     for (const auto& part:*particles)
     {
         const bool behind=part.kind==ParticleKind::Star || part.kind==ParticleKind::Puff;
-        if (behind==impacts) drawParticle(batch,part,world.tick(),colors,faces,world.players().size());
+        if (behind==impacts) drawParticle(batch,part,world.tick(),colors,faces,world.players().size(),
+            profiles && part.owner<maxPlayers ? (*profiles)[part.owner].trailId : 0);
     }
 }
 
 void drawCombatParticles(sf::RenderTarget& target, const World& world, const Particles* particles,
-                         const Colors& colors)
+                         const Colors& colors,const PlayerProfiles& profiles)
 {
     Pixels batch;
     const auto tick=world.tick();
-    particleLayer(batch,world,particles,colors,false);
+    particleLayer(batch,world,particles,colors,false,&profiles);
     if (const auto& gift=world.present())
         for (unsigned i=0;i<4;++i)
         {
