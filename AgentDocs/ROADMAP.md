@@ -4,6 +4,13 @@ The implemented product is a two-to-four-player shared-screen local game. The cl
 runs the authoritative simulation; a server is not required. Physical controller
 coverage and two-person tuning remain manual validation work.
 
+## First-time play — implemented
+
+The [interactive tutorial and solo practice](MAPS_AND_SETTINGS.md#tutorial-and-practice)
+are available from the title. Check lesson clarity and time to completion with
+new players, including remapped keyboards and physical pads. Inspect the
+[score and prompt captures](../screenshots/tutorial/) at the intended viewing distance.
+
 ## Demoscene competition build
 
 The title volley, F6 exhibition, chrome sine scroller and Linux competition

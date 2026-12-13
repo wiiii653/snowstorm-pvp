@@ -144,6 +144,12 @@ The headless snowstorm_sweep tool compares seeded bot matches across native
 arenas and modes. The session script and sweep findings are in AgentDocs.
 Human balance, colour readability and physical pad checks remain pending.
 
+The title offers Tutorial and Practice. Client-only Snow School drives eight
+lessons through ordinary World commands and saves tutorial_stars. Practice
+runs P1 against one to three CPUs without a score cutoff. Its pause setup
+starts a fresh practice round. See [training](AgentDocs/MAPS_AND_SETTINGS.md#tutorial-and-practice).
+First-time player and physical pad checks remain pending.
+
 ## Client presentation
 
 The 640×360 scene combines cached map lighting and tracks with depth-sorted

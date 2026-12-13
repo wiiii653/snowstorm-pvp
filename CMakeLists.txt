@@ -69,7 +69,7 @@ if(SNOWSTORM_BUILD_CLIENT)
     target_link_libraries(snowstorm_controllers PUBLIC snowstorm_core SDL2::SDL2)
     target_compile_definitions(snowstorm_controllers PUBLIC SDL_MAIN_HANDLED)
     snowstorm_configure_target(snowstorm_controllers)
-    add_executable(snowstorm_client client/main.cpp client/SceneRenderer.cpp client/PostProcess.cpp
+    add_executable(snowstorm_client client/main.cpp client/TrainingPanel.cpp client/SceneRenderer.cpp client/PostProcess.cpp
         client/Lighting.cpp
         client/ArcadeEffects.cpp client/TitleEffects.cpp client/WeatherRenderer.cpp client/MatchHud.cpp client/ArcadeAudio.cpp)
     target_link_libraries(snowstorm_client PRIVATE snowstorm_data snowstorm_controllers snowstorm_feedback snowstorm_ai
@@ -127,7 +127,7 @@ if(BUILD_TESTING)
         -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/SweepSmoke.cmake)
     add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/DataTests.cpp tests/FeedbackTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp tests/ComputerTests.cpp tests/LocalPlayTests.cpp tests/MapRoutesTests.cpp tests/WeatherTests.cpp)
     target_link_libraries(snowstorm_tests PRIVATE snowstorm_data snowstorm_feedback snowstorm_ai snowstorm_json Catch2::Catch2WithMain)
-    target_sources(snowstorm_tests PRIVATE tests/ParticleTests.cpp tests/WeatherFeedbackTests.cpp tests/ObjectiveTests.cpp tests/MultiplayerTests.cpp tests/RecapTests.cpp)
+    target_sources(snowstorm_tests PRIVATE tests/TrainingTests.cpp tests/ParticleTests.cpp tests/WeatherFeedbackTests.cpp tests/ObjectiveTests.cpp tests/MultiplayerTests.cpp tests/RecapTests.cpp)
     target_compile_definitions(snowstorm_tests PRIVATE SNOWSTORM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
     snowstorm_configure_target(snowstorm_tests)
     include(Catch)

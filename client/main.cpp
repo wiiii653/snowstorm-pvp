@@ -1,4 +1,5 @@
 #include "SceneRenderer.hpp"
+#include "TrainingPanel.hpp"
 #include "TitleEffects.hpp"
 #include "PostProcess.hpp"
 #include "MatchPoint.hpp"
@@ -211,9 +212,12 @@ int run(int argc, char* argv[])
     snowstorm::World world(settings.matchRules(),selectedArena);
     std::array<snowstorm::ComputerPlayer,snowstorm::maxPlayers> computers{
         snowstorm::ComputerPlayer{},snowstorm::ComputerPlayer{},snowstorm::ComputerPlayer{},snowstorm::ComputerPlayer{}};
+    snowstorm::Tutorial tutorial;
+    std::optional<snowstorm::Settings> trainingRoster;
+    const auto roster=[&]() -> const snowstorm::Settings& { return trainingRoster ? *trainingRoster : settings; };
     const auto resetComputers=[&] {
         for (std::size_t slot=0;slot<computers.size();++slot)
-            computers[slot]=snowstorm::ComputerPlayer(settings.aiLevel(slot));
+            computers[slot]=snowstorm::ComputerPlayer(roster().aiLevel(slot));
     };
     resetComputers();
     auto audio=noAudio ? nullptr : std::make_unique<snowstorm::ArcadeAudio>(assetRoot);
@@ -227,6 +231,20 @@ int run(int argc, char* argv[])
     using Screen = snowstorm::LocalScreen;
     using Action = snowstorm::MenuAction;
     snowstorm::LocalMenu menu;
+    bool padHints=false;
+    const auto saveProgress=[&] {
+        try
+        {
+            // Keep command-line map overrides and title-side opponent changes transient.
+            auto saved=std::filesystem::exists(settingsPath) ?
+                snowstorm::loadSettings(settingsPath) : snowstorm::Settings{};
+            saved.tutorialStars=settings.tutorialStars;
+            snowstorm::saveSettings(settingsPath,saved);
+        }
+        catch (const std::exception& e) { std::cerr<<"Cannot save tutorial progress: "<<e.what()<<'\n'; }
+    };
+    if (snowstorm::offerTutorial(std::filesystem::exists(settingsPath),demo,controllerTest))
+        menu.show(Screen::Offer);
     if (controllerTest) menu.show(Screen::ControllerTest);
     Screen settingsReturn=Screen::Title, controlsReturn=Screen::Title, diagnosticsReturn=Screen::Paused;
     int settingsReturnSelection=0, controlsReturnSelection=0;
@@ -274,11 +292,28 @@ int run(int argc, char* argv[])
     };
     const auto show=[&](Screen next) {
         attract.cancel();
+        if (next==Screen::Title)
+        {
+            trainingRoster.reset();
+            menu.practice=menu.tutorial=false;
+        }
         menu.show(next);
         resetControls();
     };
+    const auto lesson=[&](int index) {
+        if (index>=snowstorm::lessonCount) { show(Screen::Title); return; }
+        menu.tutorial=true;
+        trainingRoster=snowstorm::practiceRoster(settings,1,snowstorm::ComputerDifficulty::Easy);
+        world=tutorial.start(static_cast<snowstorm::Lesson>(std::max(index,0)));
+        resetComputers();
+        feedback.reset(world);
+        matchIntro={};
+        show(Screen::Playing);
+    };
     const auto rematch=[&] {
-        world=snowstorm::World(settings.matchRules(),selectedArena);
+        if (menu.tutorial) { lesson(static_cast<int>(tutorial.lesson)); return; }
+        world=menu.practice ? snowstorm::World(world.rules(),world.arena()) :
+                              snowstorm::World(settings.matchRules(),selectedArena);
         resetComputers();
         feedback.reset(world);
         matchIntro.reset();
@@ -355,7 +390,14 @@ int run(int argc, char* argv[])
             return;
         }
         using Row = snowstorm::SetupRow;
-        switch (snowstorm::setupRow(menu.selected,draft.mode))
+        const bool practice=menu.screen==Screen::Practice;
+        constexpr std::array practiceRows{Row::PlayerCount,Row::P2,Row::Arena,Row::Mode};
+        if (practice && menu.selected==1)
+        {
+            draft.difficulty=static_cast<snowstorm::ComputerDifficulty>((static_cast<int>(draft.difficulty)+direction+3)%3);
+            return;
+        }
+        switch (practice ? practiceRows[menu.selected] : snowstorm::setupRow(menu.selected,draft.mode))
         {
         case Row::Preset:
             snowstorm::applyMatchPreset(draft,
@@ -398,19 +440,34 @@ int run(int argc, char* argv[])
         case Row::Scale: draft.pixelScale=std::clamp(draft.pixelScale+direction,1,4); break;
         case Row::Players: case Row::Count: break;
         }
-        setupStatus="CHANGES START A NEW MATCH";
+        setupStatus=practice ? "NO SCORE LIMIT / STARTS A NEW ROUND" : "CHANGES START A NEW MATCH";
     };
     const auto act=[&](Action action) {
         switch (action)
         {
+        case Action::Tutorial:
+            if (menu.screen==Screen::Offer) saveProgress();
+            lesson(0);
+            break;
+        case Action::PreviousLesson: lesson(static_cast<int>(tutorial.lesson)-1); break;
+        case Action::SkipLesson: lesson(static_cast<int>(tutorial.lesson)+1); break;
+        case Action::Practice:
+            settingsReturn=menu.screen;
+            settingsReturnSelection=menu.selected;
+            draft=roster();
+            setupStatus="NO SCORE LIMIT / STARTS A NEW ROUND";
+            show(Screen::Practice);
+            break;
         case Action::Start:
         case Action::Restart:
+            if (trainingRoster) { rematch(); break; }
             if (const auto missing=missingController(settings); !missing.empty())
             { openSettings(); setupStatus=missing; }
             else rematch();
             break;
         case Action::Pause: show(Screen::Paused); break;
         case Action::Resume:
+            if (trainingRoster) { show(Screen::Playing); break; }
             if (const auto missing=missingController(settings); !missing.empty())
             { openSettings(); setupStatus=missing; }
             else show(Screen::Playing);
@@ -475,6 +532,8 @@ int run(int argc, char* argv[])
         case Action::PreviousValue: changeSetting(-1); break;
         case Action::NextValue: changeSetting(1); break;
         case Action::Cancel:
+            if (menu.screen==Screen::Offer) { saveProgress(); show(Screen::Title); break; }
+            if (menu.screen==Screen::Practice) { show(settingsReturn); menu.selected=settingsReturnSelection; break; }
             if (menu.screen==Screen::Players)
             { nameEntry.reset(); show(playersReturn); menu.selected=playersReturnSelection; }
             else if (capturingBinding)
@@ -489,6 +548,25 @@ int run(int argc, char* argv[])
             { show(settingsReturn); menu.selected=settingsReturnSelection; }
             break;
         case Action::Apply:
+            if (menu.screen==Screen::Practice)
+            {
+                try
+                {
+                    auto next=snowstorm::practiceRoster(draft,draft.playerCount-1,draft.difficulty);
+                    snowstorm::World round(snowstorm::practiceRules(next),loadSelected(next));
+                    trainingRoster=std::move(next);
+                    menu.practice=true;
+                    world=std::move(round);
+                    resetComputers();
+                    feedback.reset(world);
+                    matchIntro.reset();
+                    transition.start(Screen::Playing);
+                    victorySeconds=0;
+                    show(Screen::Playing);
+                }
+                catch (const std::exception& e) { setupStatus=e.what(); }
+                break;
+            }
             if (menu.screen==Screen::Players)
             {
                 auto next=snowstorm::profileSettings(settings,playersDraft.players);
@@ -537,6 +615,8 @@ int run(int argc, char* argv[])
                 auto arena=loadSelected(draft);
                 snowstorm::World next(draft.matchRules(),arena);
                 snowstorm::saveSettings(settingsPath,draft);
+                trainingRoster.reset();
+                menu.practice=menu.tutorial=false;
                 selectedArena=std::move(arena);
                 settings=draft;
                 world=std::move(next);
@@ -639,6 +719,9 @@ int run(int argc, char* argv[])
                     break;
                 }
                 if (key->code==Key::M) { if (audio) audio->toggleMute(); continue; }
+                padHints=false;
+                if ((menu.screen==Screen::Offer || menu.screen==Screen::Practice) &&
+                    key->code>=Key::F1 && key->code<=Key::F6) continue;
                 if (key->code==Key::F5)
                 {
                     if (menu.screen==Screen::Players) act(Action::Cancel);
@@ -731,7 +814,7 @@ int run(int argc, char* argv[])
                 {
                     for (std::size_t slot=0;slot<2;++slot)
                     {
-                        if (!settings.keyboard(slot)) continue;
+                        if (!roster().keyboard(slot)) continue;
                         const auto& binds=settings.keyboardBindings[slot];
                         if (key->code==snowstorm::sfKey(binds[4])) pendingThrows[slot]=true;
                         if (key->code==snowstorm::sfKey(binds[5])) pendingBuilds[slot]=true;
@@ -747,9 +830,9 @@ int run(int argc, char* argv[])
             ((menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
               menu.screen==Screen::PadBindings) && accessReturn==Screen::Settings) ||
             (menu.screen==Screen::ControllerTest && diagnosticsReturn==Screen::Settings);
-        const auto& slotSettings=setupContext ? draft : settings;
-        const bool legacyPads=slotSettings.playerCount==2 &&
-            !slotSettings.controllerOnly[0] && !slotSettings.controllerOnly[1];
+        const auto& slotSettings=setupContext ? draft : roster();
+        const bool legacyPads=(!setupContext && trainingRoster) || (slotSettings.playerCount==2 &&
+            !slotSettings.controllerOnly[0] && !slotSettings.controllerOnly[1]);
         std::array<bool,snowstorm::maxPlayers> eligiblePads{};
         for (std::size_t slot=0;slot<slotSettings.playerCount;++slot)
             eligiblePads[slot]=legacyPads || (slotSettings.type(slot)==snowstorm::Opponent::Human && !slotSettings.keyboard(slot));
@@ -771,7 +854,7 @@ int run(int argc, char* argv[])
             snowstorm::MenuCommand command;
             for (std::size_t i=0;i<pads.players.size();++i)
             {
-                if (menu.screen==Screen::Playing && (i>=settings.playerCount || settings.type(i)==snowstorm::Opponent::Computer)) continue;
+                if (menu.screen==Screen::Playing && (i>=roster().playerCount || roster().type(i)==snowstorm::Opponent::Computer)) continue;
                 const auto& pad=pads.players[i];
                 if (!command.horizontal) command.horizontal=pad.menuHorizontal;
                 if (!command.vertical) command.vertical=pad.menuVertical;
@@ -782,6 +865,7 @@ int run(int argc, char* argv[])
             const bool anyPadHeld=std::any_of(pads.players.begin(),pads.players.end(),[](const auto& pad) {
                 return pad.anyHeld;
             });
+            if (pads.players[0].anyHeld) padHints=true;
             if (menu.screen==Screen::Title && (command.horizontal || command.vertical ||
                 command.confirm || command.start || command.back || anyPadHeld))
             {
@@ -834,7 +918,7 @@ int run(int argc, char* argv[])
             victorySeconds=std::fmod(victorySeconds+std::min(elapsed,0.25),24.0);
         if (menu.screen==Screen::Title && window.hasFocus())
         {
-            attract.advance(elapsed,selectedArena,settings.animations,world.rules());
+            attract.advance(elapsed,selectedArena,settings.animations,settings.matchRules());
             if (!attract.current() && settings.animations) titleEffects.update(elapsed);
         }
         const bool titleVisible=menu.screen==Screen::Title && !attract.current();
@@ -845,10 +929,10 @@ int run(int argc, char* argv[])
         std::array<bool,snowstorm::maxPlayers> twinStick{}, aimLocked{}, keyboardThrowHeld{};
         if (window.hasFocus())
         {
-            for (std::size_t i=0;i<settings.playerCount;++i)
+            for (std::size_t i=0;i<roster().playerCount;++i)
             {
-                if (settings.type(i)==snowstorm::Opponent::Computer) continue;
-                const auto keyboard=settings.keyboard(i) ?
+                if (roster().type(i)==snowstorm::Opponent::Computer) continue;
+                const auto keyboard=roster().keyboard(i) ?
                     snowstorm::sampleKeyboard(settings.keyboardBindings[i],snowstorm::keyHeld) : snowstorm::KeyboardCommand{};
                 input[i]=keyboard.movement;
                 keyboardThrowHeld[i]=keyboard.throwHeld;
@@ -869,10 +953,10 @@ int run(int argc, char* argv[])
         if (waitForRelease)
         {
             bool held=false;
-            for (std::size_t i=0;i<settings.playerCount;++i)
-                if (settings.type(i)==snowstorm::Opponent::Human)
+            for (std::size_t i=0;i<roster().playerCount;++i)
+                if (roster().type(i)==snowstorm::Opponent::Human)
                     held=held || pads.players[i].anyHeld ||
-                        (settings.keyboard(i) && snowstorm::sampleKeyboard(settings.keyboardBindings[i],snowstorm::keyHeld).anyHeld);
+                        (roster().keyboard(i) && snowstorm::sampleKeyboard(settings.keyboardBindings[i],snowstorm::keyHeld).anyHeld);
             if (!held) waitForRelease=false;
             input={}; aim={}; pendingThrows={}; pendingBuilds={}; pendingSlides={};
         }
@@ -888,11 +972,12 @@ int run(int argc, char* argv[])
             accumulator=std::min(accumulator+elapsed,5.0*snowstorm::tickSeconds);
             while (accumulator>=snowstorm::tickSeconds)
             {
-                for (std::size_t i=0;i<settings.playerCount;++i)
+                for (std::size_t i=0;i<roster().playerCount;++i)
                 {
-                    if (settings.type(i)==snowstorm::Opponent::Computer)
+                    if (roster().type(i)==snowstorm::Opponent::Computer)
                     {
-                        const auto command=computers[i].update(world,i);
+                        const auto command=menu.tutorial ? tutorial.opponent(world,computers[i]) :
+                                                         computers[i].update(world,i);
                         input[i]=command.movement; aim[i]=command.aim; twinStick[i]=true;
                         pendingThrows[i]=command.throwPressed;
                         pendingBuilds[i]=command.buildPressed;
@@ -904,13 +989,30 @@ int run(int argc, char* argv[])
                         if (snowstorm::heldThrowRequested(held,world.tick()+1,world.players()[i].throwReady)) pendingThrows[i]=true;
                     }
                 }
+                // Isolate incoming fire so only the scripted thrower can damage the training wall.
+                if (menu.tutorial && tutorial.lesson==snowstorm::Lesson::Wall) pendingThrows[0]=false;
                 world.step(input,pendingThrows,pendingBuilds,aim,twinStick,pendingSlides);
                 feedback.observe(world);
                 pendingThrows={}; pendingBuilds={}; pendingSlides={};
                 accumulator-=snowstorm::tickSeconds;
+                if (menu.tutorial)
+                {
+                    const bool stick=aim[0].x!=0 || aim[0].y!=0;
+                    const bool done=tutorial.completed(world,stick || keyboardThrowHeld[0],padHints || stick || settings.keyboardAutoFire);
+                    if (done)
+                    {
+                        settings.tutorialStars|=snowstorm::lessonStar(tutorial.lesson);
+                        saveProgress();
+                    }
+                    if ((done && tutorial.lesson!=snowstorm::Lesson::Duel) || tutorial.needsRetry(world))
+                    {
+                        lesson(static_cast<int>(tutorial.lesson)+(done ? 1 : 0));
+                        break;
+                    }
+                }
                 if (world.result()!=snowstorm::MatchResult::Playing)
                 {
-                    if (matchLog || settings.matchLog)
+                    if (!trainingRoster && (matchLog || settings.matchLog))
                     {
                         snowstorm::MatchInputKinds inputs{};
                         for (std::size_t slot=0;slot<settings.playerCount;++slot)
@@ -941,9 +1043,12 @@ int run(int argc, char* argv[])
         if (window.getSize().x==0 || window.getSize().y==0) continue;
         const auto drawMatchFrame=[&](bool paused, bool backgroundOnly=false) {
             auto labels=controllers.labels();
-            for (std::size_t slot=0;slot<settings.playerCount;++slot)
-                if (settings.type(slot)==snowstorm::Opponent::Computer) labels[slot]="CPU";
+            for (std::size_t slot=0;slot<roster().playerCount;++slot)
+                if (roster().type(slot)==snowstorm::Opponent::Computer) labels[slot]="CPU";
             snowstorm::PlayOverlay overlay;
+            overlay.practice=menu.practice;
+            overlay.tutorial=menu.tutorial;
+            overlay.tutorialStars=settings.tutorialStars;
             overlay.selected=menu.selected;
             overlay.introCount=matchIntro.count();
             overlay.introRemaining=matchIntro.remaining;
@@ -963,8 +1068,11 @@ int run(int argc, char* argv[])
                           settings.animations ? feedback.values() : std::array<snowstorm::PlayerFeedback,snowstorm::maxPlayers>{},
                           feedback.bursts(),settings.animations,!audio || audio->muted(),
                           feedback.puddles(),overlay,feedback.weather());
+            if (menu.tutorial && menu.screen==Screen::Playing && !waitForRelease)
+                snowstorm::drawLesson(pixelFrame,tutorial,world,settings,padHints ? labels[0] : "");
         };
-        const bool menuWindow=menu.screen==Screen::Players || menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
+        const bool menuWindow=menu.screen==Screen::Offer || menu.screen==Screen::Practice ||
+            menu.screen==Screen::Players || menu.screen==Screen::Accessibility || menu.screen==Screen::KeyBindings ||
             menu.screen==Screen::PadBindings || menu.screen==Screen::Settings ||
             menu.screen==Screen::Controls || menu.screen==Screen::ControllerTest;
         renderer.beginMenuFrame(attract.current() ? Screen::Playing : menu.screen,elapsed,
@@ -979,7 +1087,9 @@ int run(int argc, char* argv[])
             }
             else drawMatchFrame(false,true);
         }
-        if (menu.screen==Screen::Players)
+        if (menu.screen==Screen::Offer || menu.screen==Screen::Practice)
+            renderer.drawTrainingMenu(menuFrame,menu.screen==Screen::Offer,draft,menu.selected,setupStatus);
+        else if (menu.screen==Screen::Players)
             renderer.drawPlayers(menuFrame,playersDraft,profileSlot,menu.selected,nameEntry,
                                  static_cast<snowstorm::Tick>(previewSeconds*30),profileStatus);
         else if (menu.screen==Screen::Accessibility)
