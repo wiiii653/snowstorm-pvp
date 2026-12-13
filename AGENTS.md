@@ -102,7 +102,8 @@ New matches/rematches and applied setup now show a three-second client-only
 portrait countdown before World/AI stepping. Pause and neutral gating suspend it;
 completion resets input through the existing neutral gate. Results have an animated
 winner podium with immediate Rematch selection; animated scoring shows a +1 badge.
-Countdown remains functional with Animations Off. Live lifecycle testing is pending.
+Countdown remains functional with Animations Off. A Linux keyboard smoke test
+covers focus loss, countdown resume, neutral gating, results and rematch.
 
 The title now has pixel aurora curtains, a moon, three winter landscape layers
 with slow parallax, and a copper footrail behind its existing chrome snow logo.
@@ -110,23 +111,24 @@ Triumph uses four raised-mitten poses on a client-only results clock that freeze
 in nested menus/on focus loss; Animations Off is static. All five native maps
 have themed snow tints and prop-footing accents; cover maps retain decorated ice.
 
-The title and F2 Players page save local names, six outfit palettes and three
-cap treatments. P1/P2 labels, cross/diamond reticles and distinct cap silhouettes
-identify slots. Profile saves preserve the live match and its input release gate.
-Human two-player readability and physical controller checks remain pending.
+Players opens from the title, F2 or F5 and saves four names, six outfit
+palettes and three cap treatments. Slot labels, reticle shapes and marker counts
+identify players. Legacy outfit-only settings migrate into profiles. Saving
+preserves the current match and its input release gate.
 
-F2 selects Free for All (default) or King of the Hill and toggles present drops.
-World owns seeded reachable hill locations, tick-based capture points, gifts and
-four timed powers. Drops default on for King of the Hill and off for Free for All.
-All three AI levels can win headless hill matches against an idle opponent on
-all five native maps. Both UI sizes show objective previews and power status.
-Human balance and live two-player readability remain pending.
+F2 supports two to four local slots in Free for All (default), King of the Hill
+and Last Snowman Standing. Each slot can use human input or its own AI difficulty.
+P1/P2 retain their keyboard schemes and default pad behavior. Controller slots
+accept Start/Options joins. Legacy maps can generate deterministic extra spawns.
+The World owns seeded hills, capture points, presents, timed powers and survival
+resolution. Present drops default on in King of the Hill and off in other modes.
+Last Snowman Standing gives each player one life. The sole survivor wins, all
+eliminated draws, and the highest remaining health wins at timeout with ties
+drawing. The match-point indicator covers all modes. Pause and results hide
+transient HUD notices.
 
-F2 supports two to four local slots in Free for All and King of the Hill.
-P1/P2 retain keyboard schemes and the default two-player pad behavior.
-Controller slots accept Start/Options joins and each active slot can choose its
-own AI difficulty. Profiles, reticles, countdown, HUD and results cover all four
-slots. Legacy maps can generate deterministic extra spawns. Headless checks
-cover both modes, settings migration, virtual pad assignment and four-bot
-matches. Human three/four-player balance, readability and physical pads remain
-pending.
+F6, --demo or 20 idle seconds at the animated title starts an isolated 2–4 bot
+exhibition using the chosen mode and arena. Linux playtest, competition and
+stage packaging are available through tools/playtest.sh. Stage verification
+checks hashes, runtime libraries, maps and a silent render. Human balance,
+colour readability, physical controllers and venue checks remain pending.

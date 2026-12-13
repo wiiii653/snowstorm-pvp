@@ -23,8 +23,10 @@ This directory contains the design and implementation contract for Snowstorm PvP
 - [Physical controller playtest](CONTROLLER_PLAYTEST.md)
 - [Local playability comparison](LOCAL_PLAYTEST.md)
 - [Accessibility settings and rebinding](ACCESSIBILITY.md)
+- [Player style outfits](PLAYER_STYLE.md)
 - [Computer difficulty](AI_DIFFICULTY.md)
 - [Dynamic weather](WEATHER.md)
+- [Local playtest readiness](../packaging/PLAYTEST.md)
 - [Testing strategy](TESTING_STRATEGY.md)
 - [Task execution](TASK_EXECUTION_RULES.md)
 

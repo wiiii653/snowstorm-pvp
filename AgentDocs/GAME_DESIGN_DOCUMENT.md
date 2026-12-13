@@ -6,9 +6,9 @@ A readable isometric snowball arena where positioning, aiming, and temporary cov
 create short competitive matches. Simulation uses a flat 2D world; orthographic
 projection affects presentation only.
 
-The playable prototype offers selectable maps, Free for All and King of the Hill, two to four local players
+The playable prototype offers selectable maps, Free for All, King of the Hill and Last Snowman Standing, two to four local players
 on one computer and one shared screen, one snowball weapon, and one buildable snow
-wall. Play is simultaneous, not turn-based. Use placeholder art initially.
+wall. Play is simultaneous.
 P1 may face a human or computer-controlled P2, chosen on the title screen or F2
 setup. Human is the backward-compatible default. Easy, Normal and Hard computer
 difficulties use tick-based reactions, navigation, aiming, strafing, projectile
@@ -31,8 +31,10 @@ protection, elimination points, a five-minute timer, score/time results, and R r
 are implemented, together with G/L buildable snow walls and placement feedback.
 F2 match setup and a basic title screen are implemented. Enter or pad Start/A
 starts local play; Escape quits from the title, and Q returns from pause/results.
-Winter Bell Loop plays on the title; Arcade Bell plays during matches/results.
-Both tracks loop, follow M mute, and pause on focus loss or gameplay pause.
+In the regular edition, Winter Bell Loop plays on the title; Arcade Bell plays during matches/results.
+The competition edition uses Polar Lights and Cold Snap respectively.
+Both editions loop, follow M mute and pause on focus loss or gameplay pause.
+The title can show an independent CPU exhibition. See the [exhibition](UI_UX_GUIDELINES.md#title-exhibition).
 The default
 Frosty Crossroads and Frosty Clearing have no permanent rectangular ice cover.
 JSON/LDtk maps can define custom static cover and spawns; see [maps and settings](MAPS_AND_SETTINGS.md). Players currently pass through
@@ -41,7 +43,7 @@ one another. Native bundled maps start at (4,4) and (20,20); respawns also use
 Both bundled native JSON layouts also contain six solid holiday props:
 two snowmen, two plain trees, and two bulbed trees.
 
-## MVP rules
+## Default Free for All rules
 
 | Rule | Initial default |
 | --- | --- |
@@ -182,12 +184,22 @@ never provoke another snowman. All hazard timers use simulation ticks and freeze
 with pause/results; rematch clears every hazard state. Numeric defaults still need
 two-person playtesting.
 
+## Last Snowman Standing
+
+F2 Mode selects this one-life alternative for two to four human or computer
+slots. Each starts with three health. Eliminations award no points and eliminated
+players stay out. After all impacts on a tick resolve, one survivor wins and zero
+survivors draw. With multiple survivors at timeout, highest health wins and
+equal highest health draws. Snowman knockouts and projectiles already in flight
+follow the same rule. Present drops default off and can be enabled in F2.
+
 ## Match flow
 
 Current flow: title -> local match -> results/rematch, with F2 setup available
 from the match. Q returns from pause/results to the title. Applying setup starts
-a fresh match and persists validated settings. Quick Match selects five points /
+a fresh match and persists validated settings. In score modes, Quick Match selects five points /
 180 seconds; Standard selects ten points / 300 seconds, preserving other options.
+Last Snowman Standing presets only change duration.
 Keyboard/controller menus offer setup, help, restart and title return. F1 opens
 paginated help explaining controls and combat/hazards with current bindings. Cancel returns to the originating
 menu or paused match. Simulation waits for neutral controls on start/resume;
@@ -253,7 +265,7 @@ time limits for capture points.
 
 ## Deferred scope
 
-Networking/dedicated servers, team deathmatch, capture the flag, last snowman standing, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
+Networking/dedicated servers, team deathmatch, capture the flag, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.
 

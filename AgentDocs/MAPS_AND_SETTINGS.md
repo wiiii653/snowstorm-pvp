@@ -27,6 +27,9 @@ Press Start/Options on an idle mapped controller to fill a vacancy, then release
 the controls. Required pads must be assigned to start. Two-player title
 Left/Right still toggles P2 Human/Computer for the session.
 
+Last Snowman Standing hides the score row and preserves the validated score
+limit for later score-mode matches. Its presets change duration only.
+
 The first row offers Quick (5 points/180 seconds) and Standard (10/300) match
 presets, changing score/time only. Custom limits display Custom. Other rows
 select keyboard firing (Hold or Press by default, or Press Only), slide
@@ -49,7 +52,7 @@ a diagnostic; fix the file or select another path using `--settings FILE`.
 
 The first command writes defaults (or rewrites that file's existing valid settings)
 and exits without creating a graphics context. The version-1 settings fields are
-`version`, `map`, `level`, `score_limit`, `duration_seconds`, `movement_deadzone`,
+`version`, `map`, `level`, `match_mode`, `score_limit`, `duration_seconds`, `movement_deadzone`,
 `aim_deadzone`, `animations`, `pixel_scale`, `opponent`, `keyboard_auto_fire`,
 and `slide_balance`. `keyboard_auto_fire` is a strict boolean, default true;
 `slide_balance` accepts `"classic"` (default) or `"tactical"`. Missing new fields
@@ -58,10 +61,11 @@ use those defaults. `opponent` is
 settings without this field continue to select Human. Only `version: 1` is required;
 omitted fields use defaults. `level` is an optional LDtk level identifier.
 
-F2 **Mode** selects `free-for-all` (default) or `king-of-the-hill`. Settings save
-it in `match_mode`. The optional strict boolean `present_drops` overrides the
-mode default. When omitted, drops are on in King of the Hill and off in Free
-for All. Changing Mode in F2 restores that mode's default until toggled.
+F2 **Mode** selects Free for All, King of the Hill, or Last Snowman Standing.
+`match_mode` saves `free-for-all` (default), `king-of-the-hill`, or
+`last-snowman-standing`. Legacy `points` and `last_snowman_standing` still load. The optional strict boolean `present_drops` overrides the
+mode default. When omitted, drops are on in King of the Hill and off in both
+other modes. Changing Mode in F2 restores that mode's default until toggled.
 `objective_seed` is an optional integer from 0 to 2147483647 (default 0).
 It seeds both objective sequences independently of `weather_seed`.
 Version 1 files without these fields retain Free for All with drops off.
@@ -87,8 +91,8 @@ The optional `players` array uses slot order P1 through P4.
 {
   "version": 1,
   "players": [
-    {"name": "BRISK", "colorId": "plum", "hatId": "stripe"},
-    {"name": "HOLLY", "colorId": "mint", "hatId": "contrast"}
+    {"name": "BRISK", "colorId": "pink", "hatId": "stripe"},
+    {"name": "HOLLY", "colorId": "green", "hatId": "contrast"}
   ]
 }
 ```
@@ -97,13 +101,19 @@ Names accept up to ten bitmap characters drawn from ASCII letters (folded to
 uppercase), digits, spaces, and `- / . : +`. Unsupported characters are dropped and outer
 spaces are trimmed. An empty result uses the slot default. P2's role names
 `P2` and `CPU` follow the opponent selection; a personal name survives a switch.
-Colour IDs in cycle order are `blue`, `orange`, `mint`, `plum`, `gold`, `slate`.
+Colour IDs in cycle order are `blue`, `orange`, `green`, `pink`, `red`, `purple`.
 Hat IDs are `classic`, `stripe`, `contrast`. Missing or malformed profiles and
 unknown field values fall back per field. Defaults are P1/blue/classic and
-P2 (CPU for computer)/orange/classic, P3/mint/stripe, and P4/plum/contrast.
+P2 (CPU for computer)/orange/classic, P3/green/stripe, and P4/pink/contrast.
 A duplicate colour advances to the next unused palette in cycle order, wrapping
-after slate. Extra profile entries are ignored. Saving writes four slots and
+after purple. Extra profile entries are ignored. Saving writes four slots and
 retains version 1 compatibility.
+
+If `players` is absent, a legacy `outfits` object with `p1`/`p2` strings
+migrates to the matching profile colours. Legacy objects require distinct
+colours. Saving writes only `players`. Older profile colour IDs `mint`,
+`plum`, `gold`, and `slate` map to `green`, `pink`, `red`, and `purple`
+respectively. Names and cap choices carry forward.
 
 `weather` accepts `dynamic` (default), `clear`, `rain`, `snow`, or `blizzard`.
 `weather_seed` is an integer 0..2147483647, default 0. F2 selects the mode; JSON
@@ -134,7 +144,8 @@ bindings are fixed. Example overrides with no default conflicts:
   "effects_volume": 40,
   "ui_scale": 2,
   "keyboard_bindings": {"p1": {"throw": "SPACE"}},
-  "controller_bindings": {"p2": {"throw": ["Y"]}}
+  "controller_bindings": {"p2": {"throw": ["Y"]}},
+  "outfits": {"p1": "green", "p2": "purple"}
 }
 ```
 

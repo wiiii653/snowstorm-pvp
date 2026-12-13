@@ -150,6 +150,9 @@ World::World(MatchRules rules, Arena arena)
     : arena_(std::move(arena)), players_{}, rules_(rules)
 {
     validateArena(arena_);
+    if (rules.mode!=MatchMode::FreeForAll && rules.mode!=MatchMode::KingOfTheHill &&
+        rules.mode!=MatchMode::LastSnowmanStanding)
+        throw std::invalid_argument("Unknown match mode");
     if (rules.playerCount<2 || rules.playerCount>maxPlayers)
         throw std::invalid_argument("Match requires 2 to 4 players");
     if (arena_.spawns.size()<rules.playerCount)
@@ -216,9 +219,7 @@ std::uint32_t World::objectiveRandom(std::uint32_t& state) const noexcept
 
 void World::initializeObjectives()
 {
-    if (rules_.mode!=MatchMode::FreeForAll && rules_.mode!=MatchMode::KingOfTheHill)
-        throw std::invalid_argument("Unknown match mode");
-    if (rules_.mode==MatchMode::FreeForAll && !rules_.presentDrops) return;
+    if (rules_.mode!=MatchMode::KingOfTheHill && !rules_.presentDrops) return;
     hillRandom_=rules_.objectiveSeed;
     giftRandom_=rules_.objectiveSeed^0xa341316cU;
     const ObjectiveGrid grid{arena_,walls_};
@@ -414,6 +415,7 @@ void World::respawn(std::size_t index)
     p.facing=length>0 ? Vector2{static_cast<float>(dx/length),static_cast<float>(dy/length)} : Vector2{1,0};
     p.health = 3;
     p.respawnAt = 0;
+    p.knockedOutAt=0;
     p.protectedUntil = tick_+protectionDuration;
     p.throwReady = tick_;
     p.stunnedUntil = 0;
@@ -526,7 +528,8 @@ void World::advanceSnowballs()
                     p.health=std::max(0,p.health-(ball.power==PowerUp::GiantSnowball ? 2 : 1));
                     if (p.health == 0)
                     {
-                        p.respawnAt = tick_+respawnDelay;
+                        p.knockedOutAt=tick_;
+                        if (rules_.mode!=MatchMode::LastSnowmanStanding) p.respawnAt=tick_+respawnDelay;
                         p.duckUntil = 0;
                         p.slideUntil = tick_;
                         p.slideShotsRemaining = 0;
@@ -581,7 +584,7 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
     {
         auto& p = players_[i];
         if (tick_ >= p.slideUntil) p.slideShotsRemaining = 0;
-        if (p.health == 0 && tick_ >= p.respawnAt) respawn(i);
+        if (p.health == 0 && p.respawnAt != 0 && tick_ >= p.respawnAt) respawn(i);
         if (p.health == 0 || tick_ < p.stunnedUntil) continue;
         const auto intent = clampMovement(movement[i]);
         const auto stickAim = clampMovement(aim[i]);
@@ -665,11 +668,15 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
     walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
         [](const auto& w) { return w.health == 0; }), walls_.end());
     if (result_!=MatchResult::Playing) return;
+    const bool survival=rules_.mode==MatchMode::LastSnowmanStanding;
+    const auto alive=std::count_if(players_.begin(),players_.end(),[](const Player& player) {
+        return player.health>0;
+    });
     int high=-1;
     auto leader=MatchResult::Draw;
     for (std::size_t slot=0;slot<players_.size();++slot)
     {
-        const int score=players_[slot].score;
+        const int score=survival ? players_[slot].health : players_[slot].score;
         if (score==high) leader=MatchResult::Draw;
         if (score>high)
         {
@@ -677,7 +684,7 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
             leader=slotResult(slot);
         }
     }
-    if (tick_>=rules_.duration || high>=rules_.scoreLimit) result_=leader;
+    if (tick_>=rules_.duration || (survival ? alive<=1 : high>=rules_.scoreLimit)) result_=leader;
 }
 const std::vector<Player>& World::players() const noexcept { return players_; }
 const std::vector<Snowball>& World::snowballs() const noexcept { return snowballs_; }

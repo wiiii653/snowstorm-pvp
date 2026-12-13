@@ -22,7 +22,7 @@ practice opponent. No setting reads unissued player input.
 With three or four players the adapter prioritizes nearby visible living opponents
 and gives extra weight to players in the hill. Computers approach separate points
 inside the ring, make room for nearby players and divert for reachable nearby
-presents when unpowered. All four computers have scored and finished both modes
+presents when unpowered. Headless matches with four computers finish all three modes
 on every native arena at all three difficulties in headless tests.
 
 Navigation uses the existing bounded grid. Firing candidates and sight checks

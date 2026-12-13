@@ -11,7 +11,7 @@
 namespace snowstorm
 {
 enum class Opponent { Human, Computer };
-inline constexpr std::array<std::string_view,6> playerColorIds{"blue","orange","mint","plum","gold","slate"};
+inline constexpr std::array<std::string_view,6> playerColorIds{"blue","orange","green","pink","red","purple"};
 inline constexpr std::array<std::string_view,3> playerHatIds{"classic","stripe","contrast"};
 inline constexpr std::size_t playerNameLimit=10;
 struct PlayerProfile
@@ -24,6 +24,7 @@ using PlayerProfiles=std::array<PlayerProfile,maxPlayers>;
 inline const PlayerProfiles defaultPlayerProfiles{{{"P1",0,0},{"P2",1,0},{"P3",2,1},{"P4",3,2}}};
 [[nodiscard]] char playerNameCharacter(char32_t c); // Zero for unsupported glyphs.
 [[nodiscard]] std::string sanitizePlayerName(std::string_view name);
+void cycleProfileColor(PlayerProfiles& profiles, std::size_t slot, int direction);
 void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent);
 
 struct Settings
@@ -71,4 +72,5 @@ void saveArena(const std::filesystem::path& path, Arena arena);
 void saveSettings(const std::filesystem::path& path, const Settings& settings);
 // Merge preferences without changing active map, rules, opponent or difficulty.
 [[nodiscard]] Settings accessibilitySettings(Settings active, const Settings& edited);
+[[nodiscard]] Settings profileSettings(Settings active, PlayerProfiles edited);
 } // namespace snowstorm

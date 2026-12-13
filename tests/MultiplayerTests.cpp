@@ -1,4 +1,5 @@
 #include "snowstorm/ai/ComputerPlayer.hpp"
+#include "MatchPoint.hpp"
 #include "snowstorm/data/Files.hpp"
 
 #include <catch2/catch_test_macros.hpp>
@@ -278,13 +279,100 @@ TEST_CASE("Four local profiles and slot settings round trip with legacy defaults
     REQUIRE(loaded.padBindings[3][0]==padBit(PadControl::Y));
 }
 
-TEST_CASE("Four computers score and finish both modes on every native map", "[multiplayer][ai]")
+TEST_CASE("Survival leaves eliminated players out and awards the last living slot", "[multiplayer][survival]")
+{
+    for (const std::size_t count:{3,4})
+    {
+        auto arena=openArena();
+        arena.spawns={{0,{5,5}},{1,{19,19}},{2,{5,8}},{3,{19,16}}};
+        MatchRules rules;
+        rules.playerCount=count;
+        rules.mode=MatchMode::LastSnowmanStanding;
+        rules.presentDrops=true;
+        World world(rules,arena);
+        for (int shot=0;shot<3;++shot) fire(world,2,0);
+        until(world,World::presentInterval);
+        REQUIRE(world.present());
+        REQUIRE(world.result()==MatchResult::Playing);
+        REQUIRE(world.players()[0].health==0);
+        REQUIRE(world.players()[0].respawnAt==0);
+        REQUIRE(world.players()[0].knockedOutAt>0);
+        REQUIRE(world.players()[2].score==0);
+
+        if (count==4)
+        {
+            for (int shot=0;shot<3;++shot) fire(world,3,1);
+            REQUIRE(world.result()==MatchResult::Playing);
+            REQUIRE(world.players()[1].health==0);
+        }
+        const auto rival=count==4 ? 3U : 1U;
+        for (int shot=0;shot<2;++shot) fire(world,2,rival);
+        until(world,world.tick()+60);
+        REQUIRE(matchPointMask(world)==(1U<<2));
+        fire(world,2,rival);
+        until(world,world.tick()+60);
+        REQUIRE(world.result()==MatchResult::Player3);
+        REQUIRE(matchPointMask(world)==0);
+    }
+}
+
+TEST_CASE("Four-player survival compares all health at timeout and resolves simultaneous final hits", "[multiplayer][survival]")
+{
+    auto arena=openArena();
+    arena.spawns={{0,{5,5}},{1,{10,5}},{2,{5,8}},{3,{10,8}}};
+    MatchRules rules;
+    rules.playerCount=4;
+    rules.mode=MatchMode::LastSnowmanStanding;
+    rules.duration=200;
+    World world(rules,arena);
+    until(world,rules.duration);
+    REQUIRE(world.result()==MatchResult::Draw);
+
+    world=World(rules,arena);
+    fire(world,2,0);
+    fire(world,2,1);
+    fire(world,3,2);
+    until(world,rules.duration);
+    REQUIRE(world.result()==MatchResult::Player4);
+
+    rules.duration=500;
+    world=World(rules,arena);
+    for (int shot=0;shot<3;++shot)
+    {
+        fire(world,2,0);
+        fire(world,3,1);
+    }
+    const Slots<Vector2> aim{{{},{},{1,0},{-1,0}}};
+    for (int shot=0;shot<3;++shot)
+    {
+        world.step({}, {false,false,true,true}, {}, aim);
+        until(world,world.players()[2].throwReady);
+    }
+    REQUIRE(world.result()==MatchResult::Draw);
+    for (const auto& player:world.players()) REQUIRE(player.health==0);
+}
+
+TEST_CASE("The score-mode match point marks all eligible slots", "[multiplayer][hud]")
+{
+    for (const auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill})
+    {
+        MatchRules rules;
+        rules.playerCount=4;
+        rules.mode=mode;
+        rules.scoreLimit=1;
+        REQUIRE(matchPointMask(World(rules,openArena()))==15);
+        rules.scoreLimit=2;
+        REQUIRE(matchPointMask(World(rules,openArena()))==0);
+    }
+}
+
+TEST_CASE("Four computers finish all three modes on every native map", "[multiplayer][ai]")
 {
     for (const auto* map:nativeMaps)
     {
         const auto arena=loadArena(std::filesystem::path(SNOWSTORM_TEST_DATA_DIR)/"maps"/map);
         for (const auto difficulty:{ComputerDifficulty::Easy,ComputerDifficulty::Normal,ComputerDifficulty::Hard})
-            for (const auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill})
+            for (const auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill,MatchMode::LastSnowmanStanding})
             {
                 INFO(map);
                 INFO(difficultyName(difficulty));
@@ -322,8 +410,8 @@ TEST_CASE("Four computers score and finish both modes on every native map", "[mu
                         }
                 }
                 REQUIRE(world.tick()<=rules.duration);
-                REQUIRE(std::any_of(world.players().begin(),world.players().end(),[](const auto& player) {
-                    return player.score>0;
+                REQUIRE(std::any_of(world.players().begin(),world.players().end(),[mode](const auto& player) {
+                    return mode==MatchMode::LastSnowmanStanding ? player.health<3 : player.score>0;
                 }));
             }
     }

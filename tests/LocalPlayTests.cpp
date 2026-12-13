@@ -1,9 +1,33 @@
+#include "Exhibition.hpp"
 #include "LocalPlay.hpp"
+#include "MatchPoint.hpp"
+#include "PlayerSprite.hpp"
 #include "snowstorm/simulation/World.hpp"
 #include "snowstorm/core/Input.hpp"
 #include <catch2/catch_test_macros.hpp>
 
 using namespace snowstorm;
+
+TEST_CASE("Match point identifies either contender and clears after the match", "[local-play][hud]")
+{
+    REQUIRE(matchPointMask({3, 2}, 5, true, 2) == 0);
+    REQUIRE(matchPointMask({4, 2}, 5, true, 2) == 1);
+    REQUIRE(matchPointMask({2, 4}, 5, true, 2) == 2);
+    REQUIRE(matchPointMask({4, 4}, 5, true, 2) == 3);
+    REQUIRE(matchPointMask({0, 0}, 1, true, 2) == 3);
+    REQUIRE(matchPointMask({4, 4}, 5, false, 2) == 0);
+    REQUIRE(matchPointMask({5, 4}, 5, false, 2) == 0);
+    REQUIRE(matchPointMask({0, 0}, 0, true, 2) == 0);
+    REQUIRE(matchPointLabel(1, false, false) == "P1 MATCH POINT");
+    REQUIRE(matchPointLabel(1, false, true) == "P1 MATCH PT");
+    REQUIRE(matchPointLabel(2, false, false) == "P2 MATCH POINT");
+    REQUIRE(matchPointLabel(2, false, true) == "P2 MATCH PT");
+    REQUIRE(matchPointLabel(2, true, false) == "CPU MATCH POINT");
+    REQUIRE(matchPointLabel(2, true, true) == "CPU MATCH PT");
+    REQUIRE(matchPointLabel(3, false, false) == "BOTH MATCH POINT");
+    REQUIRE(matchPointLabel(3, true, true) == "BOTH MATCH PT");
+    REQUIRE(matchPointLabel(0, false, false).empty());
+}
 
 TEST_CASE("Local menus expose couch play actions and wrap selection", "[local-play][menus]")
 {
@@ -74,6 +98,44 @@ TEST_CASE("Nested accessibility and help preserve the originating music stream",
     REQUIRE_FALSE(titleMusicContext(S::Accessibility,S::Paused,S::Paused,S::Paused,S::Paused));
     REQUIRE_FALSE(titleMusicContext(S::Controls,S::Paused,S::Results,S::Title,S::Paused));
     REQUIRE_FALSE(titleMusicContext(S::Settings,S::Settings,S::Controls,S::Accessibility,S::ControllerTest));
+    REQUIRE(titleMusicContext(S::Players,S::Paused,S::Paused,S::Paused,S::Paused,S::Title));
+    REQUIRE_FALSE(titleMusicContext(S::Players,S::Title,S::Title,S::Title,S::Title,S::Results));
+}
+
+TEST_CASE("Cycling profile colors skips every occupied palette", "[local-play][profiles]")
+{
+    auto profiles=defaultPlayerProfiles;
+    cycleProfileColor(profiles,0,1);
+    REQUIRE(profiles[0].colorId==4);
+    cycleProfileColor(profiles,0,-1);
+    REQUIRE(profiles[0].colorId==0);
+    cycleProfileColor(profiles,0,-1);
+    REQUIRE(profiles[0].colorId==5);
+    for (std::size_t slot=0;slot<profiles.size();++slot)
+        for (int step=0;step<12;++step)
+        {
+            cycleProfileColor(profiles,slot,step%3==0 ? -1 : 1);
+            REQUIRE(profiles[slot].colorId<playerColorIds.size());
+            for (std::size_t other=0;other<profiles.size();++other)
+                if (slot!=other) REQUIRE(profiles[slot].colorId!=profiles[other].colorId);
+        }
+}
+
+TEST_CASE("Unified outfit ramps remap only the current bank and retain distinct markers", "[local-play][style]")
+{
+    using namespace playerSprite;
+    REQUIRE(palettes[0][1]==0x68bce9);
+    REQUIRE(palettes[1][1]==0xffaa52);
+    REQUIRE(remapPixel(0x3984cfff,0,2,0)==0x349654ff);
+    REQUIRE(remapPixel(0x4ea09fff,1,2,0)==0xd64246ff);
+    REQUIRE(remapPixel(0x1c2b41ff,0,2,0)==0x1c2b41ff);
+    REQUIRE(remapPixel(0x68bce900,1,2,0)==0x68bce900);
+    for (std::size_t a=0;a<palettes.size();++a)
+        for (std::size_t b=a+1;b<palettes.size();++b)
+        {
+            REQUIRE(palettes[a][0]!=palettes[b][0]);
+            REQUIRE(palettes[a][1]!=palettes[b][1]);
+        }
 }
 
 TEST_CASE("Rebinding swaps keyboard conflicts and sampled commands use new keys", "[local-play][bindings]")
@@ -226,4 +288,49 @@ TEST_CASE("Players pages and saves route to their originating menu", "[local-pla
     using S=LocalScreen;
     REQUIRE(titleMusicContext(S::Players,S::Title,S::Paused,S::Paused,S::Paused,S::Settings));
     REQUIRE_FALSE(titleMusicContext(S::Players,S::Paused,S::Title,S::Title,S::Title,S::Settings));
+}
+TEST_CASE("Last Snowman Standing setup skips the score row and wraps at Players", "[menus]")
+{
+    LocalMenu menu;
+    menu.show(LocalScreen::Settings);
+    constexpr auto mode=MatchMode::LastSnowmanStanding;
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Preset);
+    MenuCommand command;
+    command.vertical=-1;
+    (void)menu.input(command,mode);
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Players);
+    command.vertical=1;
+    for (int i=0;i<3;++i) (void)menu.input(command,mode);
+    REQUIRE(setupRow(menu.selected,mode)==SetupRow::Duration);
+    REQUIRE(setupRow(menu.selected,MatchMode::FreeForAll)==SetupRow::Score);
+}
+
+TEST_CASE("Title exhibition respects idle time and runs an isolated fixed step match", "[menus][demo]")
+{
+    AttractMode mode;
+    const auto arena=defaultArena();
+    for (int i=0;i<100;++i) mode.advance(.25,arena,false);
+    REQUIRE_FALSE(mode.current());
+    for (int i=0;i<79;++i) mode.advance(.25,arena,true);
+    REQUIRE_FALSE(mode.current());
+    mode.advance(.25,arena,true);
+    REQUIRE(mode.current());
+    REQUIRE(mode.current()->world.tick()==0);
+    mode.advance(.2,arena,true);
+    REQUIRE(mode.current()->world.tick()==6);
+    REQUIRE(mode.current()->world.rules().weather==WeatherMode::Snow);
+    mode.cancel();
+    REQUIRE_FALSE(mode.current());
+    MatchRules rules;
+    rules.playerCount=4;
+    rules.mode=MatchMode::LastSnowmanStanding;
+    mode.start(arena,rules);
+    REQUIRE(mode.current()->world.players().size()==4);
+    REQUIRE(mode.current()->world.rules().mode==rules.mode);
+    REQUIRE(mode.current()->world.rules().weather==WeatherMode::Blizzard);
+    for (int i=0;i<122 && mode.current()->world.result()==MatchResult::Playing;++i)
+        mode.advance(.25,arena,false);
+    REQUIRE(mode.current()->world.result()!=MatchResult::Playing);
+    for (int i=0;i<12;++i) mode.advance(.25,arena,false);
+    REQUIRE_FALSE(mode.current());
 }

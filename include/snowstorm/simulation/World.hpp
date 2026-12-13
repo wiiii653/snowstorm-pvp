@@ -33,7 +33,7 @@ struct BuildPlacement
     Vector2 center;
     BuildStatus status;
 };
-enum class MatchMode { FreeForAll, KingOfTheHill };
+enum class MatchMode { FreeForAll, KingOfTheHill, LastSnowmanStanding };
 enum class PowerUp { None, GiantSnowball, TripleShot, FrostShield, QuickBuild };
 [[nodiscard]] constexpr std::string_view powerUpName(PowerUp power) noexcept
 {
@@ -85,6 +85,7 @@ struct Player
     Tick buildFeedbackUntil{0};
     BuildStatus lastBuildStatus{BuildStatus::Ready};
     Tick respawnAt{0};
+    Tick knockedOutAt{0};
     Tick protectedUntil{0};
     Tick stunnedUntil{0};
     Tick duckUntil{0}; // Shot-triggered bulb reaction: opponent projectiles pass overhead.

@@ -252,3 +252,9 @@ frame catch-up and resets on a new match/results entry. Nested menus preserve it
 Only the podium sprite reads PlayOverlay::victoryTick; it does not drive arena
 feedback, weather or gameplay. Native map colour themes use known Arena IDs solely
 in SceneRenderer; map data and simulation have no presentation dependencies.
+
+AttractMode in client/Exhibition.hpp owns an optional, independent World,
+two ComputerPlayer adapters and CombatFeedback for title exhibitions only.
+The main loop advances this match at fixed steps while the title has focus.
+No match settings are written. Leaving the title destroys the exhibition.
+The renderer reads its ordinary World with the results menu suppressed.

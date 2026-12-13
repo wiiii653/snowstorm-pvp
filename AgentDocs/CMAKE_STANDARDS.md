@@ -71,6 +71,10 @@ launching from a different working directory must not silently lose assets.
 The client asset target copies `assets/`, `data/`, and third-party licenses beside
 the executable on each build.
 Resources resolve relative to the executable with a `--assets DIR` override.
+Linux install rules place the executable, assets and maps together under
+`lib/snowstorm-pvp`; `bin/snowstorm-pvp` is a relative-path launcher. CPack's TGZ
+target packages that installation with a quick-start guide and attribution.
+System runtime libraries are required and are not bundled.
 See the [README](../README.md) for supported commands.
 
 ## Client controller dependency
@@ -81,3 +85,11 @@ Client builds require installed SDL2 2.32.10 exactly through `SDL2::SDL2`.
 are enabled; the gameplay test executable remains free of SDL/SFML dependencies.
 Core/server-only configurations do not discover or link SDL. SDL is not fetched.
 This dependency replaces fragile per-vendor raw SFML joystick axis/button guesses.
+
+The separate Linux stage archive uses `tools/playtest.sh build-stage --stage`
+on the Debian/Ubuntu packaging host. It extends the competition package with
+an explicit runtime list and distribution notices via dpkg-query, plus an
+internal SHA-256 manifest. The launcher prepends its private runtime directory
+only when present. Packaging checks ldd paths after extraction. The regular
+CPack and --compo archives continue to rely on system libraries. See the
+[stage build instructions](../README.md#linux-stage-kit) for flags and limits.

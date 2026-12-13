@@ -16,7 +16,8 @@ ArcadeAudio::ArcadeAudio(const std::filesystem::path& root)
     constexpr std::array tracks{"winter-bell.mp3","arcade.mp3"};
     for (std::size_t i=0;i<tracks.size();++i)
     {
-        const auto path=root/"audio"/tracks[i];
+        auto path=root/"audio"/tracks[i];
+        if (!std::filesystem::exists(path)) path.replace_extension(".wav");
         musicLoaded_[i]=music_[i].openFromFile(path);
         if (!musicLoaded_[i]) std::cerr << "Optional music unavailable: " << path << '\n';
         music_[i].setLooping(true);

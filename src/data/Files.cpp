@@ -238,6 +238,17 @@ std::string sanitizePlayerName(std::string_view name)
     while (!clean.empty() && clean.back()==' ') clean.pop_back();
     return clean;
 }
+void cycleProfileColor(PlayerProfiles& profiles, std::size_t slot, int direction)
+{
+    auto& profile=profiles.at(slot);
+    const auto count=playerColorIds.size();
+    const auto step=direction<0 ? count-1 : 1;
+    do profile.colorId=(profile.colorId+step)%count;
+    while (std::any_of(profiles.begin(),profiles.end(),[&](const auto& other) {
+        return &other!=&profile && other.colorId==profile.colorId;
+    }));
+}
+
 void normalizeProfiles(PlayerProfiles& profiles, Opponent opponent)
 {
     for (std::size_t slot=0;slot<profiles.size();++slot)
@@ -274,7 +285,7 @@ void validateSettings(const Settings& s)
     }
     if (!validWeatherMode(s.weather) || s.weatherSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Weather mode must be dynamic, clear, rain, snow or blizzard; seed must be 0..2147483647");
-    if ((s.mode!=MatchMode::FreeForAll && s.mode!=MatchMode::KingOfTheHill) ||
+    if ((s.mode!=MatchMode::FreeForAll && s.mode!=MatchMode::KingOfTheHill && s.mode!=MatchMode::LastSnowmanStanding) ||
         s.objectiveSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Invalid match mode or objective seed");
     validateBindings(s.keyboardBindings);
@@ -299,8 +310,10 @@ Settings parseSettings(std::string_view source)
         if (integer(root.at("version"))!=1) fail("unsupported settings version");
         Settings s;
         const auto mode=root.value("match_mode",std::string("free-for-all"));
-        if (mode!="free-for-all" && mode!="king-of-the-hill") fail("Unknown match_mode");
-        s.mode=mode=="king-of-the-hill" ? MatchMode::KingOfTheHill : MatchMode::FreeForAll;
+        if (mode=="king-of-the-hill") s.mode=MatchMode::KingOfTheHill;
+        else if (mode=="last-snowman-standing" || mode=="last_snowman_standing")
+            s.mode=MatchMode::LastSnowmanStanding;
+        else if (mode!="free-for-all" && mode!="points") fail("Unknown match_mode");
         if (root.contains("present_drops")) s.presentDrops=root.at("present_drops").get<bool>();
         if (root.contains("objective_seed")) s.objectiveSeed=static_cast<std::uint32_t>(integer(root.at("objective_seed")));
         if (root.contains("weather"))
@@ -409,6 +422,28 @@ Settings parseSettings(std::string_view source)
             }
         }
         const auto profiles=root.find("players");
+        const auto colorId=[](std::string_view value) -> std::optional<std::size_t> {
+            // Profile names previously saved on this branch map in palette order.
+            constexpr std::array<std::string_view,4> oldIds{"mint","plum","gold","slate"};
+            const auto found=std::find(playerColorIds.begin(),playerColorIds.end(),value);
+            if (found!=playerColorIds.end()) return found-playerColorIds.begin();
+            const auto old=std::find(oldIds.begin(),oldIds.end(),value);
+            if (old!=oldIds.end()) return 2+(old-oldIds.begin());
+            return std::nullopt;
+        };
+        if (profiles==root.end() && root.contains("outfits"))
+        {
+            const auto& outfits=root.at("outfits");
+            if (!outfits.is_object()) fail("outfits must be an object");
+            for (const auto& entry:outfits.items())
+            {
+                if (entry.key()!="p1" && entry.key()!="p2") fail("Invalid outfit player");
+                const auto color=colorId(entry.value().get<std::string>());
+                if (!color) fail("Unknown outfit colour");
+                s.players[entry.key()=="p1" ? 0 : 1].colorId=*color;
+            }
+            if (s.players[0].colorId==s.players[1].colorId) fail("Legacy outfits must differ");
+        }
         if (profiles!=root.end() && profiles->is_array())
         {
             for (std::size_t i=0;i<std::min(s.players.size(),profiles->size());++i)
@@ -424,7 +459,9 @@ Settings parseSettings(std::string_view source)
                     const auto found=std::find(values.begin(),values.end(),field->get_ref<const std::string&>());
                     return found==values.end() ? fallback : static_cast<std::size_t>(found-values.begin());
                 };
-                p.colorId=id("colorId",playerColorIds,i);
+                const auto color=item.find("colorId");
+                if (color!=item.end() && color->is_string())
+                    p.colorId=colorId(color->get_ref<const std::string&>()).value_or(i);
                 p.hatId=id("hatId",playerHatIds,defaultPlayerProfiles[i].hatId);
             }
         }
@@ -444,6 +481,12 @@ Settings accessibilitySettings(Settings active, const Settings& edited)
     active.keyboardBindings=edited.keyboardBindings;
     active.padBindings=edited.padBindings;
     validateSettings(active);
+    return active;
+}
+Settings profileSettings(Settings active, PlayerProfiles edited)
+{
+    normalizeProfiles(edited,active.opponent);
+    active.players=std::move(edited);
     return active;
 }
 void saveSettings(const std::filesystem::path& path, const Settings& s)
@@ -489,7 +532,8 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"ai_difficulty",s.difficulty==ComputerDifficulty::Easy ? "easy" : s.difficulty==ComputerDifficulty::Hard ? "hard" : "normal"},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
         {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)},
-        {"match_mode",s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" : "free-for-all"},
+        {"match_mode",s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" :
+            s.mode==MatchMode::LastSnowmanStanding ? "last-snowman-standing" : "free-for-all"},
         {"objective_seed",s.objectiveSeed}};
     if (s.presentDrops) root["present_drops"]=*s.presentDrops;
     write(path,root);

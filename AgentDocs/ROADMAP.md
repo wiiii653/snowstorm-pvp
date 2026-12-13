@@ -4,6 +4,23 @@ The implemented product is a two-to-four-player shared-screen local game. The cl
 runs the authoritative simulation; a server is not required. Physical controller
 coverage and two-person tuning remain manual validation work.
 
+## Demoscene competition build
+
+The title volley, F6 exhibition, chrome sine scroller and Linux competition
+archive are implemented. The competition archive includes code-generated
+music and terrain. The supplied music rights question below applies to the
+regular archive. Check the target venue's rules, runtime and hardware before
+submission. See [competition instructions](../packaging/COMPO.txt).
+
+## Preproduction — local playtest
+
+Last Snowman Standing joins Free for All and King of the Hill in F2. All support
+two to four local human or CPU slots. Survival ends when at most one player
+remains. Most health wins at timeout, and tied top health or no survivors draws. See [game rules](GAME_DESIGN_DOCUMENT.md#last-snowman-standing).
+Use the [readiness checklist](../packaging/PLAYTEST.md) and `tools/playtest.sh`
+for the Linux candidate. Human play, physical controllers and audio review
+remain open. Public distribution awaits music rights clearance.
+
 ## Build foundation — implemented
 
 C++17/CMake targets, the SFML 3.0.2 client baseline, pinned Catch2 3.7.1,
@@ -31,7 +48,7 @@ LDtk import/export supports the documented subset. King of the Hill is described
 ## Local player profiles — implemented
 
 Four local profiles persist a bitmap name, one of six distinct outfit palettes,
-and one of three cap treatments. Players opens from the title and F2 setup.
+and one of three cap treatments. Players opens from the title, F2 setup or F5.
 Keyboard typing and pad presets share a preview page per slot. Saving profiles
 preserves the current match and pending setup choices. Two-person readability,
 including colour-vision differences and physical pad use, still needs a playtest.
@@ -82,7 +99,7 @@ two-player readability and physical-controller testing remain pending.
 
 ## Three and four local players — implemented, human playtest pending
 
-Both modes support two to four players with independent keyboard, controller, or
+All three modes support two to four players with independent keyboard, controller, or
 computer slots. Bundled maps have four symmetric start locations. Legacy maps
 generate extra spawns when reachable space permits. All four players have saved
 profiles, distinct reticles and numbered markers. The HUD, countdown and ranked
@@ -116,8 +133,6 @@ Standard (10/300) presets. Classic slides remain the default (three rapid shots,
 90-tick cooldown); Tactical uses one rapid shot and a 150-tick cooldown. Both
 retain the same weather-dependent duration, speed, collision and immunity. These alternatives
 support human balance comparisons; improved balance is not yet established.
-That milestone added no dependencies or additional content. The next implemented
-milestone adds maps, AI levels and accessibility as described below.
 
 Manual two-person playtesting should check combat/build balance, keyboard rollover,
 audio mix, and overall match flow. Validate physical controller families and

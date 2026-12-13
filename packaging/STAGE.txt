@@ -1,0 +1,15 @@
+SNOWSTORM PVP     /     STAGE KIT
+
+    ./stage.sh --check     Verify files, maps and graphics before the show
+    ./stage.sh             Fullscreen exhibition, then Enter or A to play
+    ./stage.sh --no-audio  Silent fallback
+
+Two humans, one life each, 90 seconds. Release controls at the countdown.
+Esc leaves the exhibition. Left/Right on the title switches P2 to the CPU.
+F11 returns to a window. Use F2 to change modes. Settings are temporary.
+Use bin/snowstorm-pvp for regular play with persistent settings.
+
+This archive includes SFML, SDL2, stb, Vorbis, FLAC and Ogg. See
+lib/snowstorm-pvp/licenses/runtime.txt for the exact builds. The desktop,
+graphics drivers, C/C++ runtime and system audio libraries come from the host.
+Test on the actual machine. The graphics check skips audio and physical pads.

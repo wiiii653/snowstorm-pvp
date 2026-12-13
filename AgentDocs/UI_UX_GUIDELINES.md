@@ -174,6 +174,16 @@ candy-cane side rails, holly and a thin pine/light garland. Player names and slo
 the shared three-times-size timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
+Last Snowman Standing shows HP, ONE LIFE, and results ranked by remaining health.
+Score popups and respawn countdowns apply only to the score modes.
+
+Match point marks slots one elimination from the target in Free for All, or
+one capture point away in King of the Hill. In survival it marks a slot when
+only one rival remains and that rival has one HP without a Frost Shield.
+A gold underline identifies eligible slots and the timer panel names the cue.
+The indicator works with Animations Off. Transient hit, build, power and capture
+text clears when pause, results, or a nested match menu is visible.
+
 Player panels are 45 pixels tall in both UI sizes; Large doubles status lettering
 inside the same 56-pixel header. `SLIDE OK` means ready; `W0/3` is the active wall
 count, with a seconds suffix while building recharges. Segmented player-coloured and
@@ -324,7 +334,7 @@ maps gain no cover or collision. Custom maps keep their existing palette.
 
 ## Local player profiles
 
-Choose Players on the title or the last F2 setup row. Up/Down selects a field.
+Choose Players on the title, the last F2 setup row, or press F5. Up/Down selects a field.
 On Player, Left/Right switches between the P1 and P2 pages. Name accepts
 keyboard text via Enter and cycles presets with Left/Right or the D-pad.
 Color cycles through available swatches. The outlined swatch is selected,
@@ -365,3 +375,15 @@ hit notices follow each slot. A contested hill turns red regardless of which
 slots occupy it. The countdown shows all portraits and results show the ranked
 scores beside the winner. Tied scores share a rank. The arena uses the same full
 shared projection. Human readability and controller validation remain pending.
+
+
+## Title exhibition
+
+Two profile sprites exchange a volley over the title. F6, `--demo`, or 20 idle
+seconds on the animated title starts an isolated match using the selected arena,
+mode, player count and present rules. Two to four CPUs play for up to 30 seconds
+with a five-point target in score modes. Snow, blizzard and rain rotate. A copper
+scroller replaces the weather footer and results hold for three seconds.
+Enter/A or Start begins a fresh local match using the saved settings. Escape/B
+dismisses the exhibition. Animations Off disables autoplay, the title volley,
+and scrolling. Explicit exhibitions still run. Focus loss suspends play.

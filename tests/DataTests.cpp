@@ -251,6 +251,62 @@ TEST_CASE("Accessibility saves preserve match setup choices", "[settings][access
     REQUIRE_THROWS(accessibilitySettings(active,edited));
     REQUIRE(active.uiScale==1);
 }
+TEST_CASE("Legacy outfit colors migrate and save as profiles", "[settings][style]")
+{
+    const auto defaults=parseSettings(R"({"version":1})");
+    REQUIRE(defaults.players[0].colorId==0);
+    REQUIRE(defaults.players[1].colorId==1);
+    const auto custom=parseSettings(R"({"version":1,"outfits":{"p1":"green","p2":"pink"}})");
+    REQUIRE(playerColorIds[custom.players[0].colorId]=="green");
+    REQUIRE(playerColorIds[custom.players[1].colorId]=="pink");
+    for (const auto* first:{"green","red","purple","pink"})
+    {
+        const auto migrated=parseSettings(J{{"version",1},{"outfits",{{"p1",first},{"p2","blue"}}}}.dump());
+        REQUIRE(playerColorIds[migrated.players[0].colorId]==first);
+        REQUIRE(playerColorIds[migrated.players[1].colorId]=="blue");
+    }
+    const auto both=parseSettings(R"({"version":1,"players":[{"colorId":"blue"}],"outfits":{"p1":"red"}})");
+    REQUIRE(both.players[0].colorId==0);
+    for (const auto* invalid:{
+        R"({"version":1,"outfits":{"p1":"orange"}})",
+        R"({"version":1,"outfits":{"p1":"red","p2":"red"}})",
+        R"({"version":1,"outfits":{"p1":"teal"}})",
+        R"({"version":1,"outfits":{"p3":"red"}})",
+        R"({"version":1,"outfits":{"p1":2}})",
+        R"({"version":1,"outfits":"red"})"})
+        REQUIRE_THROWS(parseSettings(invalid));
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"style.json";
+    saveSettings(path,custom);
+    const auto stored=J::parse(std::ifstream(path));
+    REQUIRE_FALSE(stored.contains("outfits"));
+    REQUIRE(stored.at("players").at(0).at("colorId")=="green");
+    REQUIRE(stored.at("players").at(1).at("colorId")=="pink");
+    REQUIRE(loadSettings(path).players[1].colorId==custom.players[1].colorId);
+}
+
+TEST_CASE("Profile outfit saves preserve match and accessibility choices", "[settings][style]")
+{
+    Settings active;
+    active.map="split-ridge.json";
+    active.scoreLimit=4;
+    active.opponent=Opponent::Computer;
+    active.uiScale=2;
+    active.musicVolume=10;
+    auto edited=defaultPlayerProfiles;
+    edited[0]={"HAT",5,2};
+    const auto merged=profileSettings(active,edited);
+    REQUIRE(merged.players[0].name=="HAT");
+    REQUIRE(merged.players[0].colorId==5);
+    REQUIRE(merged.players[0].hatId==2);
+    REQUIRE(merged.map==active.map);
+    REQUIRE(merged.scoreLimit==4);
+    REQUIRE(merged.opponent==Opponent::Computer);
+    REQUIRE(merged.uiScale==2);
+    REQUIRE(merged.musicVolume==10);
+    REQUIRE(accessibilitySettings(merged,Settings{}).players[0].colorId==5);
+}
+
 TEST_CASE("Malformed oversized and missing maps fail without entering simulation", "[maps]")
 {
     REQUIRE_THROWS(parseArena("{"));
@@ -386,7 +442,7 @@ TEST_CASE("Both named profiles survive save load and opponent changes", "[settin
     settings.opponent=Opponent::Computer;
     saveSettings(path,settings);
     const auto stored=J::parse(std::ifstream(path));
-    REQUIRE(stored.at("players").at(0).at("colorId")=="plum");
+    REQUIRE(stored.at("players").at(0).at("colorId")=="pink");
     REQUIRE(stored.at("players").at(1).at("hatId")=="contrast");
     auto loaded=loadSettings(path);
     normalizeProfiles(loaded.players,Opponent::Human);
@@ -411,7 +467,28 @@ TEST_CASE("Sprite remapping preserves alpha and confines hat trims to source key
     REQUIRE(remapPixel(0x1c2b41ff,0,3,2)==0x1c2b41ff);
     REQUIRE(remapPixel(0xfbfeedff,1,4,2)==0xfbfeedff); // Ordinary white mitten.
     REQUIRE(remapPixel(0xfafeedff,1,4,0)==0xfbfeedff); // Classic pompom.
-    REQUIRE(remapPixel(0xfafeedff,1,4,2)==0x5764a6ff); // Contrast pompom.
+    REQUIRE(remapPixel(0xfafeedff,1,4,2)==0xbaccdeff); // Contrast pompom.
     REQUIRE(remapPixel(0x3884cfff,0,0,0)==0x3984cfff);
     REQUIRE(remapPixel(0x3884cfff,0,0,1)==0xf5c04cff);
+}
+
+TEST_CASE("Match mode defaults to points and persists independently of score limit", "[settings]")
+{
+    REQUIRE(parseSettings(R"({"version":1})").matchRules().mode==MatchMode::FreeForAll);
+    REQUIRE(parseSettings(R"({"version":1,"match_mode":"points"})").mode==MatchMode::FreeForAll);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"match_mode":"unknown"})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"match_mode":1})"));
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"settings.json";
+    auto settings=parseSettings(R"({"version":1,"match_mode":"last_snowman_standing","score_limit":9})");
+    REQUIRE_FALSE(settings.matchRules().presentDrops);
+    saveSettings(path,settings);
+    REQUIRE(loadSettings(path).matchRules().mode==MatchMode::LastSnowmanStanding);
+    settings.presentDrops=true;
+    REQUIRE(settings.matchRules().presentDrops);
+    REQUIRE(loadSettings(path).scoreLimit==9);
+    REQUIRE(accessibilitySettings(settings,Settings{}).mode==settings.mode);
+    REQUIRE(profileSettings(settings,defaultPlayerProfiles).mode==settings.mode);
+    settings.mode=static_cast<MatchMode>(99);
+    REQUIRE_THROWS(validateSettings(settings));
 }

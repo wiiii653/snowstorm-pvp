@@ -1,0 +1,38 @@
+SNOWSTORM PVP — LOCAL TWO-PLAYER GAME
+
+Run bin/snowstorm-pvp from this folder. Both players share one screen.
+Linux runtime requirements: SFML 3.0.2, SDL2 2.32.10 and their platform
+dependencies, plus a working graphical desktop. Libraries are not bundled;
+this archive is not a standalone cross-distribution binary.
+
+Choose Human on the title screen for PvP, then press Enter.
+Choose Computer with Left/Right for solo practice.
+
+                 Player 1          Player 2
+Move             WASD              Arrow keys
+Throw (hold)     F                 K
+Build wall       G                 L
+Slide            Left Shift        Right Shift
+Lock aim         Left Ctrl         Right Ctrl
+
+Controllers: left stick moves, right stick aims and fires, R2/RT builds,
+L2/LT slides. Release controls after starting or resuming to clear input gating.
+F1: full controls/rules. F2: maps and match setup. F4: accessibility/rebinding.
+F5: Players (names, outfit colours and caps).
+Escape: pause. F11: fullscreen. Results offer Rematch.
+
+In Free for All (default), three hits eliminate an opponent and score. First to the score
+limit wins; the timer can also end the match. Lit trees and snowmen are hazards.
+Use F2's Quick preset for a five-point, three-minute match.
+F2 > Mode > Last Snowman Standing gives each player one life and three health.
+The survivor wins, even on a hazard knockout. Higher health wins at time.
+Equal health at time or a double knockout is a draw. See PLAYTEST.md.
+
+Settings save in $XDG_CONFIG_HOME/snowstorm-pvp/settings.json, or
+$HOME/.config/snowstorm-pvp/settings.json. --help lists command-line options.
+Physical controller compatibility, keyboard rollover, and human balance remain
+playtest tasks. Networking is not implemented.
+
+Asset provenance is in lib/snowstorm-pvp/assets/LICENSES.md. Included music
+was supplied by the owner without separate redistribution terms. This local
+installation package does not establish permission to publicly redistribute it.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "snowstorm/core/Tick.hpp"
+#include "snowstorm/simulation/World.hpp"
 #include <algorithm>
 #include <array>
 
@@ -23,14 +23,30 @@ struct MenuCommand
     bool start{false};
 };
 
+enum class SetupRow
+{
+    Preset, Arena, Score, Duration, PlayerCount, P1, P2, P3, P4,
+    Mode, Drops, Weather, Slides, Fire, MoveDeadzone, AimDeadzone, Animations, Scale, Players, Count
+};
+constexpr int setupRowCount(MatchMode mode)
+{
+    return static_cast<int>(SetupRow::Count) - (mode==MatchMode::LastSnowmanStanding ? 1 : 0);
+}
+constexpr SetupRow setupRow(int selected, MatchMode mode)
+{
+    if (mode==MatchMode::LastSnowmanStanding && selected>=static_cast<int>(SetupRow::Score)) ++selected;
+    return static_cast<SetupRow>(selected);
+}
+
 // Menus use the same actions for keyboard and controller input, without device dependencies.
 struct LocalMenu
 {
     LocalScreen screen{LocalScreen::Title};
     int selected{0};
     int controlsPage{0};
-    static constexpr int settingsRows=19;
+    static constexpr int settingsRows=setupRowCount(MatchMode::FreeForAll);
     static constexpr int accessibilityRows=6;
+    static constexpr int titleRows=6;
     int controlsPages{2};
 
     void show(LocalScreen next)
@@ -39,7 +55,7 @@ struct LocalMenu
         selected=0;
         controlsPage=0;
     }
-    [[nodiscard]] MenuAction input(MenuCommand command)
+    [[nodiscard]] MenuAction input(MenuCommand command, MatchMode mode=MatchMode::FreeForAll)
     {
         if (screen==LocalScreen::ControllerTest) return MenuAction::None;
         if (screen==LocalScreen::Playing)
@@ -57,14 +73,14 @@ struct LocalMenu
             if (direction) controlsPage=(controlsPage+(direction<0 ? -1 : 1)+controlsPages)%controlsPages;
             return command.confirm || command.start ? MenuAction::Cancel : MenuAction::None;
         }
-        const int count=screen==LocalScreen::Settings ? settingsRows :
+        const int count=screen==LocalScreen::Settings ? setupRowCount(mode) :
                         screen==LocalScreen::Accessibility ? accessibilityRows :
                         screen==LocalScreen::KeyBindings ? 17 : screen==LocalScreen::PadBindings ? 13 :
                         screen==LocalScreen::Title ? 6 : screen==LocalScreen::Paused ? 7 : 5;
         selected=(selected+std::clamp(command.vertical,-1,1)+count)%count;
         if (screen==LocalScreen::Settings)
         {
-            if (selected==settingsRows-1 && command.confirm) return MenuAction::Players;
+            if (setupRow(selected,mode)==SetupRow::Players && command.confirm) return MenuAction::Players;
             if (command.confirm || command.start) return MenuAction::Apply;
             if (command.horizontal) return command.horizontal<0 ? MenuAction::PreviousValue : MenuAction::NextValue;
             return MenuAction::None;

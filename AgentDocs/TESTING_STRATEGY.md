@@ -284,8 +284,7 @@ Match-introduction tests cover idle/reset, blocked time, invalid negative elapse
 large-frame clamping, each countdown boundary, one-time completion and default
 results-confirm selecting rematch. Release builds and all 141 CTest cases pass.
 Temporary SFML previews inspect 3/2/1 introduction and a real one-point victory
-podium in both UI sizes. Focus/pause/input behaviour is covered by code inspection
-and state tests; a new live keyboard/controller lifecycle playtest is still pending.
+podium in both UI sizes. State tests cover countdown pause and input gating.
 
 The completed winter presentation pass builds Release and Debug with all 142 CTest
 cases passing in each. A Release server-only configuration also builds and its
@@ -313,3 +312,13 @@ hat, saved with Start and returned with B. A one-point CPU match displayed
 custom names and colours on countdown portraits, a hit notice, and the winner
 podium at Large UI size. Human two-player readability and physical controller
 use remain pending.
+
+
+## Merged local modes and packaging
+
+Coverage includes four-player survival, simultaneous final hits, timeout health
+ties, present drops, all-mode match point, four-slot exhibition isolation and
+legacy outfit migration. The standard, competition and stage Linux edition
+checks use the local Release build. The stage launcher supports `--check` for
+a graphical map and archive integrity smoke test. Human balance, colour
+readability, physical controllers and venue audio remain pending.
