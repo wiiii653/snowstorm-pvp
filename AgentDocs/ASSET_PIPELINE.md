@@ -21,7 +21,7 @@ point and legacy pine); running the latter regenerates PNGs using only
 the Python standard library. Legacy DejaVu font files are retained but unused.
 Outfit recolouring matches the seven exact team colours of the shipped P1 Blue
 and P2 Orange palettes. If `palette()` in `player_sprite_art.py` changes, update
-`client/PlayerStyle.hpp` to match, or those pixels will no longer recolour.
+`client/PlayerSprite.hpp` to match, or those pixels will no longer recolour.
 
 ## Map contract
 
@@ -120,3 +120,19 @@ need no external font or PNG decoding for text. The PNG is a reference sheet.
 MatchHud supplies the chrome and gold ramps. TitleEffects uses the plate masks
 for both the bevel and snow contacts. The menu icons are hand-drawn masks in
 MatchHud. No shading or animation is baked into the font.
+
+
+## Character and object art
+
+Run `python3 tools/generate_pixel_assets.py` from the repository root. Native
+cell sizes, feet anchors and row order are unchanged. The generator cuts coat
+bevels in screen space after mirroring and baking diagonals. Both banks retain
+the seven profile keys. Three additional RGB keys (`141737`, `fafeec`, `a8d3d6`)
+encode outline, light and shade of a smaller second pompom on otherwise empty
+pixels. The client hides those pixels for slots 1–2. Slots 3–4 use the same
+source banks with both pompoms visible. Cache by full slot, palette, cap and
+atlas. See [sprite layout](../assets/sprites/README.md).
+
+Pines, snowmen, walls, gifts, hill markers and reticles are native-pixel meshes
+in `client/SceneRenderer.cpp`. Snowball cores in `client/SnowballArt.hpp` use the
+existing clipped effect batch. No extra textures or third-party assets are needed.

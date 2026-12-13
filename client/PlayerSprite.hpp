@@ -22,10 +22,18 @@ constexpr std::uint32_t remapPixel(std::uint32_t rgba, std::size_t slot,
                                    std::size_t colorId, std::size_t hatId)
 {
     const auto rgb=rgba>>8;
-    const auto& source=palettes[slot];
+    const auto& source=palettes[slot%2];
     const auto& colors=palettes[colorId];
     auto result=rgb;
-    if (rgb==0xfafeed || rgb==0xa8d3d7) // Cap pompom and cuff only.
+    // The second tassel is baked into otherwise transparent pixels only.
+    if (rgb==0x141737 || rgb==0xfafeec || rgb==0xa8d3d6)
+    {
+        if (slot<2) return 0;
+        result=rgb==0x141737 ? 0x141736 :
+               rgb==0xfafeec ? (hatId==2 ? colors[4] : 0xfbfeed)
+                             : (hatId==2 ? colors[5] : 0xa9d3d7);
+    }
+    else if (rgb==0xfafeed || rgb==0xa8d3d7) // Cap pompom and cuff only.
         result=rgb==0xfafeed ? (hatId==2 ? colors[4] : 0xfbfeed)
                             : (hatId==2 ? colors[5] : 0xa9d3d7);
     else if (rgb==source[0]-0x010000 || rgb==source[1]-0x010000)

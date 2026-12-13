@@ -1,4 +1,5 @@
 #include "ArcadeEffects.hpp"
+#include "SnowballArt.hpp"
 #include "InputProjection.hpp"
 #include <SFML/Graphics/VertexArray.hpp>
 #include <algorithm>
@@ -131,20 +132,7 @@ void drawArcadeEffects(sf::RenderTarget& target, const World& world,
             }
         const V ground = project(ball.position);
         pixels.box(ground-V{3,0},{7,2},C(44,72,96,65));
-        if (ball.power==snowstorm::PowerUp::GiantSnowball)
-        {
-            pixels.box(p-V{5,7},{11,15},ink);
-            pixels.box(p-V{7,5},{15,11},ink);
-            pixels.box(p-V{5,5},{11,11},accent);
-            pixels.box(p-V{4,5},{8,7},cream);
-            pixels.box(p-V{3,4},{4,2},C::White);
-            continue;
-        }
-        pixels.box(p-V{2,3},{5,7},ink);
-        pixels.box(p-V{3,2},{7,5},ink);
-        pixels.box(p-V{2,2},{5,5},accent);
-        pixels.box(p-V{2,2},{4,3},cream);
-        pixels.box(p-V{1,2},{2,1},C::White);
+        snowballCore(pixels,p,accent,ball.power==PowerUp::GiantSnowball);
     }
     target.draw(pixels.vertices);
 }

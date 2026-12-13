@@ -157,3 +157,9 @@ Client lighting adds map-specific moods, wind-carved snow tiles, packed paths,
 ice sheen, dithered shadows and a lamp-lit bank shared with the title. Tick-based
 tracks, tree sway and glints respect Animations Off. The full ground plane and
 simulation are unchanged. Human readability testing remains pending.
+
+Player art keeps the original atlas layouts and adds slot-specific single/double
+pompoms, stronger shading and revised action poses. Native object meshes include
+three pines, wrapped power hints, snowman windups, wall construction and marked
+hill rings. See AgentDocs/ASSET_PIPELINE.md and screenshots/gfx/sprites/.
+Live multiplayer readability checks remain pending.
