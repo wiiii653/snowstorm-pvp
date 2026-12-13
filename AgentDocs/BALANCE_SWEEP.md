@@ -1,5 +1,92 @@
 # AI balance sweep
 
+## Village, harbor and yard — 5,760 matches
+
+The Release run used GNU C++ 15.2 on Linux, seeds 100–109, Dynamic weather
+and Classic slides. Each of the 576 cells has all ten seeds. Each summary row
+pools 160 games across Easy, Normal, Hard and Mixed, presents off/on and
+Quick/Standard. To reproduce it, run the following for each new map ID.
+
+```sh
+build-r/snowstorm_sweep data /tmp/village.csv /tmp/village.md 10 100 --all candy-cane-village
+build-r/snowstorm_sweep data /tmp/harbor.csv /tmp/harbor.md 10 100 --all frozen-harbor
+build-r/snowstorm_sweep data /tmp/yard.csv /tmp/yard.md 10 100 --all workshop-yard
+```
+
+The measured runs used parallel seed ranges 100–102, 103–105 and 106–109.
+Each starts at the same phase of the three-match Mixed rotation. The last
+Village shard stopped partway through CTF. Its complete FFA, KotH and LSS
+rows were kept and the entire four-seed CTF subset rerun with `--ctf`.
+
+### Findings and follow-up
+
+- In the first Village layout, 14 of 20 Normal FFA duels without presents
+  reached time, four with at most one total knockout. Opening diagonal routes
+  through eight cottages reduced those counts to eight and zero. The first
+  Workshop crate corners blocked CPU approaches to the hill. Shorter belts
+  and offset crates let all three levels win against idle P1 in all four modes.
+  Only final layouts appear below.
+- Workshop four-player CTF favors B (120/160), especially Easy (39/40).
+  Normal was close (19 B, 20 A, one draw). Harbor CTF duels favor B (106/160),
+  including 34/40 Hard games. Village 2v2 was close (77 A, 78 B, five draws).
+  Team A swept all 480 three-player CTF games with two bots against one.
+- Harbor three-player FFA favors P2 (81/160). In LSS, P1 won 82/160 with
+  three and 65/160 with four. Four-player Workshop LSS gave P1 just 18 wins.
+  Two-player FFA hit time in 40% of Village and Harbor games and 50% in
+  Workshop. Prioritize those duels and both CTF sides in human testing.
+- Rotating each layout 180 degrees exchanges both pairs of team spawns.
+  No disconnected routes were found. Slot, spawn and bot behavior are
+  confounded here. These results flag playtest risks without establishing
+  geometry as the cause. Combat and AI were unchanged.
+
+### Counts by mode and roster
+
+Wins follow P1 through P4, or A / B in CTF. Draw and timeout counts can
+overlap. Gap counts games with at least 60 seconds between scores, disabled
+for LSS. Durations use median and nearest-rank P90. Flags count cells out
+of 16 with a share outside 35–65% in duels or CTF, or above 1.5 times an
+equal share otherwise. Draws stay in the denominator. Small ten-game cells
+are noisy. See [all 576 cells](ARENA_SWEEP_CELLS.md).
+
+| Map | Mode | Players | Wins | Draw | Timeout | Gap | Median / P90 s | Flags |
+|---|---|---:|---|---:|---:|---:|---|---:|
+| candy-cane-village | FFA | 2 | 74 / 68 | 18 | 64 | 46 | 180.0 / 300.0 | 9 |
+| candy-cane-village | FFA | 3 | 44 / 66 / 48 | 2 | 7 | 4 | 132.8 / 252.2 | 4 |
+| candy-cane-village | FFA | 4 | 33 / 57 / 42 / 28 | 0 | 0 | 1 | 104.3 / 206.3 | 15 |
+| candy-cane-village | KotH | 2 | 67 / 93 | 0 | 0 | 0 | 113.2 / 186.5 | 7 |
+| candy-cane-village | KotH | 3 | 48 / 65 / 47 | 0 | 0 | 0 | 105.6 / 188.2 | 4 |
+| candy-cane-village | KotH | 4 | 37 / 58 / 33 / 32 | 0 | 0 | 0 | 100.0 / 183.8 | 11 |
+| candy-cane-village | LSS | 2 | 82 / 78 | 0 | 15 | 0 | 75.7 / 161.8 | 8 |
+| candy-cane-village | LSS | 3 | 46 / 60 / 54 | 0 | 3 | 0 | 83.5 / 123.7 | 2 |
+| candy-cane-village | LSS | 4 | 38 / 56 / 22 / 42 | 2 | 8 | 0 | 82.5 / 141.1 | 16 |
+| candy-cane-village | CTF | 2 | 73 / 84 | 3 | 6 | 61 | 106.5 / 193.3 | 10 |
+| candy-cane-village | CTF | 3 | 160 / 0 | 0 | 0 | 12 | 50.8 / 87.7 | 16 |
+| candy-cane-village | CTF | 4 | 77 / 78 | 5 | 7 | 55 | 108.8 / 194.5 | 3 |
+| frozen-harbor | FFA | 2 | 59 / 91 | 10 | 64 | 45 | 180.0 / 300.0 | 12 |
+| frozen-harbor | FFA | 3 | 45 / 81 / 34 | 0 | 2 | 1 | 122.0 / 230.4 | 5 |
+| frozen-harbor | FFA | 4 | 52 / 53 / 27 / 28 | 0 | 0 | 0 | 97.1 / 185.2 | 14 |
+| frozen-harbor | KotH | 2 | 65 / 95 | 0 | 6 | 6 | 118.4 / 234.8 | 4 |
+| frozen-harbor | KotH | 3 | 50 / 60 / 50 | 0 | 0 | 0 | 130.6 / 244.9 | 2 |
+| frozen-harbor | KotH | 4 | 49 / 38 / 50 / 23 | 0 | 1 | 0 | 136.0 / 244.2 | 11 |
+| frozen-harbor | LSS | 2 | 56 / 102 | 2 | 2 | 0 | 69.5 / 135.7 | 12 |
+| frozen-harbor | LSS | 3 | 82 / 48 / 30 | 0 | 2 | 0 | 76.0 / 118.3 | 12 |
+| frozen-harbor | LSS | 4 | 65 / 48 / 18 / 29 | 0 | 7 | 0 | 77.8 / 132.9 | 16 |
+| frozen-harbor | CTF | 2 | 53 / 106 | 1 | 2 | 31 | 92.7 / 156.1 | 8 |
+| frozen-harbor | CTF | 3 | 160 / 0 | 0 | 0 | 4 | 44.4 / 72.3 | 16 |
+| frozen-harbor | CTF | 4 | 73 / 85 | 2 | 6 | 63 | 118.2 / 197.2 | 11 |
+| workshop-yard | FFA | 2 | 72 / 76 | 12 | 80 | 41 | 180.0 / 300.0 | 9 |
+| workshop-yard | FFA | 3 | 40 / 75 / 42 | 3 | 3 | 0 | 130.3 / 241.7 | 7 |
+| workshop-yard | FFA | 4 | 41 / 28 / 49 / 40 | 2 | 4 | 0 | 133.5 / 240.0 | 10 |
+| workshop-yard | KotH | 2 | 79 / 81 | 0 | 5 | 4 | 112.1 / 192.8 | 6 |
+| workshop-yard | KotH | 3 | 64 / 40 / 56 | 0 | 0 | 0 | 116.3 / 191.7 | 7 |
+| workshop-yard | KotH | 4 | 35 / 50 / 38 / 37 | 0 | 0 | 0 | 109.7 / 199.4 | 13 |
+| workshop-yard | LSS | 2 | 76 / 82 | 2 | 4 | 0 | 84.9 / 153.6 | 10 |
+| workshop-yard | LSS | 3 | 50 / 78 / 32 | 0 | 5 | 0 | 79.2 / 120.9 | 10 |
+| workshop-yard | LSS | 4 | 18 / 55 / 55 / 32 | 0 | 2 | 0 | 93.8 / 151.9 | 14 |
+| workshop-yard | CTF | 2 | 88 / 72 | 0 | 0 | 25 | 84.9 / 146.4 | 13 |
+| workshop-yard | CTF | 3 | 160 / 0 | 0 | 0 | 12 | 58.2 / 110.2 | 16 |
+| workshop-yard | CTF | 4 | 39 / 120 | 1 | 1 | 41 | 92.4 / 169.9 | 12 |
+
 ## Capture the Flag smoke check
 
 Run `build/snowstorm_sweep data /tmp/ctf.csv /tmp/ctf.md 1 0 --ctf frosty-crossroads`

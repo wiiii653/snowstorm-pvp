@@ -2,6 +2,7 @@
 #include "snowstorm/simulation/MatchAwards.hpp"
 #include "SceneRenderer.hpp"
 #include "ArenaPixels.hpp"
+#include "ArenaArt.hpp"
 #include "ArcadeEffects.hpp"
 #include "BitmapFont.hpp"
 #include "InputProjection.hpp"
@@ -619,10 +620,16 @@ int winterStyle(std::string_view id)
     if (id=="polar-loop") return 3;
     if (id=="frosty-clearing") return 4;
     if (id=="frosty-crossroads") return 5;
+    if (id=="candy-cane-village") return 6;
+    if (id=="frozen-harbor") return 7;
+    if (id=="workshop-yard") return 8;
     return 0;
 }
 C winterAccent(int style)
 {
+    if (style==6) return C(255,144,120);
+    if (style==7) return C(75,215,252);
+    if (style==8) return C(255,188,61);
     return style==2 ? C(242,199,113) : style==3 ? C(124,224,204) :
            style==4 ? C(222,182,160) : style==5 ? C(182,175,229) : C(255,200,113);
 }
@@ -708,8 +715,7 @@ void courtyardTrim(ArenaPixels& target, V a, V b, snowstorm::Tick tick, bool eff
     }
 }
 
-void fort(ArenaPixels& target, const snowstorm::Obstacle& obstacle,
-          const snowstorm::WeatherFeedback& weather, snowstorm::Tick tick, bool effects, int style)
+void iceFort(ArenaPixels& target, const snowstorm::Obstacle& obstacle, snowstorm::Tick tick, bool effects, int style)
 {
 
     const bool courtyard=style!=0;
@@ -760,6 +766,17 @@ void fort(ArenaPixels& target, const snowstorm::Obstacle& obstacle,
         }
     }
     if (courtyard) courtyardTrim(target,topLeft,bottomRight,tick,effects,style);
+}
+
+void fort(sf::RenderTarget& frame,ArenaPixels& target,const sf::Texture& sheet,
+          const snowstorm::Obstacle& obstacle,const snowstorm::WeatherFeedback& weather,
+          snowstorm::Tick tick,bool effects,int style)
+{
+    const auto topLeft=project(obstacle.minimum.x,obstacle.minimum.y);
+    const auto bottomRight=project(obstacle.maximum.x,obstacle.maximum.y);
+    const auto bottom=project(obstacle.minimum.x,obstacle.maximum.y);
+    if (!snowstorm::drawThemedCover(frame,target,sheet,style,topLeft,bottomRight))
+        iceFort(target,obstacle,tick,effects,style);
     const float coating=weather.snow(snowstorm::SnowSurface::Cover,obstacle.id);
     // Loose powder spreads over the exposed roof, with a thicker lip at its front.
     const int width=static_cast<int>(bottomRight.x-topLeft.x);
@@ -782,7 +799,8 @@ void fort(ArenaPixels& target, const snowstorm::Obstacle& obstacle,
 namespace snowstorm
 {
 ResourceManager::ResourceManager(const std::filesystem::path& root)
-    : snowfield(root / "terrain/snowfield.png"), standing_{sf::Image(root / "sprites/players.png")},
+    : snowfield(root / "terrain/snowfield.png"), arenaCover(root / "sprites/arena_cover.png"),
+      standing_{sf::Image(root / "sprites/players.png")},
       sliding_{sf::Image(root / "sprites/players_slide.png")}
 {
 }
@@ -1433,7 +1451,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     std::stable_sort(items.begin(), items.end(), [](const auto& x, const auto& y) { return x.y < y.y; });
     for (const auto& item : items)
     {
-        if (item.kind == 0) fort(scenery,world.arena().obstacles[item.index],weather,world.tick(),effects,style);
+        if (item.kind == 0) fort(target,scenery,resources_.arenaCover,world.arena().obstacles[item.index],weather,world.tick(),effects,style);
         else if (item.kind == 3)
         {
             const auto& w=world.walls()[item.index];
@@ -1901,7 +1919,7 @@ void SceneRenderer::drawTrainingMenu(sf::RenderTarget& target, bool offer, const
 
 void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& settings,
                                  int selected, std::string_view status, bool preserveBackground,
-                                 const std::array<std::string,maxPlayers>& controllers) const
+                                 const std::array<std::string,maxPlayers>& controllers, const ArenaList& previews) const
 {
     const bool flags=settings.mode==MatchMode::CaptureTheFlag;
     const auto slotLabel=[&](std::size_t slot) {
@@ -1950,12 +1968,11 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
     if (flags && row==SetupRow::PlayerCount && status=="CHANGES START A NEW MATCH")
         status=settings.playerCount==3 ? "2 VS 1 / P1 AND P3 AGAINST P2" :
             settings.playerCount==4 ? "2 VS 2 / P1 AND P3 AGAINST P2 AND P4" : "1 VS 1 / P1 AGAINST P2";
-    if (row==SetupRow::Arena && status=="CHANGES START A NEW MATCH")
+    if (row==SetupRow::Arena)
     {
-        const auto map=std::filesystem::path(settings.map).filename();
-        if (map=="snowfort-courtyard.json") status="BUNKERS / COURTYARD / OUTER FLANKS";
-        if (map=="split-ridge.json") status="RIDGES / CENTER CROSSING / EDGE ROUTES";
-        if (map=="polar-loop.json") status="CENTRAL COVER / SHORTCUT / OUTER LOOP";
+        prepareMenuBackground(target,preserveBackground);
+        drawArenaList(target,previews,settings,status,motion_.tick());
+        return;
     }
     const bool playersRow=row==SetupRow::Players;
     optionsList(target,"MATCH SETUP",rows,selected,settings.uiScale,

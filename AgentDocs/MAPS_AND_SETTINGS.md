@@ -206,8 +206,13 @@ multi-level custom projects should select their level through the CLI/settings.
 
 ## Native JSON maps
 
-F2 also lists three new cover layouts. Existing default and LDtk maps are
-preserved. Each new arena has four spawns, rotationally symmetric cover and
+Focus Arena in F2 to browse five previews at a time. Left/Right changes the
+selection and Up/Down returns to adjacent setup rows. Each miniature uses
+the loaded cover, holiday props and spawn positions. Gold marks the first two
+spawns (CTF bases). Invalid files keep their place with a preview warning.
+The current file and LDtk level still use the version 1 settings fields.
+
+All six cover layouts have four spawns, rotationally symmetric cover and
 routes around the outside as well as through the center.
 
 | Arena | Layout and choices |
@@ -215,6 +220,9 @@ routes around the outside as well as through the center.
 | `snowfort-courtyard.json` | L-shaped bunkers protect approaches to an open courtyard; wide outer flanks bypass the bunkers. |
 | `split-ridge.json` | Broken horizontal ridges split the arena into lanes; cross through the middle or around either end. |
 | `polar-loop.json` | Central cover offers a shortcut between its halves, with outer loops and flank baffles. |
+| `candy-cane-village.json` | Cottages funnel close fights into a plaza. Hills rotate between the plaza and four outer lanes. |
+| `frozen-harbor.json` | Long shots cross the bay. Four docks screen the outer routes. Ice has normal movement. |
+| `workshop-yard.json` | Crates and stationary conveyors surround one fixed central hill. Cut diagonally between bases. |
 
 Route checks use player clearance and verify all spawns remain connected even
 with the center excluded. AI completion checks exercise all levels. These
@@ -241,7 +249,7 @@ At most 576 finite, positive, nonoverlapping cover rectangles fit inside the are
 There must be 2..16 spawns, with nonoverlapping 0.35-radius footprints clear of
 cover and arena edges. Validation sorts authored spawns by stable ID. The
 first two to four start the active slots and any additional authored positions
-remain valid respawn candidates. The five native arenas provide four symmetric
+remain valid respawn candidates. The eight native arenas provide four symmetric
 spawns. Legacy JSON/LDtk maps with fewer positions generate missing starts
 in memory. A half-unit swept grid finds cells reachable from all authored
 spawns with clearance. Each added spawn maximizes distance to its nearest

@@ -1,4 +1,5 @@
 #include "snowstorm/data/Files.hpp"
+#include "ArenaPreview.hpp"
 #include "PlayerSprite.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
@@ -589,4 +590,32 @@ TEST_CASE("F4 rumble and auto replay defaults, validation and draft save", "[set
     }
     edited.rumble=static_cast<Rumble>(-1);
     REQUIRE_THROWS(validateSettings(edited));
+}
+
+TEST_CASE("Legacy match settings can select and persist the new native maps","[settings][maps]")
+{
+    TemporaryDirectory dir;
+    auto settings=parseSettings(R"({"version":1,"opponent":"computer"})");
+    REQUIRE(settings.map=="frosty-crossroads.json");
+    for (const auto* file:{"candy-cane-village.json","frozen-harbor.json","workshop-yard.json"})
+    {
+        settings.map=file;
+        saveSettings(dir.path/"settings.json",settings);
+        const auto restored=loadSettings(dir.path/"settings.json");
+        REQUIRE(restored.map==file);
+        REQUIRE(restored.opponent==Opponent::Computer);
+        REQUIRE(loadArena(maps/restored.map).id==std::filesystem::path(file).stem().string());
+    }
+}
+
+TEST_CASE("Setup previews preserve ordering and isolate invalid custom maps","[settings][maps]")
+{
+    const auto list=previewArenas(maps,{"frozen-harbor.json","missing.json","frosty-crossroads.ldtk"},Settings{});
+    REQUIRE(list.size()==3);
+    REQUIRE(list[0].arena);
+    REQUIRE(list[0].arena->obstacles.size()==8);
+    REQUIRE(list[1].file=="missing.json");
+    REQUIRE_FALSE(list[1].arena);
+    REQUIRE(list[2].arena);
+    REQUIRE(list[2].arena->spawns.size()==4);
 }

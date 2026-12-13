@@ -1,4 +1,5 @@
 #include "SceneRenderer.hpp"
+#include "ArenaBrowser.hpp"
 #include "InstantReplay.hpp"
 #include "Rumble.hpp"
 #include "ReplayView.hpp"
@@ -330,7 +331,9 @@ int run(int argc, char* argv[])
         victorySeconds=0;
         show(Screen::Playing);
     };
+    snowstorm::ArenaList previews;
     const auto openSettings=[&] {
+        previews=snowstorm::previewArenas(dataRoot/"maps",maps,settings);
         settingsReturn=menu.screen==Screen::Playing ? Screen::Paused : menu.screen;
         settingsReturnSelection=menu.selected;
         draft=settings;
@@ -1206,7 +1209,7 @@ int run(int argc, char* argv[])
             renderer.drawBindings(menuFrame,accessDraft,menu.screen==Screen::PadBindings,
                                   menu.selected,capturingBinding,bindingStatus,true);
         else if (menu.screen==Screen::Settings)
-            renderer.drawSettings(menuFrame,draft,menu.selected,setupStatus,true,controllers.labels());
+            renderer.drawSettings(menuFrame,draft,menu.selected,setupStatus,true,controllers.labels(),previews);
         else if (menu.screen==Screen::Controls)
             renderer.drawControls(menuFrame,helpSettings,menu.controlsPage,true);
         else if (menu.screen==Screen::ControllerTest)

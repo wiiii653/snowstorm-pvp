@@ -190,3 +190,9 @@ screenshots/replay/. F4 saves Rumble (Normal) and Auto Replay (On). Decisive loc
 a skippable four-second highlight before results unless Animations is Off.
 Rumble stays independent and targets each human slot’s assigned SDL pad.
 Bot HUD panels show CPU once. Human and physical pad checks remain pending.
+
+F2 Arena shows a scrolling preview list generated from loaded maps. Candy Cane
+Village, Frozen Harbor and Workshop Yard bring the native total to eight.
+Workshop Yard uses one fixed hill. Docks, cottages, crates and belts decorate
+ordinary solid cover. See AgentDocs/BALANCE_SWEEP.md for bot results.
+Human map balance and readability checks remain pending.
