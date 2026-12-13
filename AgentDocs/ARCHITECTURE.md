@@ -142,9 +142,17 @@ They expire after 150 ticks and clear on reset. SceneRenderer derives wall heigh
 and spreading water from remaining snow mass and draws puddles beneath placement
 outlines and world objects. No puddle state or rendering logic enters simulation.
 
-Client-only ArcadeAudio owns eight optional PCM buffers and twelve bounded voices.
-The main loop consumes cues immediately after observing each simulation tick.
-Pause/focus/setup/rematch transitions stop voices; M toggles session mute.
+The headless AudioDirector compares consecutive World observations. It uses
+accepted action counters, power pickups, damage, wall health, hill progress
+and deadlines. Scenery impact types are estimated from contact positions and
+the eight-tick impact lifetime. World never consumes presentation data.
+ArcadeAudio owns 41 optional PCM buffers, twelve one-shot voices and three
+crossfading weather channels. Per-cue limits reject duplicates. A full pool
+replaces the oldest lowest-priority sound only for an equal or higher priority.
+Tick-seeded pitch scatter affects action sounds. Music dips during knockouts,
+match point and results, with a 14% relative lift while match point persists.
+Pause/focus/setup/rematch transitions stop one-shots. Menus retain navigation
+sounds and weather fades out. M toggles session mute.
 `--no-audio` skips constructing the audio system, including its device context.
 Screenshots and headless tests never initialize audio. No new dependencies.
 
