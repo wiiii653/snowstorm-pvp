@@ -33,7 +33,7 @@ echo "Playtest output: $out"
         cp -R "$out/stage/bin" "$package/"
         cp -R "$installed"/{data,licenses,snowstorm_client} "$lib/"
         cp -R "$installed/assets/shaders" "$lib/assets/"
-        cp "$installed/assets/sprites/"{players,players_slide}.png "$lib/assets/sprites/"
+        cp "$installed/assets/sprites/"{players,players_slide,arena_cover}.png "$lib/assets/sprites/"
         while read -r cue; do
             cp "$installed/assets/audio/$cue.wav" "$lib/assets/audio/"
         done < <(awk -F ', ' '/^SOUND\(/ {print $2}' "$root/client/SoundBank.def")

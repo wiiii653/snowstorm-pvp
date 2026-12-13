@@ -161,3 +161,18 @@ need no external font or PNG decoding for text. The PNG is a reference sheet.
 MatchHud supplies the chrome and gold ramps. TitleEffects uses the plate masks
 for both the bevel and snow contacts. The menu icons are hand-drawn masks in
 MatchHud. No shading or animation is baked into the font.
+
+## Village, harbor and yard
+
+Run `python3 tools/generate_arenas.py` to write the three native JSON files.
+The script rotates a sector four times, keeps spawn IDs in team order and
+writes explicit hill positions. Edit the source sector to preserve symmetry.
+
+Run `python3 tools/generate_pixel_assets.py` to regenerate the existing sheets
+and `assets/sprites/arena_cover.png`. The latter uses `tools/arena_sprite_art.py`
+and contains eight 108×54 cells in one column. The three cottage footprints,
+two docks, crate stack and two conveyor orientations use the row order in
+`client/ArenaArt.hpp`. These sprites share the ice cover's 12-pixel front,
+depth sorting, powder and drips. The renderer fits each to the projected
+rectangle and keeps ordinary ice for other dimensions. The F2 miniatures
+draw directly from arena data and require no image files.

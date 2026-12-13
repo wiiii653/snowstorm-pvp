@@ -3,6 +3,7 @@
 #include "snowstorm/simulation/World.hpp"
 #include "CombatFeedback.hpp"
 #include "Lighting.hpp"
+#include "ArenaBrowser.hpp"
 #include "LocalPlay.hpp"
 #include "MenuAnimation.hpp"
 #include "PlayerSprite.hpp"
@@ -51,6 +52,7 @@ public:
     [[nodiscard]] const sf::Texture& playerTexture(std::size_t slot, const PlayerProfile& profile,
                                                    bool sliding=false, bool flash=false) const;
     sf::Image snowfield;
+    sf::Texture arenaCover;
 private:
     struct Atlas
     {
@@ -96,7 +98,7 @@ public:
                           std::string_view status) const;
     void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
                       std::string_view status, bool preserveBackground,
-                      const std::array<std::string,maxPlayers>& controllers) const;
+                      const std::array<std::string,maxPlayers>& controllers, const ArenaList& previews) const;
     void drawControllerTest(sf::RenderTarget& target, const ControllerFrame& frame,
                             const std::array<std::string, maxPlayers>& labels,
                             const std::array<std::string, maxPlayers>& names,

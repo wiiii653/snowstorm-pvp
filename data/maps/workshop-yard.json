@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "id": "workshop-yard",
+  "name": "WORKSHOP YARD",
+  "size": [
+    24,
+    24
+  ],
+  "obstacles": [
+    {
+      "id": 1,
+      "x": 10,
+      "y": 7,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": 2,
+      "x": 5,
+      "y": 8,
+      "width": 2,
+      "height": 2
+    },
+    {
+      "id": 3,
+      "x": 16,
+      "y": 10,
+      "width": 1,
+      "height": 4
+    },
+    {
+      "id": 4,
+      "x": 14,
+      "y": 5,
+      "width": 2,
+      "height": 2
+    },
+    {
+      "id": 5,
+      "x": 10,
+      "y": 16,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": 6,
+      "x": 17,
+      "y": 14,
+      "width": 2,
+      "height": 2
+    },
+    {
+      "id": 7,
+      "x": 7,
+      "y": 10,
+      "width": 1,
+      "height": 4
+    },
+    {
+      "id": 8,
+      "x": 8,
+      "y": 17,
+      "width": 2,
+      "height": 2
+    }
+  ],
+  "spawns": [
+    {
+      "id": 0,
+      "x": 4,
+      "y": 4
+    },
+    {
+      "id": 1,
+      "x": 20,
+      "y": 20
+    },
+    {
+      "id": 2,
+      "x": 20,
+      "y": 4
+    },
+    {
+      "id": 3,
+      "x": 4,
+      "y": 20
+    }
+  ],
+  "props": [
+    {
+      "id": 3,
+      "x": 12,
+      "y": 4,
+      "kind": "bulbed-tree"
+    },
+    {
+      "id": 4,
+      "x": 20,
+      "y": 12,
+      "kind": "bulbed-tree"
+    },
+    {
+      "id": 5,
+      "x": 12,
+      "y": 20,
+      "kind": "bulbed-tree"
+    },
+    {
+      "id": 6,
+      "x": 4,
+      "y": 12,
+      "kind": "bulbed-tree"
+    }
+  ],
+  "hill_points": [
+    {
+      "x": 12,
+      "y": 12
+    }
+  ]
+}

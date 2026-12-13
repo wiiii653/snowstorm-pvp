@@ -187,3 +187,9 @@ live play. CTF replay shows team totals and routes each playback tick through
 the same audio director as live play. Animations Off disables zoom and slow motion. See
 [replay controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay) and
 screenshots/replay/. Human and physical pad checks remain pending.
+
+F2 Arena shows a scrolling preview list generated from loaded maps. Candy Cane
+Village, Frozen Harbor and Workshop Yard bring the native total to eight.
+Workshop Yard uses one fixed hill. Docks, cottages, crates and belts decorate
+ordinary solid cover. See AgentDocs/BALANCE_SWEEP.md for bot results.
+Human map balance and readability checks remain pending.

@@ -4,6 +4,13 @@ The implemented product is a two-to-four-player shared-screen local game. The cl
 runs the authoritative simulation; a server is not required. Physical controller
 coverage and two-person tuning remain manual validation work.
 
+## Arena variety — implemented
+
+The F2 arena browser previews all eight native maps and the LDtk sample.
+Candy Cane Village, Frozen Harbor and Workshop Yard add quarter-turn symmetric
+cover and themed lighting. See the [bot sweep](BALANCE_SWEEP.md) for side
+bias and pacing. Human balance and readability checks remain open.
+
 ## First-time play — implemented
 
 The [interactive tutorial and solo practice](MAPS_AND_SETTINGS.md#tutorial-and-practice)
