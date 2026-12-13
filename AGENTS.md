@@ -142,3 +142,9 @@ F4 Local Match Log and --match-log opt into JSON Lines beside settings.json.
 The headless snowstorm_sweep tool compares seeded bot matches across native
 arenas and modes. The session script and sweep findings are in AgentDocs.
 Human balance, colour readability and physical pad checks remain pending.
+
+Player art keeps the original atlas layouts and adds slot-specific single/double
+pompoms, stronger shading and revised action poses. Native object meshes include
+three pines, wrapped power hints, snowman windups, wall construction and marked
+hill rings. See AgentDocs/ASSET_PIPELINE.md and screenshots/gfx/sprites/.
+Live multiplayer readability checks remain pending.

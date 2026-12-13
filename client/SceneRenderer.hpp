@@ -47,8 +47,8 @@ private:
     struct Atlas
     {
         sf::Image source;
-        // Only requested variants occupy GPU storage. Both slots retain their own geometry.
-        mutable std::array<std::optional<sf::Texture>,2*playerColorIds.size()*playerHatIds.size()> variants{};
+        // Only requested variants occupy GPU storage. Each slot has its own cap silhouette.
+        mutable std::array<std::optional<sf::Texture>,maxPlayers*playerColorIds.size()*playerHatIds.size()> variants{};
     };
     Atlas standing_, sliding_;
 };

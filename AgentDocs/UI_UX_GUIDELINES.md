@@ -223,7 +223,7 @@ shed their current snow from all five layers and leave clumps around the trunk;
 rain melts these piles and snowfall can recoat the branches. Later hits shed
 regrown powder in independent 24-tick showers; bare hits do not restart old falls
 or remove existing piles. Snowmen
-use three shaded snowballs, twig arms, charcoal felt hats, muted woven scarves
+use three shaded snowballs, twig arms, charcoal felt hats, striped red scarves
 and small coal features. The raised-arm windup, target cross, bulb lights and
 recharge feedback remain visible. All geometry is native pixel art; collision
 footprints, depth ordering and simulation behavior are unchanged.
@@ -405,3 +405,19 @@ scroller replaces the weather footer and results hold for three seconds.
 Enter/A or Start begins a fresh local match using the saved settings. Escape/B
 dismisses the exhibition. Animations Off disables autoplay, the title volley,
 and scrolling. Explicit exhibitions still run. Focus loss suspends play.
+
+## Player and object readability
+
+The cap slouch and single or double pompom distinguish slots alongside outlined
+cross, diamond, square and triangle sights and one to four inset badge bars.
+The same shapes remain with Animations Off. Standing idle breath, throws,
+slide poses, knockout cushion and victory arms reuse existing animation clocks.
+
+Gifts have a gold bow. Red wrapping hints at Giant Snowball, violet at Triple
+Shot, blue at Frost Shield and green at Quick Build. The hint is optional and
+the pickup notice identifies the power. The hill border has four gold markers
+and a dashed preview. Three pine variants retain five snow-bearing tiers.
+Snowmen narrow their eyes and raise an arm during the existing windup.
+During the first twelve units of melt expenditure a new wall rises in three
+steps. Animations Off shows the full height immediately. Health cracks,
+rain-darkened bases and actual remaining mass are visible in both settings.

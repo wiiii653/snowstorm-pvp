@@ -492,3 +492,24 @@ TEST_CASE("Match mode defaults to points and persists independently of score lim
     settings.mode=static_cast<MatchMode>(99);
     REQUIRE_THROWS(validateSettings(settings));
 }
+
+TEST_CASE("All player banks retain recolour keys and distinct tassels")
+{
+    using namespace snowstorm::playerSprite;
+    for (std::size_t slot=0;slot<snowstorm::maxPlayers;++slot)
+        for (std::size_t color=0;color<palettes.size();++color)
+            for (std::size_t hat=0;hat<snowstorm::playerHatIds.size();++hat)
+            {
+                const auto paint=[&](std::uint32_t rgb) {
+                    return remapPixel((rgb<<8)|255,slot,color,hat);
+                };
+                const auto& source=palettes[slot%2];
+                for (std::size_t i=0;i<source.size();++i)
+                    REQUIRE(paint(source[i])==((palettes[color][i]<<8)|255));
+                REQUIRE(paint(0x141736)==0x141736ff);
+                REQUIRE(paint(0x141737)==(slot<2 ? 0u : 0x141736ffu));
+                REQUIRE(paint(0xfafeec)==(slot<2 ? 0u : paint(0xfafeed)));
+                REQUIRE(paint(0xa8d3d6)==(slot<2 ? 0u : paint(0xa8d3d7)));
+                REQUIRE(paint(source[1]-0x010000)==paint(source[hat==1 ? 6 : 1]));
+            }
+}

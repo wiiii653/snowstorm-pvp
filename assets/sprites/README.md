@@ -52,3 +52,9 @@ near-identical RGB keys before mirroring or baking diagonals. Classic restores
 the original shades. Stripe recolours the two rows, and Contrast recolours the
 pompom and cuff. Outlines, skin, mittens and foot anchors keep their authored
 pixels. The client caches texture variants by atlas, slot, palette and hat.
+
+The main pompom leans left for P1/P3 and right for P2/P4 in standing poses.
+P3/P4 also show a smaller second pompom. The raw PNG carries all pompom
+keys, so inspect the [rendered sheets](../../screenshots/gfx/sprites/) for the
+in-game silhouettes. The idle breathe row includes a small puff. Each coat
+gets a final pixel bevel after mirroring or baking its travel direction.

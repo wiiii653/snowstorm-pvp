@@ -22,7 +22,7 @@ the Python standard library. Bitmap lettering and remaining pixel geometry are
 in `client/SceneRenderer.cpp`. Legacy DejaVu font files are retained but unused.
 Outfit recolouring matches the seven exact team colours of the shipped P1 Blue
 and P2 Orange palettes. If `palette()` in `player_sprite_art.py` changes, update
-`client/PlayerStyle.hpp` to match, or those pixels will no longer recolour.
+`client/PlayerSprite.hpp` to match, or those pixels will no longer recolour.
 
 ## Map contract
 
@@ -89,3 +89,19 @@ wraparound delay, plus a native 640x280 PNG snowfield. ArcadeAudio tries
 the matching WAV path when the MP3 is absent. The competition archive
 uses an explicit file list and its own [manifest](../packaging/COMPO_ASSETS.md).
 The source assets and ordinary install are unchanged.
+
+
+## Character and object art
+
+Run `python3 tools/generate_pixel_assets.py` from the repository root. Native
+cell sizes, feet anchors and row order are unchanged. The generator cuts coat
+bevels in screen space after mirroring and baking diagonals. Both banks retain
+the seven profile keys. Three additional RGB keys (`141737`, `fafeec`, `a8d3d6`)
+encode outline, light and shade of a smaller second pompom on otherwise empty
+pixels. The client hides those pixels for slots 1–2. Slots 3–4 use the same
+source banks with both pompoms visible. Cache by full slot, palette, cap and
+atlas. See [sprite layout](../assets/sprites/README.md).
+
+Pines, snowmen, walls, gifts, hill markers and reticles are native-pixel meshes
+in `client/SceneRenderer.cpp`. Snowball cores in `client/SnowballArt.hpp` use the
+existing clipped effect batch. No extra textures or third-party assets are needed.
