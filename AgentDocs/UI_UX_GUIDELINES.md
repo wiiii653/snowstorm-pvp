@@ -187,6 +187,12 @@ to respawn show a countdown, and players at zero lives show ELIMINATED.
 The life baubles remain readable with Animations Off. Score popups apply to
 the score modes.
 
+Capture the Flag labels both bases and flags with A or B. Markers and the
+countdown show team membership independently of outfit colour. The timer
+strip lists team scores and HOME, the carrier slot or seconds until return.
+Match point underlines the whole team. CAP on the recap counts individual
+captures and the heading shows both team totals.
+
 Match point marks slots one elimination from the target in Free for All, or
 one capture point away in King of the Hill. In survival it marks a slot when
 only one rival has lives left, and that rival has one life and one HP

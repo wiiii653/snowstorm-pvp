@@ -72,6 +72,7 @@ struct Settings
 enum class MatchPreset { Quick, Standard, Custom };
 [[nodiscard]] constexpr int presetScore(MatchMode mode, MatchPreset preset, std::size_t players) noexcept
 {
+    if (mode==MatchMode::CaptureTheFlag) return preset==MatchPreset::Quick ? 2 : 3;
     const int hillStandard=players==4 ? 30 : players==3 ? 40 : 60;
     const int standard=mode==MatchMode::KingOfTheHill ? hillStandard : 10;
     return preset==MatchPreset::Quick ? standard/2 : standard;

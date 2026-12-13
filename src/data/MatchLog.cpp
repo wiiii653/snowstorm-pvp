@@ -13,7 +13,7 @@ bool appendMatchLog(const std::filesystem::path& path, const World& world, const
     {
         using nlohmann::json;
         const auto& rules=world.rules();
-        constexpr std::array modes{"free_for_all","king_of_the_hill","last_snowman_standing"};
+        constexpr std::array modes{"free_for_all","king_of_the_hill","last_snowman_standing","capture_the_flag"};
         constexpr std::array weather{"dynamic","clear","rain","snow","blizzard"};
         const auto preset=[&]() {
             if (rules.mode==MatchMode::KingOfTheHill && settings.customHillLimits) return "custom";
@@ -35,6 +35,12 @@ bool appendMatchLog(const std::filesystem::path& path, const World& world, const
             {"end_reason",matchEndName(world.endReason())},{"players",json::array()}};
         if (hasWinner(world.result())) record["winner_slot"]=winnerSlot(world.result())+1;
         else record["winner_slot"]=nullptr;
+        if (world.captureTheFlag())
+        {
+            record["winner_team"]=hasTeamWinner(world.result()) ?
+                json(world.result()==MatchResult::TeamA ? "A" : "B") : json(nullptr);
+            record["team_scores"]={{"A",world.teamScore(0)},{"B",world.teamScore(1)}};
+        }
         for (std::size_t slot=0;slot<world.players().size();++slot)
         {
             const auto& player=world.players()[slot];
@@ -47,6 +53,7 @@ bool appendMatchLog(const std::filesystem::path& path, const World& world, const
                 {"hits",stats.hits},{"accuracy",stats.accuracy()},{"knockouts",stats.knockouts},{"knocked_out",stats.knockedOut},
                 {"walls",stats.walls},{"slide_dodges",stats.dodges},{"presents",stats.presents()},
                 {"capture_ticks",stats.captureTicks},{"survival_ticks",stats.survivalTicks}});
+            if (world.captureTheFlag()) record["players"].back()["team"]=flagTeam(slot)==0 ? "A" : "B";
         }
         const auto line=record.dump()+'\n';
         if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path());

@@ -6,7 +6,7 @@ A readable isometric snowball arena where positioning, aiming, and temporary cov
 create short competitive matches. Simulation uses a flat 2D world; orthographic
 projection affects presentation only.
 
-The playable prototype offers selectable maps, Free for All, King of the Hill and Last Snowman Standing, two to four local players
+The playable prototype offers selectable maps, Free for All, King of the Hill, Last Snowman Standing and Capture the Flag, two to four local players
 on one computer and one shared screen, one snowball weapon, and one buildable snow
 wall. Play is simultaneous.
 P1 may face a human or computer-controlled P2, chosen on the title screen or F2
@@ -224,9 +224,27 @@ repeat. Holding does not bypass cooldown to spend rapid shots. Left/Right Ctrl
 locks P1/P2 facing while moving. Physical keyboard rollover limitations should be
 listed as a known limitation until tested on representative hardware.
 
+## Capture the Flag
+
+Team A uses P1/P3 and Team B uses P2/P4. Three slots give Team A a 2v1
+advantage. Players start at their usual spawns and respawn at their team's
+base. Friendly shots pass through allies. Knockouts give no points.
+
+A living player within 0.85 units and in sight of the opposing flag takes
+it. A knockout drops it at the carrier's final position. A defender touching
+the drop or a 300-tick timeout returns it before attackers can pick it up.
+The lowest eligible attacking slot takes a simultaneous pickup. Both flags
+resolve after damage and before scoring, so a same-tick steal blocks a
+capture and a return can enable one. Carry the enemy flag into your home
+circle with your own flag home to score and reset the captured flag.
+
+Quick targets two captures in 180 seconds and Standard targets three in
+300 seconds. A team's total is the sum of its members' captures. At time
+the higher total wins and ties draw. The exhibition targets one capture.
+
 ## King of the Hill and presents
 
-F2 selects Free for All (default) or King of the Hill. A hill is a circle with a
+A hill is a circle with a
 1.6-unit radius. After movement and combat resolve, the living player alone
 inside the ring banks one capture tick. Two or more occupants contest the ring and bank no progress. Each player's progress carries through
 contests, being outside the ring, knockouts and relocations. Every 30 accumulated
@@ -246,8 +264,8 @@ for the last 60 ticks. The match seed selects from reachable, cover-free sites
 without repeating the immediately previous site. Maps with one valid hill
 keep it in place. Custom maps can author sites or use generated sites.
 
-The F2 Present Drops toggle defaults on in King of the Hill and off in Free for
-All. One wrapped gift spawns every 240 ticks (eight seconds), replacing any
+The F2 Present Drops toggle defaults on in King of the Hill and off in
+other modes. One wrapped gift spawns every 240 ticks (eight seconds), replacing any
 uncollected gift. Walking within 0.8 units of its center picks it up. P1 wins
 a simultaneous pickup. A gift replaces the player's existing power and lasts
 up to 360 ticks (12 seconds). Knockout clears it. Rematch and applied setup
@@ -270,8 +288,8 @@ independent streams derived from the same seed. Human balance testing is pending
 
 F2 sets the player count and each slot's input or Easy, Normal, or Hard computer
 difficulty. Two players remains the default. P1 uses WASD and P2 uses arrows
-when assigned a keyboard. P3 and P4 humans use controllers. Both modes are
-individual competition. Elimination points go to the last hitting player in Free
+when assigned a keyboard. P3 and P4 humans use controllers. Only Capture the Flag
+uses teams. Elimination points go to the last hitting player in Free
 for All. In three- and four-player matches, the first knockout that reaches the
 target, in projectile order, ends the match. At timeout the highest score wins
 and a tie for the highest score draws. King of the Hill uses the capture
@@ -279,7 +297,7 @@ targets above and the same timeout tiebreaker.
 
 ## Deferred scope
 
-Networking/dedicated servers, team deathmatch, capture the flag, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
+Networking/dedicated servers, team deathmatch, Scout/Tank/Builder/Frost Mage classes, cosmetic shops, profile statistics,
 rankings, seasonal events, matchmaking, and persistent accounts follow the MVP.
 No progression bonuses affect competitive gameplay.
 

@@ -17,11 +17,11 @@ difficulty, slide setting, duration, result, and anything confusing or unfair.
 ## Build checks
 
 Running `tools/playtest.sh build` from the source tree produces a fresh local
-folder. Review checks.log and the three HUD screenshots alongside the archive.
+folder. Review checks.log and the four HUD screenshots alongside the archive.
 
 - [ ] Release build and all CTest cases passed.
 - [ ] Extracted launcher starts outside the install folder. All bundled maps
-      validate. All three modes save settings and render a frame.
+      validate. All four modes save settings and render a frame.
 - [ ] Verify the archive with `sha256sum -c SHA256SUMS` before reuse.
 
 ## Human checks
@@ -31,6 +31,10 @@ folder. Review checks.log and the three HUD screenshots alongside the archive.
       alone, contest it, then separate. Verify one point per second of sole
       control, preserved progress and no knockout points. Check the two-second
       preview and 15-second move, then verify the recap and a fresh rematch.
+- [ ] Play Capture the Flag in 1v1 and 2v2. Steal both flags and verify that
+      neither carrier scores. Knock out a carrier, return the flag by touch,
+      then repeat and wait ten seconds. Check the carrier labels, team totals,
+      personal captures and rematch reset. Try the uneven 2v1 setup separately.
 - [ ] Play Last Snowman Standing on an open map and a cover map. Swap sides.
       Verify that each knockout costs one life, respawns stop at zero lives
       and Rematch restores all three lives.

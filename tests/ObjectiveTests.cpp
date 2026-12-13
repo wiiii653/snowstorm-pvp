@@ -1,3 +1,4 @@
+#include "MatchPoint.hpp"
 #include "snowstorm/ai/ComputerPlayer.hpp"
 #include "snowstorm/data/Files.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -354,6 +355,174 @@ TEST_CASE("Every AI difficulty wins a hill match on every bundled arena", "[obje
             INFO(static_cast<int>(difficulty));
             REQUIRE(world.result()==MatchResult::Player2);
             REQUIRE(world.players()[1].score==rules.scoreLimit);
+        }
+    }
+}
+
+namespace
+{
+MatchRules flagRules()
+{
+    return {2,180*ticksPerSecond,SlideBalance::Classic,WeatherMode::Clear,0,
+            MatchMode::CaptureTheFlag,false,19};
+}
+
+void runTo(World& world, std::size_t slot, Vector2 goal)
+{
+    for (int step=0;step<90 && world.result()==MatchResult::Playing;++step)
+    {
+        const auto pos=world.players()[slot].position;
+        if (std::hypot(pos.x-goal.x,pos.y-goal.y)<.1F) return;
+        std::array<Vector2,maxPlayers> move{};
+        move[slot]=toward(pos,goal);
+        world.step(move);
+    }
+    REQUIRE(world.result()!=MatchResult::Playing);
+}
+}
+
+TEST_CASE("Flag presets persist across player counts and reject inaccessible bases","[ctf]")
+{
+    auto settings=parseSettings(R"({"version":1,"match_mode":"capture-the-flag"})");
+    REQUIRE(settings.mode==MatchMode::CaptureTheFlag);
+    REQUIRE_FALSE(settings.matchRules().presentDrops);
+    CHECK(settings.scoreLimit==3);
+    CHECK(matchPreset(settings)==MatchPreset::Standard);
+    applyMatchPreset(settings,MatchPreset::Quick);
+    changePlayerCount(settings,4);
+    CHECK(settings.scoreLimit==2);
+    CHECK(settings.durationSeconds==180);
+    changeMatchMode(settings,MatchMode::KingOfTheHill);
+    CHECK(settings.scoreLimit==15);
+    changeMatchMode(settings,MatchMode::CaptureTheFlag);
+    CHECK(settings.scoreLimit==2);
+    auto arena=openArena();
+    arena.obstacles={{0,{12,0},{13,24}}};
+    REQUIRE_THROWS_AS(World(flagRules(),arena),std::invalid_argument);
+    arena=openArena();
+    arena.spawns[1].position={12,12};
+    REQUIRE_THROWS_AS(World(flagRules(),arena),std::invalid_argument);
+}
+
+TEST_CASE("Both stolen flags block scoring until a return","[ctf]")
+{
+    auto rules=flagRules();
+    rules.duration=150;
+    World world(rules,openArena());
+    for (int i=0;i<30;++i) world.step({Vector2{1,0},Vector2{-1,0}});
+    REQUIRE(world.flags()[0].carrier==1);
+    REQUIRE(world.flags()[1].carrier==0);
+    for (int i=0;i<30;++i) world.step({Vector2{-1,0},Vector2{1,0}});
+    CHECK(world.teamScore(0)==0);
+    CHECK(world.teamScore(1)==0);
+    wait(world,rules.duration);
+    CHECK(world.result()==MatchResult::Draw);
+    CHECK(world.endReason()==MatchEnd::TimeLimit);
+}
+
+TEST_CASE("Knockout drops a flag for manual return or timed recovery","[ctf]")
+{
+    auto rules=flagRules();
+    rules.playerCount=3;
+    auto arena=openArena();
+    arena.spawns.push_back({2,{13,14}});
+    World world(rules,arena);
+    runTo(world,0,{15,12});
+    REQUIRE(world.flags()[1].carrier==0);
+    runTo(world,0,{13,12});
+    for (int i=0;i<3;++i)
+    {
+        aimAtOpponent(world,1);
+        untilHit(world,0);
+        if (i<2) wait(world,world.players()[1].throwReady);
+    }
+    REQUIRE(world.players()[0].health==0);
+    const auto deadline=world.tick()+World::flagReturnDelay;
+    REQUIRE(world.flags()[1].returnAt==deadline);
+    CHECK_FALSE(world.flags()[1].carrier);
+    CHECK(world.players()[1].score==0);
+    SECTION("A teammate can complete the run")
+    {
+        runTo(world,2,{13,12});
+        REQUIRE(world.flags()[1].carrier==2);
+        REQUIRE(world.flags()[1].returnAt==0);
+        runTo(world,2,{11,12});
+        REQUIRE(world.teamScore(0)==1);
+        CHECK(world.players()[2].score==1);
+        CHECK(world.flags()[1].atHome());
+    }
+    SECTION("Returning the flag by touch")
+    {
+        runTo(world,1,{13,12});
+        REQUIRE(world.flags()[1].atHome());
+    }
+    SECTION("Nobody touches the flag")
+    {
+        wait(world,world.players()[0].respawnAt);
+        CHECK(world.players()[0].position.x==11);
+        wait(world,deadline-1);
+        CHECK_FALSE(world.flags()[1].atHome());
+        world.step({});
+        CHECK(world.flags()[1].atHome());
+        CHECK(world.flags()[1].position.x==15);
+    }
+}
+
+TEST_CASE("Team captures combine across slots and friendly shots pass through allies","[ctf]")
+{
+    for (std::size_t count:{3,4})
+    {
+        auto rules=flagRules();
+        rules.playerCount=count;
+        auto arena=openArena();
+        arena.spawns.push_back({2,{13,12}});
+        arena.spawns.push_back({3,{15,15}});
+        World world(rules,arena);
+        aimAtOpponent(world,0);
+        untilHit(world,1);
+        CHECK(world.players()[2].health==3);
+        CHECK(world.players()[1].health==2);
+        runTo(world,2,{15,12});
+        runTo(world,2,{11,12});
+        REQUIRE(world.teamScore(0)==1);
+        REQUIRE(world.flags()[1].atHome());
+        CHECK(world.players()[0].score==0);
+        CHECK(world.players()[2].score==1);
+        CHECK(matchPointMask(world)==5);
+        auto timeout=world;
+        wait(timeout,rules.duration);
+        CHECK(timeout.result()==MatchResult::TeamA);
+        CHECK(timeout.endReason()==MatchEnd::TimeLimit);
+        runTo(world,0,{15,12});
+        runTo(world,0,{11,12});
+        REQUIRE(world.result()==MatchResult::TeamA);
+        CHECK(world.endReason()==MatchEnd::ScoreLimit);
+        CHECK(world.teamScore(0)==2);
+        CHECK(world.players()[0].score==1);
+        CHECK(world.stats().lastScoreChange==world.tick());
+        CHECK(matchPointMask(world)==0);
+    }
+}
+
+TEST_CASE("Every AI difficulty steals and scores on every bundled arena","[ctf][ai]")
+{
+    for (const auto* map:maps)
+    {
+        const auto arena=loadArena(std::filesystem::path(SNOWSTORM_TEST_DATA_DIR)/"maps"/map);
+        for (const auto difficulty:{ComputerDifficulty::Easy,ComputerDifficulty::Normal,ComputerDifficulty::Hard})
+        {
+            INFO(map);
+            INFO(difficultyName(difficulty));
+            World world(flagRules(),arena);
+            ComputerPlayer ai(difficulty);
+            while (world.result()==MatchResult::Playing)
+            {
+                const auto cmd=ai.update(world,1);
+                world.step({Vector2{},cmd.movement},{false,cmd.throwPressed},{false,cmd.buildPressed},
+                           {Vector2{},cmd.aim},{false,true},{false,cmd.slidePressed});
+            }
+            REQUIRE(world.result()==MatchResult::TeamB);
+            REQUIRE(world.teamScore(1)==2);
         }
     }
 }

@@ -33,7 +33,15 @@ struct BuildPlacement
     Vector2 center;
     BuildStatus status;
 };
-enum class MatchMode { FreeForAll, KingOfTheHill, LastSnowmanStanding };
+enum class MatchMode { FreeForAll, KingOfTheHill, LastSnowmanStanding, CaptureTheFlag };
+[[nodiscard]] constexpr std::size_t flagTeam(std::size_t slot) noexcept { return slot%2; }
+struct Flag
+{
+    Vector2 home{}, position{};
+    std::optional<std::size_t> carrier;
+    Tick returnAt{};
+    [[nodiscard]] bool atHome() const noexcept { return !carrier && !returnAt; }
+};
 enum class PowerUp { None, GiantSnowball, TripleShot, FrostShield, QuickBuild };
 [[nodiscard]] constexpr std::string_view powerUpName(PowerUp power) noexcept
 {
@@ -141,14 +149,18 @@ struct MatchRules
         return slideBalance==SlideBalance::Tactical ? 1 : 3;
     }
 };
-enum class MatchResult { Playing, Draw, Player1, Player2, Player3, Player4 };
+enum class MatchResult { Playing, Draw, Player1, Player2, Player3, Player4, TeamA, TeamB };
 [[nodiscard]] constexpr MatchResult slotResult(std::size_t slot) noexcept
 {
     return static_cast<MatchResult>(static_cast<int>(MatchResult::Player1)+slot);
 }
 [[nodiscard]] constexpr bool hasWinner(MatchResult result) noexcept
 {
-    return result>=MatchResult::Player1;
+    return result>=MatchResult::Player1 && result<=MatchResult::Player4;
+}
+[[nodiscard]] constexpr bool hasTeamWinner(MatchResult result) noexcept
+{
+    return result==MatchResult::TeamA || result==MatchResult::TeamB;
 }
 [[nodiscard]] constexpr std::size_t winnerSlot(MatchResult result) noexcept
 {
@@ -233,6 +245,16 @@ public:
     // Environment projectiles damage players but award no elimination points.
     static constexpr std::size_t environmentOwner = maxPlayers;
 
+    static constexpr float flagRadius=.85F;
+    static constexpr Tick flagReturnDelay=10*ticksPerSecond;
+    [[nodiscard]] bool captureTheFlag() const noexcept { return rules_.mode==MatchMode::CaptureTheFlag; }
+    [[nodiscard]] const std::array<Flag,2>& flags() const noexcept { return flags_; }
+    [[nodiscard]] int teamScore(std::size_t team) const noexcept;
+    [[nodiscard]] bool allies(std::size_t a, std::size_t b) const noexcept
+    {
+        return captureTheFlag() && a<players_.size() && b<players_.size() && flagTeam(a)==flagTeam(b);
+    }
+
     explicit World(MatchRules rules = {}, Arena arena = defaultArena());
     // Each true throw/build/slide flag is a single press, consumed on this tick only.
     void step(const std::array<Vector2, maxPlayers>& movement,
@@ -294,6 +316,8 @@ private:
     void advanceObstacles();
     void initializeObjectives();
     void updateHill();
+    void updateFlags();
+    std::array<Flag,2> flags_{};
     void updatePresent();
     [[nodiscard]] std::uint32_t objectiveRandom(std::uint32_t& state) const noexcept;
     std::vector<Vector2> hillPoints_;

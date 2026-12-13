@@ -63,6 +63,8 @@ echo "Playtest output: $out"
         "$name/stage.sh" --check
         "$name/stage.sh" --koth --no-audio --screenshot stage-koth.png
         test -s stage-koth.png
+        "$name/stage.sh" --ctf --no-audio --screenshot stage-ctf.png
+        test -s stage-ctf.png
         LD_LIBRARY_PATH="$content/runtime" ldd "$content/snowstorm_client" > runtime.log
         for library in "$content"/runtime/*; do
             grep -Fq "=> $library (" runtime.log
@@ -72,7 +74,7 @@ echo "Playtest output: $out"
     for map in "$root"/data/maps/*.{json,ldtk}; do
         "$game" --validate-map "$content/data/maps/${map##*/}"
     done
-    for mode in free-for-all king-of-the-hill last-snowman-standing; do
+    for mode in free-for-all king-of-the-hill last-snowman-standing capture-the-flag; do
         scale=1
         if [[ $mode == last-snowman-standing ]]; then scale=2; fi
         printf '{"version":1,"match_mode":"%s","ui_scale":%s}\n' "$mode" "$scale" > "$mode.json"

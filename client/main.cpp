@@ -386,7 +386,7 @@ int run(int argc, char* argv[])
             break;
         }
         case Row::Mode:
-            snowstorm::changeMatchMode(draft,static_cast<snowstorm::MatchMode>((static_cast<int>(draft.mode)+direction+3)%3));
+            snowstorm::changeMatchMode(draft,static_cast<snowstorm::MatchMode>((static_cast<int>(draft.mode)+direction+4)%4));
             break;
         case Row::Drops: draft.presentDrops=!draft.presentDrops.value_or(draft.mode==snowstorm::MatchMode::KingOfTheHill); break;
         case Row::Weather: draft.weather=static_cast<snowstorm::WeatherMode>((static_cast<int>(draft.weather)+direction+5)%5); break;

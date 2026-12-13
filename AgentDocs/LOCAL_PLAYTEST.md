@@ -16,6 +16,7 @@ and fill additional slots with Normal AI. Record which slots were automated.
 | 3–4 | King of the Hill | Split Ridge | Quick | Play once with presents off and once with them on. Note time to contest, stalled points, and whether a power made a fight feel decided on pickup. |
 | 5 | King of the Hill | Polar Loop | Standard | Check moving hill routes and whether players can recover a lead. Ask whether contesting should drain a leader's banked capture time. Currently it pauses progress and preserves the bank. |
 | 6–7 | Last Snowman Standing | Frosty Crossroads | Quick, then Standard | Note time to first life lost and first elimination, eliminated players' wait, whether hiding beats engaging, and how timeout by lives and knockouts feels. |
+| 8–9 | Capture the Flag | Frosty Crossroads | Quick | Try 1v1 and 2v2. Swap sides and check who has each flag, whether the home condition is clear and how often the defenders can recover a drop. |
 
 Use Classic slides and Dynamic weather for the rotation. If time permits,
 replay the same Quick Free for All pairing with Tactical slides, reverse the

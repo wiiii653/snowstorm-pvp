@@ -42,7 +42,8 @@ inline unsigned matchPointMask(const World& world) noexcept
         return vulnerable==living ? living : living & ~vulnerable;
     }
     std::array<int,maxPlayers> scores{};
-    for (std::size_t slot=0;slot<players.size();++slot) scores[slot]=players[slot].score;
+    for (std::size_t slot=0;slot<players.size();++slot) scores[slot]=
+        world.captureTheFlag() ? world.teamScore(flagTeam(slot)) : players[slot].score;
     return matchPointMask(scores,world.rules().scoreLimit,true,players.size());
 }
 

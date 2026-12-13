@@ -152,7 +152,7 @@ World::World(MatchRules rules, Arena arena)
 {
     validateArena(arena_);
     if (rules.mode!=MatchMode::FreeForAll && rules.mode!=MatchMode::KingOfTheHill &&
-        rules.mode!=MatchMode::LastSnowmanStanding)
+        rules.mode!=MatchMode::LastSnowmanStanding && rules.mode!=MatchMode::CaptureTheFlag)
         throw std::invalid_argument("Unknown match mode");
     if (rules.playerCount<2 || rules.playerCount>maxPlayers)
         throw std::invalid_argument("Match requires 2 to 4 players");
@@ -220,11 +220,25 @@ std::uint32_t World::objectiveRandom(std::uint32_t& state) const noexcept
 
 void World::initializeObjectives()
 {
-    if (rules_.mode!=MatchMode::KingOfTheHill && !rules_.presentDrops) return;
+    if (captureTheFlag())
+    {
+        for (std::size_t team=0;team<flags_.size();++team)
+            flags_[team].home=flags_[team].position=arena_.spawns[team].position;
+        const auto a=flags_[0].home, b=flags_[1].home;
+        if (std::hypot(a.x-b.x,a.y-b.y)<=2*flagRadius)
+            throw std::invalid_argument("Flag bases must be farther apart");
+    }
+    if (!captureTheFlag() && rules_.mode!=MatchMode::KingOfTheHill && !rules_.presentDrops) return;
     hillRandom_=rules_.objectiveSeed;
     giftRandom_=rules_.objectiveSeed^0xa341316cU;
     const ObjectiveGrid grid{arena_,walls_};
     const auto visits=grid.reachableFromSpawns();
+    if (captureTheFlag())
+    {
+        if (std::find(visits.begin(),visits.end(),arena_.spawns.size())==visits.end())
+            throw std::invalid_argument("Flag bases need a route from every spawn");
+        if (!rules_.presentDrops) return;
+    }
     const auto awayFromSpawn=[&](Vector2 point, float radius)
     {
         return std::none_of(arena_.spawns.begin(),arena_.spawns.end(),[&](const auto& spawn)
@@ -272,6 +286,70 @@ void World::initializeObjectives()
     const auto first=objectiveRandom(hillRandom_)%hillPoints_.size();
     nextHill_=(first+1+objectiveRandom(hillRandom_)%std::max<std::size_t>(1,hillPoints_.size()-1))%hillPoints_.size();
     hill_=Hill{hillPoints_[first],hillPoints_[nextHill_],hillPoints_.size()>1 ? hillMoveTicks : 0};
+}
+
+int World::teamScore(std::size_t team) const noexcept
+{
+    int score=0;
+    for (std::size_t slot=team;slot<players_.size();slot+=2) score+=players_[slot].score;
+    return score;
+}
+
+void World::updateFlags()
+{
+    const auto touches=[&](std::size_t slot, Vector2 point) {
+        const auto& player=players_[slot];
+        return player.health>0 &&
+            std::hypot(player.position.x-point.x,player.position.y-point.y)<=flagRadius &&
+            ObjectiveGrid{arena_,walls_}.clear(player.position,point,.001F);
+    };
+    const auto reset=[](Flag& flag) {
+        flag.position=flag.home;
+        flag.carrier.reset();
+        flag.returnAt=0;
+    };
+    // Resolve both steals and returns after damage, before either team can score.
+    for (std::size_t team=0;team<flags_.size();++team)
+    {
+        auto& flag=flags_[team];
+        if (flag.carrier)
+        {
+            const auto& carrier=players_[*flag.carrier];
+            flag.position=carrier.position;
+            if (carrier.health>0) continue;
+            flag.carrier.reset();
+            flag.returnAt=tick_+flagReturnDelay;
+        }
+        if (flag.returnAt)
+        {
+            bool recovered=tick_>=flag.returnAt;
+            for (std::size_t slot=team;slot<players_.size();slot+=2)
+                if (touches(slot,flag.position)) recovered=true;
+            if (recovered)
+            {
+                reset(flag);
+                continue;
+            }
+        }
+        for (std::size_t slot=1-team;slot<players_.size();slot+=2)
+            if (touches(slot,flag.position))
+            {
+                flag.carrier=slot;
+                flag.position=players_[slot].position;
+                flag.returnAt=0;
+                break;
+            }
+    }
+    for (std::size_t team=0;team<flags_.size();++team)
+    {
+        auto& stolen=flags_[1-team];
+        if (stolen.carrier && flags_[team].atHome() && touches(*stolen.carrier,flags_[team].home))
+        {
+            ++players_[*stolen.carrier].score;
+            stats_.lastScoreChange=tick_;
+            reset(stolen);
+        }
+    }
 }
 
 void World::updateHill()
@@ -384,6 +462,11 @@ BuildPlacement World::buildPlacement(std::size_t index) const
     for (const auto& other : players_)
         if (other.health > 0 && circleOverlaps(other.position, playerRadius, low, high))
             return {center, BuildStatus::Blocked};
+    if (captureTheFlag())
+        for (const auto& flag:flags_)
+            if (circleOverlaps(flag.home,flagRadius,low,high) ||
+                (flag.returnAt && circleOverlaps(flag.position,flagRadius,low,high)))
+                return {center,BuildStatus::Blocked};
     if (present_ && circleOverlaps(present_->center,presentRadius,low,high)) return {center,BuildStatus::Blocked};
     for (const auto& spawn : arena_.spawns)
         if (circleOverlaps(spawn.position, playerRadius, low, high)) return {center, BuildStatus::Blocked};
@@ -399,6 +482,13 @@ void World::respawn(std::size_t index)
     const Spawn* selected=nullptr;
     for (const auto& spawn : arena_.spawns)
     {
+        // Respawn defenders at home, even during a raid. Players can overlap
+        // and the usual respawn protection still applies.
+        if (captureTheFlag())
+        {
+            selected=&arena_.spawns[flagTeam(index)];
+            break;
+        }
         const auto point=spawn.position;
         if (!canOccupy(point)) continue;
         float distance=arenaSize*arenaSize*2;
@@ -505,7 +595,7 @@ void World::advanceSnowballs()
         std::size_t victim = players_.size();
         for (std::size_t i = 0; i < players_.size(); ++i)
         {
-            if (i == ball.owner || players_[i].health == 0) continue;
+            if (i == ball.owner || allies(i,ball.owner) || players_[i].health == 0) continue;
             if (ball.owner < players_.size() && tick_ < players_[i].duckUntil) continue;
             const float t = circleHit(ball.position, delta, players_[i].position,
                                       playerRadius+ball.radius);
@@ -688,6 +778,7 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
             previousLives[slot]=players_[slot].lives;
     advanceSnowballs();
     updateHill();
+    if (captureTheFlag()) updateFlags();
     if (rules_.mode!=MatchMode::LastSnowmanStanding)
         stats_.longestScoreGap=std::max(stats_.longestScoreGap,tick_-previousScoreChange);
     walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
@@ -717,6 +808,15 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
                 result_=slotResult(slot);
             }
         }
+        return;
+    }
+    if (captureTheFlag())
+    {
+        const int a=teamScore(0), b=teamScore(1);
+        if (std::max(a,b)>=rules_.scoreLimit) endReason_=MatchEnd::ScoreLimit;
+        else if (tick_>=rules_.duration) endReason_=MatchEnd::TimeLimit;
+        else return;
+        result_=a==b ? MatchResult::Draw : a>b ? MatchResult::TeamA : MatchResult::TeamB;
         return;
     }
     int high=-1;

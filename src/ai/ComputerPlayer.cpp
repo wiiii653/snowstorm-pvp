@@ -186,18 +186,19 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
     if (slot>=world.players().size()) return {};
     const auto& self=world.players()[slot];
     const bool crowded=world.players().size()>2;
-    std::size_t opponent=slot==0 ? 1 : 0;
+    std::size_t opponent=world.captureTheFlag() ? 1-flagTeam(slot) : slot==0 ? 1 : 0;
     if (crowded)
     {
         float best=std::numeric_limits<float>::max();
         for (std::size_t candidate=0;candidate<world.players().size();++candidate)
         {
             const auto& player=world.players()[candidate];
-            if (candidate==slot || player.health==0) continue;
+            if (candidate==slot || world.allies(slot,candidate) || player.health==0) continue;
             const auto distance=length(difference(player.position,self.position));
             const float cover=clearPath(world,self.position,player.position,shotClearance) ? 0 : 4;
             const float hill=world.hill() && (world.hill()->occupants & (1U<<candidate)) ? 5 : 0;
-            const float cost=distance+cover-hill;
+            const bool thief=world.captureTheFlag() && world.flags()[flagTeam(slot)].carrier==candidate;
+            const float cost=distance+cover-hill-(thief ? 10 : 0);
             if (cost<best) { best=cost; opponent=candidate; }
         }
     }
@@ -256,9 +257,9 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
         const bool sight=clearPath(world,self.position,target.position,shotClearance);
         if (target.health>0)
         {
-            if (!world.hill() && (distance>8 || !sight))
+            if (!world.captureTheFlag() && !world.hill() && (distance>8 || !sight))
                 route_=routeToOpponent(world,self.position,target.position);
-            else if (!world.hill())
+            else if (!world.captureTheFlag() && !world.hill())
             {
                 const auto forward=unit(toward);
                 const auto phase=difficulty_==ComputerDifficulty::Hard ? decisionNoise(world.tick()/45,slot) :
@@ -277,7 +278,21 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
             (crowded || target.health==0 || distance>5) &&
             length(difference(world.present()->center,self.position))<3 &&
             clearPath(world,self.position,world.present()->center,clearance);
-        if (chasePresent)
+        if (world.captureTheFlag())
+        {
+            const auto team=flagTeam(slot);
+            const auto& own=world.flags()[team];
+            const auto& enemy=world.flags()[1-team];
+            // A lone carrier must recover a missing flag. Partners intercept
+            // the thief or escort the runner back while the base is safe.
+            const auto goal=!own.atHome() ? own.position :
+                enemy.carrier==slot ? own.home : enemy.position;
+            if (own.carrier && distance<5 && sight && opponent==*own.carrier)
+                command_.movement=safeDirection(world,self.position,{-toward.y,toward.x});
+            else
+                route_=routeToOpponent(world,self.position,goal,true);
+        }
+        else if (chasePresent)
         {
             command_.movement={};
             route_={world.present()->center};
@@ -298,7 +313,7 @@ ComputerCommand ComputerPlayer::update(const World& world, std::size_t slot)
         // React to an approaching shot, not to the opponent's unissued input.
         for (const auto& ball : world.snowballs())
         {
-            if (ball.owner==slot) continue;
+            if (ball.owner==slot || world.allies(slot,ball.owner)) continue;
             const auto toSelf=difference(self.position,ball.position);
             const float speedSquared=ball.velocity.x*ball.velocity.x+ball.velocity.y*ball.velocity.y;
             if (speedSquared<=0) continue;

@@ -315,6 +315,8 @@ void demoFooter(HudPixels &pixels, const snowstorm::World &world, bool animated)
     if (result != snowstorm::MatchResult::Playing)
     {
         const auto winner = result == snowstorm::MatchResult::Draw ? "DRAW" :
+                            result==snowstorm::MatchResult::TeamA ? "TEAM A WINS" :
+                            result==snowstorm::MatchResult::TeamB ? "TEAM B WINS" :
                             "P"+std::to_string(winnerSlot(result)+1)+" WINS";
         pixels.centered(std::string("DEMO / ") + winner + " / ENTER OR A TO PLAY", 320, 342, gold, 2);
         return;
@@ -670,8 +672,10 @@ void drawCompactPlayers(HudPixels& pixels, const World& world,
         pixels.text(role,x+30,13,ice);
         pixels.rect(x+43,9,27,16,shadow);
         if (matchPoint & (1U<<slot)) pixels.rect(x+43,23,27,2,gold);
-        const auto value=std::to_string(survival ? player.lives : player.score);
-        pixels.registerValue(value,x+56,9,value.size()>2 ? 1 : 2,cues[slot].scorePop>0);
+        const auto value=world.captureTheFlag() ? std::string(flagTeam(slot)==0 ? "A" : "B") :
+            std::to_string(survival ? player.lives : player.score);
+        if (world.captureTheFlag()) pixels.centered(value,x+56,10,ice,2);
+        else pixels.registerValue(value,x+56,9,value.size()>2 ? 1 : 2,cues[slot].scorePop>0);
         auto name=profile.name==role ? (controllers[slot].empty() ? "KEYBOARD" : controllers[slot]) : profile.name;
         if (profile.name!=role && controllers[slot]=="CPU") name+=" CPU";
         pixels.text(name,x+30,25,color,1,false,name.size()>12 ? -1 : 0);
@@ -737,12 +741,15 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     const unsigned matchPoint=showNotices ? matchPointMask(world) : 0;
     if (world.hill())
         pixels.centered("KING OF THE HILL",320,9,gold);
+    else if (world.captureTheFlag())
+        pixels.centered("CAPTURE THE FLAG",320,9,gold);
     else if (survival)
         pixels.centered("LAST SNOWMAN STANDING",320,9,gold);
     else if (scale == 1)
         pixels.centered(world.players().size()==2 ? "SNOWBALL DUEL" : "FREE FOR ALL", 320, 9, gold);
-    const bool compactTimer=(world.hill() || survival) && scale==2;
-    const int timerY=compactTimer ? 19 : (world.hill() || survival) ? 17 : scale==2 ? 11 : 19;
+    const bool objective=world.hill() || survival || world.captureTheFlag();
+    const bool compactTimer=objective && scale==2;
+    const int timerY=compactTimer ? 19 : objective ? 17 : scale==2 ? 11 : 19;
     pixels.registerValue(timer,320,timerY,compactTimer || timer.size()>4 ? 2 : 3,hurry);
     if (matchPoint)
     {
@@ -760,7 +767,10 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     }
     std::string goal=survival ? "LIVES" :
         std::string(world.hill() || !large ? "FIRST TO " : "TO ") + std::to_string(world.rules().scoreLimit);
-    if (matchPoint)
+    if (world.captureTheFlag())
+        goal=matchPoint ? ((matchPoint&3)==3 ? "BOTH MATCH PT" : matchPoint&1 ? "A MATCH PT" : "B MATCH PT") :
+            "FIRST TO "+std::to_string(world.rules().scoreLimit);
+    else if (matchPoint)
         goal=world.players().size()==2 ? std::string(matchPointLabel(matchPoint,controllers[1]=="CPU",large)) :
             large ? "MATCH PT" : "MATCH POINT";
     pixels.centered(goal,320,large ? 35 : 42,gold,textWidth(goal,scale)>144 ? 1 : scale);
@@ -771,6 +781,23 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         pixels.rect(391, 18, 2, height, orange);
     }
 
+    if (world.captureTheFlag())
+    {
+        for (std::size_t team=0;team<2;++team)
+        {
+            const auto& flag=world.flags()[team];
+            const std::string state=flag.carrier ? "P"+std::to_string(*flag.carrier+1) :
+                flag.returnAt ? std::to_string((flag.returnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S" : "HOME";
+            // Stay between the inner players' notices, even with Large text.
+            const int width=42*scale;
+            const int left=team==0 ? 319-width : 321;
+            const auto color=team==0 ? C(101,221,255) : gold;
+            pixels.rect(left,56,width,8*scale+4,shadow);
+            pixels.centered(team==0 ? "A" : "B",left+3*scale,58,color,scale);
+            pixels.centered(std::to_string(world.teamScore(team)),left+12*scale,58,ice,scale);
+            pixels.centered(state,left+30*scale,58,color,scale);
+        }
+    }
     if (const auto& hill=world.hill(); hill && showNotices)
     {
         const auto capturer=hill->capturer();

@@ -25,7 +25,7 @@ void fire(World& world, bool dodge=false)
 
 TEST_CASE("Recap records accepted combat and mode objectives for two to four slots", "[recap]")
 {
-    for (const auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill,MatchMode::LastSnowmanStanding})
+    for (const auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill,MatchMode::LastSnowmanStanding,MatchMode::CaptureTheFlag})
     for (std::size_t count=2;count<=4;++count)
     {
         CAPTURE(static_cast<int>(mode),count);
@@ -149,4 +149,26 @@ TEST_CASE("Match logging is opt-in and writes one readable JSON line per append"
         CHECK_FALSE(json.at("players").at(0).contains("name"));
     }
     CHECK_FALSE(std::getline(file,line));
+    file.close();
+
+    changeMatchMode(settings,MatchMode::CaptureTheFlag);
+    applyMatchPreset(settings,MatchPreset::Quick);
+    saveSettings(settingsPath,settings);
+    const auto saved=loadSettings(settingsPath);
+    REQUIRE(saved.mode==MatchMode::CaptureTheFlag);
+    CHECK(matchPreset(saved)==MatchPreset::Quick);
+    rules=saved.matchRules();
+    rules.scoreLimit=1;
+    World flags(rules,recapArena());
+    for (int i=0;i<30;++i) flags.step({Vector2{1,0},{}});
+    for (int i=0;i<30;++i) flags.step({Vector2{-1,0},{}});
+    std::filesystem::remove(path);
+    REQUIRE(appendMatchLog(path,flags,saved,inputs,"test",true));
+    std::ifstream log(path);
+    const auto record=nlohmann::json::parse(log);
+    CHECK(record.at("mode")=="capture_the_flag");
+    CHECK(record.at("winner_slot").is_null());
+    CHECK(record.at("winner_team")=="A");
+    CHECK(record.at("team_scores").at("A")==1);
+    CHECK(record.at("players").at(1).at("team")=="B");
 }

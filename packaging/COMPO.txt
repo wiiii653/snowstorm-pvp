@@ -25,6 +25,8 @@
   In Free for All, knock out your rival to score. Respawns are unlimited.
   In King of the Hill, earn a point per second alone in the solid ring.
   Contests pause capture. Follow the dashed preview when the hill moves.
+  In Capture the Flag, P1/P3 are A and P2/P4 are B. Bring the enemy flag
+  to your base while yours is home. Touch your dropped flag to return it.
   Slide through shots, build cover and think twice before hitting a snowman.
 
   Original synthesized score

@@ -12,6 +12,9 @@ game="$root/bin/snowstorm-pvp"
 if [ "${1:-}" = --koth ]; then
     shift
     printf '%s\n' '{"version":1,"match_mode":"king-of-the-hill","match_preset":"quick"}' > "$session/settings.json"
+elif [ "${1:-}" = --ctf ]; then
+    shift
+    printf '%s\n' '{"version":1,"match_mode":"capture-the-flag","match_preset":"quick"}' > "$session/settings.json"
 else
     printf '%s\n' '{"version":1,"match_mode":"last_snowman_standing","duration_seconds":90}' > "$session/settings.json"
 fi

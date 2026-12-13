@@ -1,5 +1,19 @@
 # AI balance sweep
 
+## Capture the Flag smoke check
+
+Run `build/snowstorm_sweep data /tmp/ctf.csv /tmp/ctf.md 1 0 --ctf frosty-crossroads`
+for one match in each of 48 configurations. The CSV uses A and B for team
+wins and 0 for a draw. Per-slot scores count flags delivered. Team totals
+sum P1/P3 and P2/P4 respectively.
+
+In a seed-zero Release run, A won 4 of 16 duels, all 16 uneven 2v1 matches
+and 8 of 16 matches with four players. These are smoke checks on one map.
+Test both sides with humans before drawing balance conclusions.
+
+The historical runs below predate Capture the Flag. Current unfiltered and
+`--objectives` sweeps also include the new mode.
+
 ## Pacing follow-up
 
 Release build, GNU C++ 15.2.0 on Linux. The follow-up ran 10 matches per

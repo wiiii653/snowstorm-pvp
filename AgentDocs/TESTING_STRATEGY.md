@@ -337,16 +337,22 @@ reset, stable award ties, legacy preference parsing and JSON Lines round-trip.
 Display captures supplement automated checks. The
 [session script](LOCAL_PLAYTEST.md) covers the outstanding human tests.
 
-Pass `--objectives` after the seed to sweep King of the Hill and Last Snowman
-Standing only, or `--koth` for King of the Hill alone. An optional native
-map ID after either switch runs a single map
+Pass `--objectives` after the seed to sweep King of the Hill, Last Snowman
+Standing and Capture the Flag. Use `--koth` or `--ctf` for one mode. CTF CSV
+winners are A, B or 0 for a draw. All winning teammates receive win credit.
+An optional native map ID after any of these switches runs a single map
 with the same cell and seed rules, so a long run can be split by map.
 
 Objective tests include all five native arenas and the LDtk sample for seeded
 hill placement and CPU capture at every difficulty. A two-site fixture verifies
 the warning boundary, the new capturer on the relocation tick and completion
 of banked progress when the original hill returns. Stage packaging also renders
-a frame through `stage.sh --koth` with audio disabled.
+frames through `stage.sh --koth` and `stage.sh --ctf` with audio disabled.
+
+The `[ctf]` tests exercise steals on every map at each difficulty, both flags
+away, manual and timed returns, friendly shots, shared captures, timeout,
+presets and invalid bases. Recap tests check the saved mode and team log.
+
 
 ## Combined rendering
 

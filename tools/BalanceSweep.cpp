@@ -12,7 +12,7 @@ namespace
 {
 using namespace snowstorm;
 constexpr std::array maps{"frosty-crossroads","frosty-clearing","snowfort-courtyard","split-ridge","polar-loop"};
-constexpr std::array modes{"FFA","KotH","LSS"};
+constexpr std::array modes{"FFA","KotH","LSS","CTF"};
 constexpr std::array levels{"Easy","Normal","Hard","Mixed"};
 constexpr std::array presets{"Quick","Standard"};
 
@@ -37,7 +37,7 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
          unsigned matches, unsigned firstSeed, std::string_view filter, std::string_view onlyMap)
 {
     const bool tiny=filter=="--tiny";
-    const std::size_t firstMode=filter.empty() ? 0U : 1U;
+    const std::size_t firstMode=filter.empty() ? 0U : filter=="--ctf" ? 3U : 1U;
     const std::size_t modeEnd=tiny || filter=="--koth" ? 2U : modes.size();
     csv<<"map,mode,slots,difficulty,presents,preset,seed,winner,end_reason,ticks,contested_ticks,score_gap_ticks";
     for (std::size_t slot=1;slot<=maxPlayers;++slot)
@@ -49,6 +49,7 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
           <<", inclusive, per cell. Weather is Dynamic and slides are Classic. "
             "Fixed simulation ticks. Mixed difficulty rotates Easy, Normal and Hard through spawn slots. "
             "Initial spawn IDs follow arena order. Win shares include draws in the denominator. "
+            "CTF records winner A or B and credits each winning teammate. "
             "Power win rates use one observation per player/match with a pickup of that power. "
             "AI-vs-AI results do not replace human playtests.\n\n"
             "| Map | Mode | Players | AI | Gifts | Preset | Slot/spawn wins % | Draw % | Timeout % | Median / P90 s | KO/min | Capture share % | Contested % | LSS median s | Pickups / winner % (Giant, Triple, Shield, Build) | Walls | Flags |\n"
@@ -89,14 +90,16 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
                 const auto result=world.result();
                 const auto winner=hasWinner(result) ? winnerSlot(result)+1 : 0;
                 const auto& stats=world.stats();
-                draws+=winner==0;
+                const bool teamWin=hasTeamWinner(result);
+                const std::string victor=teamWin ? (result==MatchResult::TeamA ? "A" : "B") : std::to_string(winner);
+                draws+=result==MatchResult::Draw;
                 timeouts+=world.endReason()==MatchEnd::TimeLimit;
                 lengths.push_back(world.tick());
                 ticks+=world.tick();
                 contested+=stats.contestedTicks;
                 stalled+=mode!=2 && stats.longestScoreGap>=60*ticksPerSecond;
                 csv<<map<<','<<modes[mode]<<','<<count<<','<<levels[level]<<','<<gifts<<','<<presets[preset]
-                   <<','<<seed<<','<<winner<<','<<matchEndName(world.endReason())<<','<<world.tick()
+                   <<','<<seed<<','<<victor<<','<<matchEndName(world.endReason())<<','<<world.tick()
                    <<','<<stats.contestedTicks<<','<<(mode==2 ? 0 : stats.longestScoreGap);
                 for (std::size_t slot=0;slot<maxPlayers;++slot)
                 {
@@ -104,7 +107,8 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
                     const auto& player=world.players()[slot];
                     const auto& recap=stats.players[slot];
                     spawnIds[slot]=world.arena().spawns[slot].id;
-                    wins[slot]+=winner==slot+1;
+                    const bool won=teamWin ? (flagTeam(slot)==0)==(result==MatchResult::TeamA) : winner==slot+1;
+                    wins[slot]+=won;
                     capture[slot]+=recap.captureTicks;
                     knockouts+=recap.knockedOut;
                     walls+=recap.walls;
@@ -115,7 +119,7 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
                     {
                         pickups[power]+=recap.powers[power];
                         holders[power]+=recap.powers[power]>0;
-                        winningHolders[power]+=recap.powers[power]>0 && winner==slot+1;
+                        winningHolders[power]+=recap.powers[power]>0 && won;
                         csv<<','<<recap.powers[power];
                     }
                     csv<<','<<recap.walls;
@@ -132,7 +136,7 @@ void run(std::ostream& csv, std::ostream& report, const std::filesystem::path& d
                 const double share=100.0*wins[slot]/matches;
                 if (slot) report<<", ";
                 report<<spawnIds[slot]<<": "<<share;
-                spawnFlag|=count==2 ? share<35 || share>65 : share>150.0/count;
+                spawnFlag|=count==2 || mode==3 ? share<35 || share>65 : share>150.0/count;
             }
             report<<" | "<<100.0*draws/matches<<" | "<<100.0*timeouts/matches<<" | "<<median<<" / "<<p90
                   <<" | "<<knockouts*60.0*ticksPerSecond/ticks<<" | ";
@@ -177,16 +181,16 @@ int main(int argc, char** argv)
     {
         if (argc<4 || argc>8)
         {
-            std::cerr<<"Usage: snowstorm_sweep DATA_DIR CSV MARKDOWN [MATCHES_PER_CELL=50] [FIRST_SEED=0] [--tiny|--objectives|--koth [MAP_ID]]\n";
+            std::cerr<<"Usage: snowstorm_sweep DATA_DIR CSV MARKDOWN [MATCHES_PER_CELL=50] [FIRST_SEED=0] [--tiny|--objectives|--koth|--ctf [MAP_ID]]\n";
             return 1;
         }
         const unsigned matches=argc>4 ? number(argv[4]) : 50;
         const unsigned firstSeed=argc>5 ? number(argv[5]) : 0;
         const std::string_view filter=argc>=7 ? argv[6] : "";
-        const bool objectives=filter=="--objectives" || filter=="--koth";
+        const bool objectives=filter=="--objectives" || filter=="--koth" || filter=="--ctf";
         const std::string_view onlyMap=argc==8 ? argv[7] : "";
         if (argc==8 && (!objectives || std::find(maps.begin(),maps.end(),onlyMap)==maps.end()))
-            throw std::invalid_argument("MAP_ID must be a native map and requires --objectives or --koth");
+            throw std::invalid_argument("MAP_ID must be a native map and requires --objectives, --koth or --ctf");
         if (!matches || matches>10000 || firstSeed>std::numeric_limits<unsigned>::max()-(matches-1) || (argc>=7 && filter!="--tiny" && !objectives))
             throw std::invalid_argument("Invalid seed range, match count or mode");
         std::ofstream csv(argv[2]), report(argv[3]);

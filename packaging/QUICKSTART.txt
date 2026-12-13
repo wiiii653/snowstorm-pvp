@@ -27,6 +27,8 @@ Use F2's Quick preset for a five-point, three-minute match.
 F2 > Mode > Last Snowman Standing gives each player three lives. The last
 slot with lives wins. At timeout, remaining lives and then knockouts decide
 the winner. F2 King of the Hill scores one point per second held alone.
+F2 Capture the Flag pairs P1/P3 against P2/P4. Take their flag to your base
+while yours is home. Touch your dropped flag to return it.
 See PLAYTEST.md.
 
 Settings save in $XDG_CONFIG_HOME/snowstorm-pvp/settings.json, or

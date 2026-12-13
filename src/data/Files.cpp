@@ -307,7 +307,8 @@ void validateSettings(const Settings& s)
     }
     if (!validWeatherMode(s.weather) || s.weatherSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Weather mode must be dynamic, clear, rain, snow or blizzard; seed must be 0..2147483647");
-    if ((s.mode!=MatchMode::FreeForAll && s.mode!=MatchMode::KingOfTheHill && s.mode!=MatchMode::LastSnowmanStanding) ||
+    if ((s.mode!=MatchMode::FreeForAll && s.mode!=MatchMode::KingOfTheHill && s.mode!=MatchMode::LastSnowmanStanding &&
+         s.mode!=MatchMode::CaptureTheFlag) ||
         s.objectiveSeed>static_cast<std::uint32_t>(std::numeric_limits<int>::max()))
         fail("Invalid match mode or objective seed");
     validateBindings(s.keyboardBindings);
@@ -334,6 +335,7 @@ Settings parseSettings(std::string_view source)
         Settings s;
         const auto mode=root.value("match_mode",std::string("free-for-all"));
         if (mode=="king-of-the-hill") s.mode=MatchMode::KingOfTheHill;
+        else if (mode=="capture-the-flag") s.mode=MatchMode::CaptureTheFlag;
         else if (mode=="last-snowman-standing" || mode=="last_snowman_standing")
             s.mode=MatchMode::LastSnowmanStanding;
         else if (mode!="free-for-all" && mode!="points") fail("Unknown match_mode");
@@ -419,14 +421,14 @@ Settings parseSettings(std::string_view source)
         s.scoreLimit=root.contains("score_limit") ? integer(root.at("score_limit")) :
             presetScore(s.mode,MatchPreset::Standard,s.playerCount);
         if (root.contains("duration_seconds")) s.durationSeconds=integer(root.at("duration_seconds"));
-        if (s.mode==MatchMode::KingOfTheHill)
+        if (s.mode==MatchMode::KingOfTheHill || s.mode==MatchMode::CaptureTheFlag)
         {
             const auto preset=root.value("match_preset",std::string{});
             if (preset=="quick") applyMatchPreset(s,MatchPreset::Quick);
             else if (preset=="standard") applyMatchPreset(s,MatchPreset::Standard);
             else if (preset=="custom") applyMatchPreset(s,MatchPreset::Custom);
             else if (!preset.empty()) fail("Unknown match_preset");
-            else if (root.contains("score_limit"))
+            else if (s.mode==MatchMode::KingOfTheHill && root.contains("score_limit"))
             {
                 // Only complete two-player pairs denoted presets in older saves.
                 const auto legacy=root.contains("duration_seconds") ?
@@ -585,10 +587,11 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"display_style",displayStyleIds.at(static_cast<std::size_t>(s.displayStyle))},
         {"ui_scale",s.uiScale},{"music_volume",s.musicVolume},{"effects_volume",s.effectsVolume},
         {"keyboard_bindings",std::move(keyboard)},{"controller_bindings",std::move(pads)},
-        {"match_mode",s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" :
+        {"match_mode",s.mode==MatchMode::CaptureTheFlag ? "capture-the-flag" :
+            s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" :
             s.mode==MatchMode::LastSnowmanStanding ? "last-snowman-standing" : "free-for-all"},
         {"objective_seed",s.objectiveSeed}};
-    if (s.mode==MatchMode::KingOfTheHill)
+    if (s.mode==MatchMode::KingOfTheHill || s.mode==MatchMode::CaptureTheFlag)
     {
         const auto preset=matchPreset(s);
         root["match_preset"]=preset==MatchPreset::Quick ? "quick" :

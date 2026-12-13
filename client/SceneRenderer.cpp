@@ -270,32 +270,31 @@ void reticle(sf::RenderTarget& surface,V aim,C color,std::size_t index)
     mesh.flush(surface);
 }
 
-void objectiveRing(ArenaPixels& target, snowstorm::Vector2 center, C accent, bool preview)
+void objectiveRing(ArenaPixels& target, snowstorm::Vector2 center, C accent, bool preview,
+                   float radius=snowstorm::World::hillRadius)
 {
-
-    using namespace snowstorm;
     constexpr int segments=144;
     for (int n=0;n<segments;++n)
     {
         if (preview && n%8>=4) continue;
         const float angle=n*6.2831853F/segments;
-        const auto point=project(center.x+std::cos(angle)*World::hillRadius,
-                                 center.y+std::sin(angle)*World::hillRadius);
+        const auto point=project(center.x+std::cos(angle)*radius,
+                                 center.y+std::sin(angle)*radius);
         rect(target,point-V{2,1},{5,3},ink);
     }
     for (int n=0;n<segments;++n)
     {
         if (preview && n%8>=4) continue;
         const float angle=n*6.2831853F/segments;
-        const auto point=project(center.x+std::cos(angle)*World::hillRadius,
-                                 center.y+std::sin(angle)*World::hillRadius);
+        const auto point=project(center.x+std::cos(angle)*radius,
+                                 center.y+std::sin(angle)*radius);
         rect(target,point-V{1,0},{3,1},n%12<3 ? white : n%12<6 ? C(238,69,87) : accent);
     }
     if (!preview)
     {
         for (const V axis : {V{1,0},V{-1,0},V{0,1},V{0,-1}})
         {
-            const V p=project(center.x+axis.x*World::hillRadius,center.y+axis.y*World::hillRadius);
+            const V p=project(center.x+axis.x*radius,center.y+axis.y*radius);
             for (int y=-3;y<=3;++y)
             {
                 const float half=3-std::abs(y);
@@ -307,6 +306,27 @@ void objectiveRing(ArenaPixels& target, snowstorm::Vector2 center, C accent, boo
             rect(target,p-V{0,1},{1,1},white);
         }
     }
+}
+
+constexpr std::array<C,2> flagColors{C(101,221,255),C(255,209,94)};
+
+void drawFlag(ArenaPixels& target, const snowstorm::Flag& flag, std::size_t team)
+{
+    const auto base=project(flag.home.x,flag.home.y);
+    // Keep an empty base labelled even when its flag is away.
+    const V badge{base.x,std::min(base.y+3,324.F)};
+    rect(target,badge-V{6,0},{13,11},ink);
+    text(target,team==0 ? "A" : "B",badge+V{-2,2},flagColors[team]);
+    const auto feet=project(flag.position.x,flag.position.y);
+    const float height=flag.carrier ? 35 : flag.returnAt ? 16 : 27;
+    const V pole{std::clamp(feet.x+(feet.x<590 ? 13 : -32),2.F,618.F),feet.y-height};
+    rect(target,pole-V{1,1},{4,height+2},ink);
+    rect(target,pole,{2,height},white);
+    rect(target,pole+V{2,0},{17,14},ink);
+    rect(target,pole+V{3,1},{15,12},flagColors[team]);
+    rect(target,pole+V{3,1},{15,2},white);
+    rect(target,pole+V{15,4},{3,6},ink);
+    text(target,team==0 ? "A" : "B",pole+V{7,4},ink);
 }
 
 void gift(ArenaPixels& target, const snowstorm::Present& present, snowstorm::Tick tick,
@@ -1012,6 +1032,10 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("F4 ACCESSIBILITY REBINDS CONTROLS AND SETS VOLUME AND UI SIZE");
     paragraphs.push_back("F5 PLAYERS GIVES EACH PLAYER A DIFFERENT OUTFIT COLOUR");
     paragraphs.push_back("RELEASE CONTROLS AFTER START OR RESUME / SHARED KEYBOARDS MAY MISS HELD KEYS");
+    paragraphs.push_back("CAPTURE THE FLAG / TEAM A P1 P3 / TEAM B P2 P4 / NO FRIENDLY FIRE");
+    paragraphs.push_back("TOUCH THEIR FLAG AND BRING IT TO YOUR BASE WITH YOUR FLAG HOME");
+    paragraphs.push_back("KO DROPS THE FLAG / TOUCH YOURS TO RETURN IT OR WAIT TEN SECONDS");
+    paragraphs.push_back("THE HUD SHOWS EACH TEAM SCORE AND ITS FLAG AT HOME / CARRIER / RETURN TIME");
     paragraphs.push_back("FREE FOR ALL SCORES ONE POINT PER OPPONENT ELIMINATION");
     paragraphs.push_back("KING OF THE HILL / EARN ONE POINT PER SECOND ALONE IN THE SOLID RING");
     paragraphs.push_back("CONTESTING PAUSES CAPTURE / YOU KEEP PARTIAL PROGRESS / KNOCKOUTS DO NOT SCORE");
@@ -1144,7 +1168,8 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
     auto& face=menuTarget(target);
     panel(face,{36,104},{568,234});
     rect(face,{176,83},{288,18},C(12,21,49));
-    centered(face,settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" :
+    centered(face,settings.mode==MatchMode::CaptureTheFlag ? "CAPTURE THE FLAG" :
+             settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" :
              settings.mode==MatchMode::LastSnowmanStanding ? "LAST SNOWMAN STANDING" : "LOCAL SNOWBALL SHOWDOWN",85,C(224,251,255),2);
 
     if (settings.playerCount==2)
@@ -1329,6 +1354,13 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     for (std::size_t slot=0;slot<world.players().size();++slot)
         accents[slot]=playerAccent(overlay.players[slot]);
     if (effects) drawImpactLayer(target,world,overlay.particles,bursts,accents);
+    if (world.captureTheFlag())
+        for (std::size_t team=0;team<2;++team)
+        {
+            const auto& flag=world.flags()[team];
+            objectiveRing(scenery,flag.home,flagColors[team],!flag.atHome(),World::flagRadius);
+            if (flag.returnAt) objectiveRing(scenery,flag.position,flagColors[team],false,World::flagRadius);
+        }
     if (const auto& hill=world.hill())
     {
         if (world.hillMoveImminent())
@@ -1429,6 +1461,9 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             rect(target, p+offset, {2,2}, white);
     }
     drawPrecipitation(target,world,weather,true,effects);
+    if (world.captureTheFlag())
+        for (std::size_t team=0;team<2;++team) drawFlag(scenery,world.flags()[team],team);
+    scenery.flush(target);
     TagLayout layout;
     if (const auto& hill=world.hill())
     {
@@ -1442,6 +1477,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     const bool largeWarning=world.hillMoveImminent() && overlay.uiScale==2;
     const int duelPopupTop=largeWarning ? 98 : 80;
     if (largeWarning) layout.reserveHeader(235,405,98);
+    if (world.captureTheFlag()) layout.reserveHeader(230,410,80);
     if (world.players().size()==2)
     {
         if (feedback[0].scorePop>0 || feedback[1].scorePop>0)
@@ -1493,7 +1529,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             return;
         }
         const auto& profile=overlay.players[i];
-        const auto label=playerLabel(i,profile);
+        const auto label=(world.captureTheFlag() ? flagTeam(i)==0 ? "A " : "B " : "")+playerLabel(i,profile);
         const float half=label.size()*3.0F+2;
         const auto box=layout.place(x,y,std::max(30,static_cast<int>(half*2)),18,false);
         const V base{static_cast<float>(box.x+box.width/2),static_cast<float>(box.y+55)};
@@ -1555,7 +1591,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         const bool duel=world.players().size()==2;
         const bool wide=!duel && overlay.uiScale==2;
         panel(target,wide ? V{12,105} : V{52,105},wide ? V{616,164} : V{536,150});
-        const std::string_view heading=world.hill() ? "KING OF THE HILL" :
+        const std::string_view heading=world.captureTheFlag() ? "CAPTURE THE FLAG" :
+            world.hill() ? "KING OF THE HILL" :
             world.rules().mode==MatchMode::LastSnowmanStanding ? "LAST SNOWMAN STANDING" : "SNOWBALL SHOWDOWN";
         drawMenuHeading(target,heading,{320-9.0F*heading.size(),116},2);
         for (std::size_t slot=0;slot<world.players().size();++slot)
@@ -1569,6 +1606,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             constexpr std::array<float,maxPlayers> wideCenters{81,196,444,559};
             const float x=duel ? (slot==0 ? 176.0F : 464.0F) : wide ? wideCenters[slot] : centers[slot];
             const int scale=duel ? 2 : overlay.uiScale;
+            if (world.captureTheFlag())
+                text(target,flagTeam(slot)==0 ? "TEAM A" : "TEAM B",{x-18,137},flagColors[flagTeam(slot)]);
             portrait.setPosition({x-28,146});
             target.draw(portrait);
             const auto label=wide ? "P"+std::to_string(slot+1) : playerLabel(slot,profile);
@@ -1601,7 +1640,12 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             default: return "TIME LIMIT REACHED";
             }
         };
-        if (hasWinner(result))
+        if (hasTeamWinner(result))
+        {
+            const auto team=result==MatchResult::TeamA ? 0U : 1U;
+            centered(face,team==0 ? "TEAM A WINS" : "TEAM B WINS",54,flagColors[team],2);
+        }
+        else if (hasWinner(result))
         {
             const auto winner=winnerSlot(result);
             const auto& profile=overlay.players[winner];
@@ -1616,14 +1660,16 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         }
         else centered(face,"MATCH DRAW",54,white,2);
         centered(face,reason(),76,blue,scale);
-        centered(face,survival ? "LAST SNOWMAN STANDING" :
+        centered(face,world.captureTheFlag() ? "CAPTURE THE FLAG / A "+std::to_string(world.teamScore(0))+
+                 "   B "+std::to_string(world.teamScore(1)) :
+                 survival ? "LAST SNOWMAN STANDING" :
                  world.hill() ? "KING OF THE HILL / FIRST TO "+std::to_string(world.rules().scoreLimit) : "FREE FOR ALL",94,snow,scale);
 
         rect(face,{34,111},{572,112},C(10,21,45));
         using RecapRow=std::array<std::string,9>;
         std::array<RecapRow,maxPlayers+1> table;
-        table[0]={"PLAYER",survival ? "LIFE" : "PTS","HITS","ACC","KO","WALL","DODGE","GIFT",
-                  survival ? "TIME" : world.hill() ? "HILL" : ""};
+        table[0]={"PLAYER",survival ? "LIFE" : world.captureTheFlag() ? "CAP" : "PTS","HITS","ACC","KO","WALL","DODGE","GIFT",
+                  survival ? "TIME" : world.hill() ? "HILL" : world.captureTheFlag() ? "TEAM" : ""};
         for (std::size_t slot=0;slot<world.players().size();++slot)
         {
             const auto& player=world.players()[slot];
@@ -1638,7 +1684,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 std::to_string(static_cast<unsigned>(stat.accuracy()*100+.5))+"%",
                 std::to_string(stat.knockouts)+"/"+std::to_string(stat.knockedOut),
                 std::to_string(stat.walls),std::to_string(stat.dodges),std::to_string(stat.presents()),
-                survival || world.hill() ? seconds : ""};
+                survival || world.hill() ? seconds : world.captureTheFlag() ? flagTeam(slot)==0 ? "A" : "B" : ""};
         }
         // Measure once for the whole table. Large glyphs are ten pixels wide,
         // so an eleven-pixel advance still leaves a clear pixel between them.
@@ -1812,8 +1858,9 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
                                  int selected, std::string_view status, bool preserveBackground,
                                  const std::array<std::string,maxPlayers>& controllers) const
 {
+    const bool flags=settings.mode==MatchMode::CaptureTheFlag;
     const auto slotLabel=[&](std::size_t slot) {
-        const auto prefix="P"+std::to_string(slot+1)+"  ";
+        const auto prefix="P"+std::to_string(slot+1)+(flags ? flagTeam(slot)==0 ? " TEAM A  " : " TEAM B  " : "  ");
         if (slot>=settings.playerCount) return prefix+"INACTIVE";
         if (settings.type(slot)==Opponent::Computer) return prefix+"CPU "+std::string(difficultyName(settings.aiLevel(slot)));
         if (settings.keyboard(slot)) return prefix+"HUMAN / KEYBOARD";
@@ -1826,14 +1873,14 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
     if (selectedPreset!=MatchPreset::Custom)
     {
         preset=selectedPreset==MatchPreset::Quick ? "QUICK / " : "STANDARD / ";
-        if (!survival) preset+=std::to_string(settings.scoreLimit)+" PTS / ";
+        if (!survival) preset+=std::to_string(settings.scoreLimit)+(flags ? " FLAGS / " : " PTS / ");
         preset+=std::to_string(settings.durationSeconds/60)+" MIN";
     }
     std::vector<std::string> rows{
-        std::string("MODE  ")+(survival ? "LAST SNOWMAN STANDING" : settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" : "FREE FOR ALL"),
+        std::string("MODE  ")+(flags ? "CAPTURE THE FLAG" : survival ? "LAST SNOWMAN STANDING" : settings.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" : "FREE FOR ALL"),
         "MATCH PRESET  "+preset,
         "ARENA  "+std::filesystem::path(settings.map).filename().string(),
-        "SCORE LIMIT  "+std::to_string(settings.scoreLimit),
+        (flags ? "CAPTURE LIMIT  " : "SCORE LIMIT  ")+std::to_string(settings.scoreLimit),
         "MATCH SECONDS  "+std::to_string(settings.durationSeconds),
         "PLAYER COUNT  "+std::to_string(settings.playerCount),
         slotLabel(0),slotLabel(1),slotLabel(2),slotLabel(3),
@@ -1851,9 +1898,13 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
     if (row==SetupRow::Mode && status=="CHANGES START A NEW MATCH")
     {
         if (settings.mode==MatchMode::KingOfTheHill) status="HOLD THE RING ALONE / 1 POINT PER SECOND";
+        else if (flags) status="STEAL THEIR FLAG / SCORE WITH YOURS HOME";
         else if (survival) status="THREE LIVES / LIVES THEN KOS AT TIME";
         else status="KNOCK OUT OPPONENTS TO SCORE";
     }
+    if (flags && row==SetupRow::PlayerCount && status=="CHANGES START A NEW MATCH")
+        status=settings.playerCount==3 ? "2 VS 1 / P1 AND P3 AGAINST P2" :
+            settings.playerCount==4 ? "2 VS 2 / P1 AND P3 AGAINST P2 AND P4" : "1 VS 1 / P1 AGAINST P2";
     if (row==SetupRow::Arena && status=="CHANGES START A NEW MATCH")
     {
         const auto map=std::filesystem::path(settings.map).filename();

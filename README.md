@@ -3,6 +3,22 @@
 A pixel-art snowball battle for two to four players on one screen. Play against
 friends or the computer, build snow forts and dodge return fire from angry snowmen.
 
+## Capture the Flag
+
+Press **F2**, then **Left** once from Free for All and **Enter** to play.
+In the stage kit, run `./stage.sh --ctf` and press Enter or A for a Quick match.
+
+- **Team A** has P1 and P3. **Team B** has P2 and P4. Choose two or four
+  players for even teams. Three players gives P1 and P3 a 2v1 against P2.
+- Touch the other team's flag and bring it to your base. Your flag must be
+  home to score. Friendly snowballs pass through teammates.
+- A knockout drops the flag. Touch your own dropped flag to return it or
+  pick up the opposing flag to continue a run. It returns after ten seconds
+  if left alone. The HUD shows each team's score and its flag's location
+  as HOME, a carrier slot, or a return countdown.
+- Quick is first to two captures in three minutes. Standard is first to
+  three in five minutes. At time, the higher score wins and ties draw.
+
 ## King of the Hill
 
 Press **F2**, select **King of the Hill** on the first row with Left/Right and
@@ -75,7 +91,7 @@ or 15 points in 180 seconds. Standard requires 60, 40 or 30 in 300 seconds.
 On Linux, use a configured Release build with the client and tests enabled.
 Run `tools/playtest.sh build` on a graphical desktop or
 `xvfb-run -a tools/playtest.sh build` with Xvfb. The script builds, runs CTest,
-packages and extracts the game, validates maps, saves all three modes and renders
+packages and extracts the game, validates maps, saves all four modes and renders
 three HUD previews. The printed folder contains the archive, checksum, check
 log and extracted game. From its `snowstorm-playtest` subfolder run
 `bin/snowstorm-pvp --settings "$PWD/playtest.json"` for isolated settings.
@@ -235,7 +251,7 @@ Focus loss pauses the game;
 press Escape to resume, releasing movement keys before controlling players again.
 Players currently pass through each other; trees, snowmen, and snow walls block movement.
 Close the window to exit. Snowballs deal 1 damage; 3 hits eliminate a player.
-In Free for All and King of the Hill, respawn takes 3 seconds and grants 1 second of protection, which ends if that
+In Free for All, Capture the Flag and King of the Hill, respawn takes 3 seconds and grants 1 second of protection, which ends if that
 player throws or builds. A throw has a 0.5-second cooldown; holding F/K repeats
 at this cadence by default. F2 can select Press Only. Fresh presses can spend
 rapid slide shots; holding never bypasses the normal firing cooldown.

@@ -116,8 +116,8 @@ palettes and three cap treatments. Slot labels, reticle shapes and marker counts
 identify players. Legacy outfit-only settings migrate into profiles. Saving
 preserves the current match and its input release gate.
 
-F2 opens on Mode and supports two to four local slots in Free for All (default), King of the Hill
-and Last Snowman Standing. Each slot can use human input or its own AI difficulty.
+F2 opens on Mode and supports two to four local slots in Free for All (default), King of the Hill,
+Last Snowman Standing and Capture the Flag. Each slot can use human input or its own AI difficulty.
 P1/P2 retain their keyboard schemes and default pad behavior. Controller slots
 accept Start/Options joins. Legacy maps can generate deterministic extra spawns.
 The World owns seeded hills, capture points, presents, timed powers and survival
@@ -129,6 +129,12 @@ respawns while lives remain. At timeout and simultaneous final eliminations,
 compare lives (before the final tick for simultaneous eliminations) then
 knockouts, with exact ties drawing. The match-point indicator covers all modes. Pause and results hide
 transient HUD notices.
+
+In Capture the Flag, A is P1/P3 and B is P2/P4. The first two spawns are
+bases. Friendly shots pass through allies. A carrier scores only with the
+home flag present. Knockouts drop flags for recovery, pickup or a 300-tick
+auto-return. Team totals sum personal captures. Quick is 2/180 and Standard
+is 3/300. The stage launcher and snowstorm_sweep accept --ctf.
 
 F6, --demo or 20 idle seconds at the animated title starts an isolated 2–4 bot
 exhibition using the chosen mode and arena. Linux playtest, competition and

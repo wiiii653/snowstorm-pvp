@@ -11,7 +11,7 @@ Enter/A on the Players row opens the profile editor. Saving there returns to
 setup and preserves the current match. An invalid map or failed settings save
 keeps the existing match intact and the draft open.
 
-Options are arena, score limit (1..50 in Free for All, 1..100 in King of the Hill), duration (30..1800 seconds in 30-second
+Options are arena, score limit (1..50 in Free for All and Capture the Flag, 1..100 in King of the Hill), duration (30..1800 seconds in 30-second
 steps), movement/aim radial deadzones (0..50%), combat animations, and window
 pixel scale (1..4). The default remains 10 points / 300 seconds / 18% movement /
 22% aim / animations on / 2x window size. The default arena is Frosty Crossroads;
@@ -26,6 +26,12 @@ choose Human/Controller or a CPU level. F2 shows unassigned controller slots.
 Press Start/Options on an idle mapped controller to fill a vacancy, then release
 the controls. Required pads must be assigned to start. Two-player title
 Left/Right still toggles P2 Human/Computer for the session.
+
+Capture the Flag uses the first two spawns in ID order as bases. They must be
+more than 1.7 units apart, with a shared route from all spawns. No extra map
+fields are needed. Quick selects two captures in 180 seconds and Standard
+three in 300. Presets save as `match_preset` and custom limits are independent
+of player count. An omitted score defaults to three.
 
 Last Snowman Standing hides the score row. Its presets select Quick (180 seconds)
 or Standard (300 seconds). Free for All uses Quick (5 points/180 seconds) and
@@ -75,10 +81,10 @@ use those defaults. `opponent` is
 settings without this field continue to select Human. Only `version: 1` is required;
 omitted fields use defaults. `level` is an optional LDtk level identifier.
 
-The first row in F2, **Mode**, selects Free for All, King of the Hill, or Last Snowman Standing.
-`match_mode` saves `free-for-all` (default), `king-of-the-hill`, or
-`last-snowman-standing`. Legacy `points` and `last_snowman_standing` still load. The optional strict boolean `present_drops` overrides the
-mode default. When omitted, drops are on in King of the Hill and off in both
+The first row in F2, **Mode**, selects Free for All, King of the Hill, Last Snowman Standing or Capture the Flag.
+`match_mode` saves `free-for-all` (default), `king-of-the-hill`,
+`last-snowman-standing` or `capture-the-flag`. Legacy `points` and `last_snowman_standing` still load. The optional strict boolean `present_drops` overrides the
+mode default. When omitted, drops are on in King of the Hill and off in all
 other modes. Changing Mode in F2 restores that mode's default until toggled.
 `objective_seed` is an optional integer from 0 to 2147483647 (default 0).
 It seeds both objective sequences independently of `weather_seed`.
@@ -307,3 +313,6 @@ The optional boolean `match_log` defaults to false when absent, including in
 legacy settings. F4 saves it with the other local preferences. The client
 `--match-log` flag enables logging for that run without editing the preference.
 Completed local matches append to `matches.jsonl` beside the settings file.
+For `capture_the_flag`, `winner_slot` is null. The log adds `winner_team` (A,
+B or null for a draw), `team_scores` keyed by letter and each player's
+`team`. A player's `score` counts personal captures.

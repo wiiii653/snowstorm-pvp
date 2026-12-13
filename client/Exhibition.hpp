@@ -59,7 +59,7 @@ public:
         constexpr std::array weather{WeatherMode::Snow,WeatherMode::Blizzard,WeatherMode::Rain};
         rules.weather=weather[next_];
         rules.duration=30*ticksPerSecond;
-        rules.scoreLimit=5;
+        rules.scoreLimit=rules.mode==MatchMode::CaptureTheFlag ? 1 : 5;
         match_.emplace(arena,rules);
         next_=(next_+1)%weather.size();
         elapsed_=0;
