@@ -64,6 +64,25 @@ struct Settings
     std::string level; // Optional LDtk level identifier.
     [[nodiscard]] MatchRules matchRules() const;
 };
+enum class MatchPreset { Quick, Standard, Custom };
+[[nodiscard]] constexpr int presetScore(MatchMode mode, MatchPreset preset) noexcept
+{
+    const int standard=mode==MatchMode::KingOfTheHill ? 60 : 10;
+    return preset==MatchPreset::Quick ? standard/2 : standard;
+}
+[[nodiscard]] constexpr int maxScoreLimit(MatchMode mode) noexcept
+{
+    return mode==MatchMode::KingOfTheHill ? 100 : 50;
+}
+[[nodiscard]] constexpr MatchPreset matchPreset(MatchMode mode, int score, int seconds) noexcept
+{
+    const bool survival=mode==MatchMode::LastSnowmanStanding;
+    if (seconds==180 && (survival || score==presetScore(mode,MatchPreset::Quick))) return MatchPreset::Quick;
+    if (seconds==300 && (survival || score==presetScore(mode,MatchPreset::Standard))) return MatchPreset::Standard;
+    return MatchPreset::Custom;
+}
+void applyMatchPreset(Settings& settings, MatchPreset preset);
+void changeMatchMode(Settings& settings, MatchMode mode);
 void validateSettings(const Settings& settings);
 [[nodiscard]] Arena parseArena(std::string_view source, std::string_view level = {});
 [[nodiscard]] Arena loadArena(const std::filesystem::path& path, std::string_view level = {});

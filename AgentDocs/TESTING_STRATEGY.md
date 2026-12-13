@@ -336,3 +336,7 @@ Recap tests exercise accepted throws, damage, slide negation, objective events,
 reset, stable award ties, legacy preference parsing and JSON Lines round-trip.
 Display captures supplement automated checks. The
 [session script](LOCAL_PLAYTEST.md) covers the outstanding human tests.
+
+Pass `--objectives` after the seed to sweep King of the Hill and Last Snowman
+Standing only. An optional native map ID after that switch runs a single map
+with the same cell and seed rules, so a long run can be split by map.

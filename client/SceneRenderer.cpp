@@ -956,9 +956,11 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("SHOOT LIT BULBS TO DUCK / OPPONENT SHOTS PASS OVER YOU");
     paragraphs.push_back("PROVOKED SNOWMEN AIM AT YOUR OLD POSITION / MOVE AWAY");
     if (settings.mode==MatchMode::LastSnowmanStanding)
-        paragraphs.push_back("ONE LIFE / LAST SURVIVOR OR MOST HEALTH AT TIME WINS / TIED HEALTH DRAWS");
+        paragraphs.push_back("THREE LIVES / LAST SURVIVOR WINS / AT TIME COUNT LIVES THEN KOS");
     else
         paragraphs.push_back("RESPAWN SHIELD LASTS ONE SECOND / THROW OR BUILD ENDS IT");
+    if (settings.mode==MatchMode::KingOfTheHill)
+        paragraphs.push_back("HOLD THE HILL ALONE FOR ONE POINT PER SECOND / CONTESTING PAUSES BANKED PROGRESS");
     paragraphs.push_back("F2 MATCH SETUP: CHOOSE TWO TO FOUR PLAYERS AND EACH SLOT INPUT OR AI LEVEL");
     paragraphs.push_back("P3 AND P4 HUMANS USE PADS / START OR OPTIONS ON AN IDLE PAD JOINS AN OPEN SLOT");
     paragraphs.push_back("F5 OPENS PLAYERS / SAVE NAMES OUTFITS AND CAPS");
@@ -1249,7 +1251,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         if (p.health == 0)
         {
             const auto feet = project(p.position.x,p.position.y);
-            if (world.rules().mode==MatchMode::LastSnowmanStanding) continue;
+            if (world.rules().mode==MatchMode::LastSnowmanStanding && p.lives==0) continue;
             const auto seconds = p.respawnAt>world.tick()
                 ? (p.respawnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
             const bool duel=world.players().size()==2;
@@ -1394,11 +1396,11 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                  world.hill() ? "KING OF THE HILL" : "FREE FOR ALL",94,snow,scale);
 
         rect(target,{34,111},{580,112},ink);
-        constexpr std::array<float,9> columns{40,213,268,321,366,411,475,536,590};
-        constexpr std::array<float,9> widths{156,36,64,48,48,48,60,48,60};
+        constexpr std::array<float,9> columns{40,216,269,323,375,418,477,536,590};
+        constexpr std::array<float,9> widths{156,48,64,48,48,48,60,48,60};
         const std::array<std::string_view,9> headers{
-            "PLAYER",survival ? "HP" : "PTS","HITS","ACC","KO","WALL","DODGE","GIFT",
-            survival ? "LIFE" : world.hill() ? "HILL" : ""};
+            "PLAYER",survival ? "LIFE" : "PTS","HITS","ACC","KO","WALL","DODGE","GIFT",
+            survival ? "TIME" : world.hill() ? "HILL" : ""};
         const auto cell=[&](std::size_t column,std::string_view value,float y,sf::Color color)
         {
             const int size=value.size()*6*scale>widths[column] ? 1 : scale;
@@ -1416,7 +1418,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 std::to_string((timeTicks%ticksPerSecond)*10/ticksPerSecond);
             const std::array values{
                 playerLabel(slot,overlay.players[slot]),
-                std::to_string(survival ? player.health : player.score),
+                std::to_string(survival ? player.lives : player.score),
                 std::to_string(stat.hits)+"/"+std::to_string(stat.throws),
                 std::to_string(static_cast<unsigned>(stat.accuracy()*100+.5))+"%",
                 std::to_string(stat.knockouts)+"/"+std::to_string(stat.knockedOut),
@@ -1424,7 +1426,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 survival || world.hill() ? seconds : ""};
             for (std::size_t col=0;col<values.size();++col) cell(col,values[col],y,col==0 ? accents[slot] : white);
         }
-        centered(target,survival ? "HITS / THROWS     KO / KO TAKEN     LIFE IN SECONDS" :
+        centered(target,survival ? "HITS / THROWS     KO / KO TAKEN     SURVIVAL IN SECONDS" :
                  world.hill() ? "HITS / THROWS     KO / KO TAKEN     HILL IN SECONDS" :
                  "HITS / THROWS     KO / KO TAKEN",226,blue);
         constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
@@ -1446,7 +1448,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
                 text(target,label,{290,264+16.0F*i},accents[award.slot],scale);
             }
         }
-        text(target,"ENTER A SELECT / ESC B TITLE",{273,321},blue,scale);
+        text(target,"ENTER A SELECT / ESC B TITLE",{264,321},blue,scale);
 
     }
     if (!overlay.backgroundOnly && paused && world.result()==MatchResult::Playing)
@@ -1562,10 +1564,14 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         return prefix+"HUMAN / "+controllers[slot];
     };
     const bool survival=settings.mode==MatchMode::LastSnowmanStanding;
-    const std::string preset=settings.durationSeconds==180 && (survival || settings.scoreLimit==5) ?
-        (survival ? "QUICK / 3 MIN" : "QUICK / 5 PTS / 3 MIN") :
-        settings.durationSeconds==300 && (survival || settings.scoreLimit==10) ?
-        (survival ? "STANDARD / 5 MIN" : "STANDARD / 10 PTS / 5 MIN") : "CUSTOM";
+    const auto selectedPreset=matchPreset(settings.mode,settings.scoreLimit,settings.durationSeconds);
+    std::string preset="CUSTOM";
+    if (selectedPreset!=MatchPreset::Custom)
+    {
+        preset=selectedPreset==MatchPreset::Quick ? "QUICK / " : "STANDARD / ";
+        if (!survival) preset+=std::to_string(settings.scoreLimit)+" PTS / ";
+        preset+=std::to_string(settings.durationSeconds/60)+" MIN";
+    }
     std::vector<std::string> rows{
         "MATCH PRESET  "+preset,
         "ARENA  "+std::filesystem::path(settings.map).filename().string(),
@@ -1586,7 +1592,7 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
     if (survival) rows.erase(rows.begin()+static_cast<int>(SetupRow::Score));
     const auto row=setupRow(selected,settings.mode);
     if (row==SetupRow::Mode && survival && status=="CHANGES START A NEW MATCH")
-        status="ONE LIFE / MOST HEALTH WINS AT TIME";
+        status="THREE LIVES / LIVES THEN KOS AT TIME";
     if (row==SetupRow::Arena && status=="CHANGES START A NEW MATCH")
     {
         const auto map=std::filesystem::path(settings.map).filename();

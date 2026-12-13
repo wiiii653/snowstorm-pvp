@@ -360,11 +360,9 @@ int run(int argc, char* argv[])
         switch (snowstorm::setupRow(menu.selected,draft.mode))
         {
         case Row::Preset:
-            if (draft.mode==snowstorm::MatchMode::LastSnowmanStanding)
-                draft.durationSeconds=draft.durationSeconds==180 ? 300 : 180;
-            else if (draft.scoreLimit==5 && draft.durationSeconds==180)
-            { draft.scoreLimit=10; draft.durationSeconds=300; }
-            else { draft.scoreLimit=5; draft.durationSeconds=180; }
+            snowstorm::applyMatchPreset(draft,
+                snowstorm::matchPreset(draft.mode,draft.scoreLimit,draft.durationSeconds)==snowstorm::MatchPreset::Quick ?
+                snowstorm::MatchPreset::Standard : snowstorm::MatchPreset::Quick);
             break;
         case Row::Arena:
         {
@@ -374,7 +372,7 @@ int run(int argc, char* argv[])
             draft.level.clear();
             break;
         }
-        case Row::Score: draft.scoreLimit=std::clamp(draft.scoreLimit+direction,1,50); break;
+        case Row::Score: draft.scoreLimit=std::clamp(draft.scoreLimit+direction,1,snowstorm::maxScoreLimit(draft.mode)); break;
         case Row::Duration: draft.durationSeconds=std::clamp(draft.durationSeconds+direction*30,30,1800); break;
         case Row::PlayerCount: draft.playerCount=static_cast<std::size_t>(2+(static_cast<int>(draft.playerCount)-2+direction+3)%3); break;
         case Row::P1: case Row::P2: case Row::P3: case Row::P4:
@@ -384,9 +382,8 @@ int run(int argc, char* argv[])
             break;
         }
         case Row::Mode:
-            draft.mode=static_cast<snowstorm::MatchMode>((static_cast<int>(draft.mode)+direction+3)%3);
+            snowstorm::changeMatchMode(draft,static_cast<snowstorm::MatchMode>((static_cast<int>(draft.mode)+direction+3)%3));
             menu.selected=static_cast<int>(Row::Mode)-(draft.mode==snowstorm::MatchMode::LastSnowmanStanding ? 1 : 0);
-            draft.presentDrops.reset();
             break;
         case Row::Drops: draft.presentDrops=!draft.presentDrops.value_or(draft.mode==snowstorm::MatchMode::KingOfTheHill); break;
         case Row::Weather: draft.weather=static_cast<snowstorm::WeatherMode>((static_cast<int>(draft.weather)+direction+5)%5); break;

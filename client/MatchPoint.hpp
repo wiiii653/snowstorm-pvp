@@ -30,12 +30,12 @@ inline unsigned matchPointMask(const World& world) noexcept
         unsigned living=0, vulnerable=0, survivors=0;
         for (std::size_t slot=0;slot<players.size();++slot)
         {
-            if (players[slot].health>0)
+            if (players[slot].lives>0)
             {
                 living|=1U<<slot;
                 ++survivors;
             }
-            if (players[slot].health==1 && players[slot].power.kind!=PowerUp::FrostShield)
+            if (players[slot].lives==1 && players[slot].health==1 && players[slot].power.kind!=PowerUp::FrostShield)
                 vulnerable|=1U<<slot;
         }
         if (survivors!=2 || !vulnerable) return 0;

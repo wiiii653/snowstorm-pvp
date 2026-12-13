@@ -1,5 +1,47 @@
 # AI balance sweep
 
+## Pacing follow-up
+
+Release build, GNU C++ 15.2.0 on Linux. The follow-up ran 10 matches per
+cell using seeds 100–109, for 4,800 matches across the 480 KotH and Last
+Snowman cells. FFA was outside this run. The same five maps, slot counts,
+difficulty groups, presets, gifts settings and Dynamic weather were used.
+
+```sh
+build-local/snowstorm_sweep data /tmp/petrel-pacing.csv /tmp/petrel-pacing.md 10 100 --objectives
+build-local/snowstorm_sweep data /tmp/petrel-pacing-polar.csv /tmp/petrel-pacing-polar.md 10 100 --objectives polar-loop
+```
+
+The first process was stopped after ten minutes. The comparison uses its four
+complete maps and the full Polar Loop shard, discarding the partial Polar Loop
+output from the first process. Coverage was checked for every cell and seed.
+
+Durations are in seconds. Before uses three matches per cell (seeds 100–102)
+and after uses ten. The original run and its per-cell rows follow below.
+AI-vs-AI results do not replace human playtests.
+
+| Mode | Preset | Before median / P90 | Before timeout | Before draw | After median / P90 | After timeout | After draw |
+|---|---|---:|---:|---:|---:|---:|---:|
+| King of the Hill | Both | 51.8 / 114.7 | 0.0% | 0.0% | 180.0 / 300.0 | 33.5% | 2.5% |
+| King of the Hill | Quick | 34.7 / 58.3 | 0.0% | 0.0% | 127.6 / 180.0 | 20.7% | 2.6% |
+| King of the Hill | Standard | 82.8 / 131.6 | 0.0% | 0.0% | 288.0 / 300.0 | 46.4% | 2.4% |
+| Last Snowman Standing | Both | 19.1 / 42.0 | 0.0% | 1.9% | 80.5 / 124.4 | 2.2% | 0.8% |
+| Last Snowman Standing | Quick | 19.1 / 42.0 | 0.0% | 1.9% | 80.5 / 124.4 | 3.0% | 1.0% |
+| Last Snowman Standing | Standard | 19.1 / 42.0 | 0.0% | 1.9% | 80.5 / 124.4 | 1.5% | 0.6% |
+
+- King of the Hill had 805 timeouts and 60 draws in 2,400 matches.
+  Ninety-three of 240 cells exceeded 30% timeouts. Standard timeouts by slot
+  count were 4/400 with two slots, 179/400 with three and 374/400 with four.
+  The approved targets are the next human playtest settings.
+- Last Snowman had 54 timeouts and 19 draws in 2,400 matches.
+  Five of 240 cells exceeded 30% timeouts. All five were two Hard bots on
+  Split Ridge or Polar Loop. The existing time presets and presents settings
+  remain in use.
+- Restricting the follow-up to the original three seeds gives medians of
+  180.0 seconds for KotH and 80.2 seconds for Last Snowman.
+
+## Initial sweep
+
 Seeds 100 through 102, inclusive, per cell. Weather is Dynamic and slides are Classic. Fixed simulation ticks. Mixed difficulty rotates Easy, Normal and Hard through spawn slots. Initial spawn IDs follow arena order. Win shares include draws in the denominator. Power win rates use one observation per player/match with a pickup of that power. AI-vs-AI results do not replace human playtests.
 
 ## Run

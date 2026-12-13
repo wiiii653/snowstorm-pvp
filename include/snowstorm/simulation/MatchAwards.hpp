@@ -14,13 +14,21 @@ struct MatchAward
 {
     std::vector<MatchAward> awards;
     const auto& stats=world.stats().players;
-    const auto award=[&](std::string_view title, auto value, bool allowZero=false)
+    const auto award=[&](std::string_view title, auto value, bool allowNonPositive=false)
     {
         if (awards.size()==3) return;
         std::size_t winner=0;
+        bool tied=false;
         for (std::size_t slot=1;slot<world.players().size();++slot)
-            if (value(stats[slot])>value(stats[winner])) winner=slot;
-        if (allowZero || value(stats[winner])>0) awards.push_back({title,winner});
+        {
+            if (value(stats[slot])==value(stats[winner])) tied=true;
+            if (value(stats[slot])>value(stats[winner]))
+            {
+                winner=slot;
+                tied=false;
+            }
+        }
+        if (!tied && (allowNonPositive || value(stats[winner])>0)) awards.push_back({title,winner});
     };
     if (world.hill()) award("HILL HOLDER",[](const auto& p) { return p.captureTicks; });
     award("SHARPSHOOTER",[](const auto& p) { return p.throws>=5 ? p.accuracy() : 0.0; });
@@ -33,7 +41,7 @@ struct MatchAward
     if (awards.size()<2)
         award("FEWEST KOS TAKEN",[](const auto& p) { return -static_cast<long long>(p.knockedOut); },true);
     if (awards.size()<2)
-        award("MOST DAMAGE HITS",[](const auto& p) { return p.hits; },true);
+        award("MOST DAMAGE HITS",[](const auto& p) { return p.hits; });
     return awards;
 }
 } // namespace snowstorm

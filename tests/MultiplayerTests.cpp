@@ -279,77 +279,184 @@ TEST_CASE("Four local profiles and slot settings round trip with legacy defaults
     REQUIRE(loaded.padBindings[3][0]==padBit(PadControl::Y));
 }
 
-TEST_CASE("Survival leaves eliminated players out and awards the last living slot", "[multiplayer][survival]")
+namespace
 {
-    for (const std::size_t count:{3,4})
+Arena survivalArena()
+{
+    auto arena=openArena();
+    arena.spawns={{0,{9,9}},{1,{15,9}},{2,{9,15}},{3,{15,15}}};
+    return arena;
+}
+
+void knockOut(World& world, std::size_t attacker, std::size_t victim)
+{
+    REQUIRE(world.players()[victim].health==3);
+    for (int shot=0;shot<3;++shot) fire(world,attacker,victim);
+    until(world,world.tick()+10);
+    REQUIRE(world.players()[victim].health==0);
+}
+
+void allowRespawn(World& world, std::size_t slot)
+{
+    const auto deadline=world.players()[slot].respawnAt;
+    REQUIRE(deadline>world.tick());
+    until(world,deadline-1);
+    REQUIRE(world.players()[slot].health==0);
+    world.step({});
+    REQUIRE(world.players()[slot].health==3);
+    REQUIRE(world.players()[slot].protectedUntil==deadline+World::protectionDuration);
+    until(world,deadline+World::protectionDuration);
+}
+}
+
+TEST_CASE("Survival respawns twice then the last slot with lives wins", "[multiplayer][survival]")
+{
+    for (std::size_t count=2;count<=4;++count)
     {
-        auto arena=openArena();
-        arena.spawns={{0,{5,5}},{1,{19,19}},{2,{5,8}},{3,{19,16}}};
+        CAPTURE(count);
         MatchRules rules;
         rules.playerCount=count;
         rules.mode=MatchMode::LastSnowmanStanding;
-        rules.presentDrops=true;
-        World world(rules,arena);
-        for (int shot=0;shot<3;++shot) fire(world,2,0);
-        until(world,World::presentInterval);
-        REQUIRE(world.present());
-        REQUIRE(world.result()==MatchResult::Playing);
-        REQUIRE(world.players()[0].health==0);
-        REQUIRE(world.players()[0].respawnAt==0);
-        REQUIRE(world.players()[0].knockedOutAt>0);
-        REQUIRE(world.players()[2].score==0);
-
-        if (count==4)
+        World world(rules,survivalArena());
+        for (std::size_t victim=1;victim<count;++victim)
         {
-            for (int shot=0;shot<3;++shot) fire(world,3,1);
-            REQUIRE(world.result()==MatchResult::Playing);
-            REQUIRE(world.players()[1].health==0);
+            CHECK(world.players()[victim].lives==3);
+            for (int remaining=2;remaining>=0;--remaining)
+            {
+                knockOut(world,0,victim);
+                CHECK(world.players()[victim].lives==remaining);
+                if (remaining>0)
+                {
+                    CHECK(world.result()==MatchResult::Playing);
+                    CHECK(world.players()[victim].respawnAt==world.players()[victim].knockedOutAt+World::respawnDelay);
+                    allowRespawn(world,victim);
+                    CHECK(world.players()[victim].lives==remaining);
+                }
+            }
+            CHECK(world.players()[victim].respawnAt==0);
         }
-        const auto rival=count==4 ? 3U : 1U;
-        for (int shot=0;shot<2;++shot) fire(world,2,rival);
-        until(world,world.tick()+60);
-        REQUIRE(matchPointMask(world)==(1U<<2));
-        fire(world,2,rival);
-        until(world,world.tick()+60);
-        REQUIRE(world.result()==MatchResult::Player3);
-        REQUIRE(matchPointMask(world)==0);
+        CHECK(world.result()==MatchResult::Player1);
+        CHECK(world.endReason()==MatchEnd::LastSurvivor);
+        CHECK(world.stats().players[0].knockouts==3*(count-1));
+        CHECK(world.players()[0].score==0);
+        const auto end=world.tick();
+        world.step({});
+        CHECK(world.tick()==end);
     }
 }
 
-TEST_CASE("Four-player survival compares all health at timeout and resolves simultaneous final hits", "[multiplayer][survival]")
+TEST_CASE("Survival timeout compares lives then knockouts and preserves exact ties", "[multiplayer][survival]")
 {
-    auto arena=openArena();
-    arena.spawns={{0,{5,5}},{1,{10,5}},{2,{5,8}},{3,{10,8}}};
-    MatchRules rules;
-    rules.playerCount=4;
-    rules.mode=MatchMode::LastSnowmanStanding;
-    rules.duration=200;
-    World world(rules,arena);
-    until(world,rules.duration);
-    REQUIRE(world.result()==MatchResult::Draw);
-
-    world=World(rules,arena);
-    fire(world,2,0);
-    fire(world,2,1);
-    fire(world,3,2);
-    until(world,rules.duration);
-    REQUIRE(world.result()==MatchResult::Player4);
-
-    rules.duration=500;
-    world=World(rules,arena);
-    for (int shot=0;shot<3;++shot)
+    for (std::size_t count=2;count<=4;++count)
     {
-        fire(world,2,0);
-        fire(world,3,1);
+        CAPTURE(count);
+        MatchRules rules;
+        rules.playerCount=count;
+        rules.mode=MatchMode::LastSnowmanStanding;
+        rules.duration=600;
+        World world(rules,survivalArena());
+        until(world,rules.duration);
+        CHECK(world.result()==MatchResult::Draw);
+        CHECK(world.endReason()==MatchEnd::TimeLimit);
+
+        world=World(rules,survivalArena());
+        knockOut(world,0,1);
+        until(world,rules.duration);
+        CHECK(world.result()==MatchResult::Player1);
+        CHECK(world.players()[1].lives==2);
+        CHECK(world.endReason()==MatchEnd::TimeLimit);
+        if (count>=3)
+        {
+            world=World(rules,survivalArena());
+            knockOut(world,2,0);
+            until(world,rules.duration);
+            CHECK(world.players()[1].lives==world.players()[2].lives);
+            CHECK(world.stats().players[1].knockouts==0);
+            CHECK(world.stats().players[2].knockouts==1);
+            CHECK(world.result()==MatchResult::Player3);
+
+            world=World(rules,survivalArena());
+            for (int life=0;life<2;++life)
+            {
+                knockOut(world,0,1);
+                allowRespawn(world,1);
+            }
+            knockOut(world,1,0);
+            until(world,rules.duration);
+            CHECK(world.stats().players[0].knockouts==2);
+            CHECK(world.players()[2].lives>world.players()[0].lives);
+            CHECK(world.result()==(count==3 ? MatchResult::Player3 : MatchResult::Draw));
+        }
     }
-    const Slots<Vector2> aim{{{},{},{1,0},{-1,0}}};
-    for (int shot=0;shot<3;++shot)
+}
+
+TEST_CASE("Simultaneous final survival hits use knockout totals or draw", "[multiplayer][survival]")
+{
+    for (std::size_t count=2;count<=4;++count)
     {
-        world.step({}, {false,false,true,true}, {}, aim);
-        until(world,world.players()[2].throwReady);
+        CAPTURE(count);
+        MatchRules rules;
+        rules.playerCount=count;
+        rules.mode=MatchMode::LastSnowmanStanding;
+        World world(rules,survivalArena());
+        for (std::size_t victim=2;victim<count;++victim)
+            for (int life=0;life<3;++life)
+            {
+                knockOut(world,0,victim);
+                if (life<2) allowRespawn(world,victim);
+            }
+        for (int life=0;life<2;++life)
+        {
+            knockOut(world,0,1);
+            allowRespawn(world,1);
+            knockOut(world,1,0);
+            allowRespawn(world,0);
+        }
+        for (int shot=0;shot<3;++shot)
+        {
+            const auto aim=toward(world.players()[0].position,world.players()[1].position);
+            world.step({}, {true,true}, {}, {aim,Vector2{-aim.x,-aim.y}}, {true,true});
+            until(world,world.tick()+World::throwCooldown+10);
+        }
+        CHECK(world.players()[0].lives==0);
+        CHECK(world.players()[1].lives==0);
+        CHECK(world.endReason()==MatchEnd::NoSurvivors);
+        CHECK(world.result()==(count==2 ? MatchResult::Draw : MatchResult::Player1));
     }
-    REQUIRE(world.result()==MatchResult::Draw);
-    for (const auto& player:world.players()) REQUIRE(player.health==0);
+}
+
+TEST_CASE("Mode changes carry presets and preserve explicit legacy hill targets", "[multiplayer][settings]")
+{
+    Settings settings;
+    CHECK(matchPreset(settings.mode,settings.scoreLimit,settings.durationSeconds)==MatchPreset::Standard);
+    applyMatchPreset(settings,MatchPreset::Quick);
+    CHECK(settings.scoreLimit==5);
+    CHECK(settings.durationSeconds==180);
+    changeMatchMode(settings,MatchMode::KingOfTheHill);
+    CHECK(settings.scoreLimit==30);
+    CHECK(settings.durationSeconds==180);
+    applyMatchPreset(settings,MatchPreset::Standard);
+    CHECK(settings.scoreLimit==60);
+    CHECK(settings.durationSeconds==300);
+    validateSettings(settings);
+    changeMatchMode(settings,MatchMode::LastSnowmanStanding);
+    CHECK(settings.durationSeconds==300);
+    changeMatchMode(settings,MatchMode::FreeForAll);
+    CHECK(settings.scoreLimit==10);
+    CHECK(settings.durationSeconds==300);
+    const auto path=std::filesystem::temp_directory_path()/"snowstorm-hill-preset-roundtrip.json";
+    for (const int legacy:{5,10,17,60})
+    {
+        const auto text=std::string(R"({"version":1,"match_mode":"king-of-the-hill","duration_seconds":300,"score_limit":)")+
+            std::to_string(legacy)+"}";
+        settings=parseSettings(text);
+        CHECK(settings.scoreLimit==legacy);
+        saveSettings(path,settings);
+        const auto loaded=loadSettings(path);
+        CHECK(loaded.matchRules().scoreLimit==legacy);
+        CHECK(loaded.durationSeconds==300);
+    }
+    std::filesystem::remove(path);
 }
 
 TEST_CASE("The score-mode match point marks all eligible slots", "[multiplayer][hud]")

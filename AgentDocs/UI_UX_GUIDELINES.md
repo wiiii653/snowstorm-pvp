@@ -174,12 +174,16 @@ candy-cane side rails, holly and a thin pine/light garland. Player names and slo
 the shared three-times-size timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
-Last Snowman Standing shows HP, ONE LIFE, and results ranked by remaining health.
-Score popups and respawn countdowns apply only to the score modes.
+Last Snowman Standing replaces the scoreboard's point value and baubles with
+remaining lives, with health still indicated on player markers. Players waiting
+to respawn show a countdown, and players at zero lives show ELIMINATED.
+The life baubles remain readable with Animations Off. Score popups apply to
+the score modes.
 
 Match point marks slots one elimination from the target in Free for All, or
 one capture point away in King of the Hill. In survival it marks a slot when
-only one rival remains and that rival has one HP without a Frost Shield.
+only one rival has lives left, and that rival has one life and one HP
+without a Frost Shield.
 A gold underline identifies eligible slots and the timer panel names the cue.
 The indicator works with Animations Off. Transient hit, build, power and capture
 text clears when pause, results, or a nested match menu is visible.
@@ -314,12 +318,12 @@ The count remains visible with Animations Off because it communicates match star
 
 Accepted scoring briefly shows a player-coloured +1 badge when animations are on.
 Results show an animated winner portrait and a recap of all active slots. Both
-UI sizes show scores (health in Last Snowman Standing), hits/throws, accuracy,
+UI sizes show scores (lives in Last Snowman Standing), hits/throws, accuracy,
 knockouts dealt/taken, walls, slide dodges, gifts and mode-specific time on one
 screen. Accuracy uses projectiles launched, so Triple Shot can land several
-hits from one throw. Awards use the same headless counters with slot order
-breaking ties, and Sharpshooter requires five throws. The end reason sits above
-the table. All five menu actions remain available through keyboard and pad
+hits from one throw. Awards follow a fixed category order and skip tied top
+values. Sharpshooter requires five throws. The end reason sits above the table,
+and the weather footer is hidden during results. All five menu actions remain available through keyboard and pad
 navigation with Rematch selected first. The four-pose raised-mitten triumph
 uses a client clock that freezes in nested menus/on focus loss and is static
 with Animations Off. The frozen arena does not step.
@@ -358,8 +362,9 @@ Two-person readability on a moving, snowy board remains pending.
 ## Objective feedback
 
 The active hill uses a solid frosted ring with an accent for the capturing slot
-or a contested colour. A text badge gives the same state and capture meters flank
-the timer. The dashed preview ring and countdown appear two seconds before a
+or a contested colour. A text badge gives the same state. Capture meters fill
+over 30 accumulated sole-occupancy ticks per point, and the timer shows the
+mode target. The recap HILL column shows total sole-occupancy seconds. The dashed preview ring and countdown appear two seconds before a
 relocation. Gifts use a ribbon silhouette and a temporary NEW label. Each power
 shows a letter badge at the player and a named HUD badge with seconds and
 remaining throws where applicable. Combat notices identify powered hits and

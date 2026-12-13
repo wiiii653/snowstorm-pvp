@@ -24,9 +24,10 @@ Escape: pause. F11: fullscreen. Results offer Rematch.
 In Free for All (default), three hits eliminate an opponent and score. First to the score
 limit wins; the timer can also end the match. Lit trees and snowmen are hazards.
 Use F2's Quick preset for a five-point, three-minute match.
-F2 > Mode > Last Snowman Standing gives each player one life and three health.
-The survivor wins, even on a hazard knockout. Higher health wins at time.
-Equal health at time or a double knockout is a draw. See PLAYTEST.md.
+F2 > Mode > Last Snowman Standing gives each player three lives. The last
+slot with lives wins. At timeout, remaining lives and then knockouts decide
+the winner. F2 King of the Hill scores one point per second held alone.
+See PLAYTEST.md.
 
 Settings save in $XDG_CONFIG_HOME/snowstorm-pvp/settings.json, or
 $HOME/.config/snowstorm-pvp/settings.json. --help lists command-line options.

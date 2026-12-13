@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace
 {
@@ -537,9 +538,10 @@ void World::advanceSnowballs()
                     {
                         ++stats_.players[victim].knockedOut;
                         if (ball.owner<players_.size()) ++stats_.players[ball.owner].knockouts;
-                        if (rules_.mode==MatchMode::LastSnowmanStanding) stats_.players[victim].survivalTicks=tick_;
+                        if (rules_.mode==MatchMode::LastSnowmanStanding && --p.lives==0)
+                            stats_.players[victim].survivalTicks=tick_;
                         p.knockedOutAt=tick_;
-                        if (rules_.mode!=MatchMode::LastSnowmanStanding) p.respawnAt=tick_+respawnDelay;
+                        if (rules_.mode!=MatchMode::LastSnowmanStanding || p.lives>0) p.respawnAt=tick_+respawnDelay;
                         p.duckUntil = 0;
                         p.slideUntil = tick_;
                         p.slideShotsRemaining = 0;
@@ -679,6 +681,11 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
         }
     }
     const auto previousScoreChange=stats_.lastScoreChange;
+    const bool survival=rules_.mode==MatchMode::LastSnowmanStanding;
+    std::array<int,maxPlayers> previousLives{};
+    if (survival)
+        for (std::size_t slot=0;slot<players_.size();++slot)
+            previousLives[slot]=players_[slot].lives;
     advanceSnowballs();
     updateHill();
     if (rules_.mode!=MatchMode::LastSnowmanStanding)
@@ -686,15 +693,37 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
     walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
         [](const auto& w) { return w.health == 0; }), walls_.end());
     if (result_!=MatchResult::Playing) return;
-    const bool survival=rules_.mode==MatchMode::LastSnowmanStanding;
-    const auto alive=std::count_if(players_.begin(),players_.end(),[](const Player& player) {
-        return player.health>0;
-    });
+    if (survival)
+    {
+        const auto remaining=std::count_if(players_.begin(),players_.end(),[](const Player& player) {
+            return player.lives>0;
+        });
+        for (std::size_t slot=0;slot<players_.size();++slot)
+            if (players_[slot].lives>0) stats_.players[slot].survivalTicks=tick_;
+        if (remaining>1 && tick_<rules_.duration) return;
+        endReason_=remaining==0 ? MatchEnd::NoSurvivors :
+            remaining==1 ? MatchEnd::LastSurvivor : MatchEnd::TimeLimit;
+        std::pair<int,unsigned> best{};
+        result_=MatchResult::Draw;
+        for (std::size_t slot=0;slot<players_.size();++slot)
+        {
+            const int lives=remaining==0 ? previousLives[slot] : players_[slot].lives;
+            if (lives==0) continue;
+            const auto standing=std::pair{lives,stats_.players[slot].knockouts};
+            if (standing==best) result_=MatchResult::Draw;
+            if (standing>best)
+            {
+                best=standing;
+                result_=slotResult(slot);
+            }
+        }
+        return;
+    }
     int high=-1;
     auto leader=MatchResult::Draw;
     for (std::size_t slot=0;slot<players_.size();++slot)
     {
-        const int score=survival ? players_[slot].health : players_[slot].score;
+        const int score=players_[slot].score;
         if (score==high) leader=MatchResult::Draw;
         if (score>high)
         {
@@ -702,13 +731,7 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
             leader=slotResult(slot);
         }
     }
-    if (survival)
-    {
-        for (std::size_t slot=0;slot<players_.size();++slot)
-            if (players_[slot].health>0) stats_.players[slot].survivalTicks=tick_;
-        if (alive<=1) endReason_=alive==0 ? MatchEnd::NoSurvivors : MatchEnd::LastSurvivor;
-    }
-    else if (high>=rules_.scoreLimit) endReason_=MatchEnd::ScoreLimit;
+    if (high>=rules_.scoreLimit) endReason_=MatchEnd::ScoreLimit;
     if (endReason_==MatchEnd::Playing && tick_>=rules_.duration) endReason_=MatchEnd::TimeLimit;
     if (endReason_!=MatchEnd::Playing) result_=leader;
 }

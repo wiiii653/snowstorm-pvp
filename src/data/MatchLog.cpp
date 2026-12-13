@@ -16,10 +16,12 @@ bool appendMatchLog(const std::filesystem::path& path, const World& world, const
         constexpr std::array modes{"free_for_all","king_of_the_hill","last_snowman_standing"};
         constexpr std::array weather{"dynamic","clear","rain","snow","blizzard"};
         const auto preset=[&]() {
-            const bool survival=rules.mode==MatchMode::LastSnowmanStanding;
-            if (rules.duration==180*ticksPerSecond && (survival || rules.scoreLimit==5)) return "quick";
-            if (rules.duration==300*ticksPerSecond && (survival || rules.scoreLimit==10)) return "standard";
-            return "custom";
+            switch (matchPreset(rules.mode,rules.scoreLimit,static_cast<int>(rules.duration/ticksPerSecond)))
+            {
+            case MatchPreset::Quick: return "quick";
+            case MatchPreset::Standard: return "standard";
+            default: return "custom";
+            }
         };
         const auto now=std::chrono::system_clock::now().time_since_epoch();
         json record{
@@ -40,7 +42,7 @@ bool appendMatchLog(const std::filesystem::path& path, const World& world, const
             record["players"].push_back({
                 {"slot",slot+1},{"type",ai ? "computer" : "human"},{"input",inputs[slot]},
                 {"difficulty",ai ? json(difficultyName(settings.aiLevel(slot))) : json(nullptr)},
-                {"score",player.score},{"health",player.health},{"throws",stats.throws},{"projectiles",stats.projectiles},
+                {"score",player.score},{"health",player.health},{"lives",player.lives},{"throws",stats.throws},{"projectiles",stats.projectiles},
                 {"hits",stats.hits},{"accuracy",stats.accuracy()},{"knockouts",stats.knockouts},{"knocked_out",stats.knockedOut},
                 {"walls",stats.walls},{"slide_dodges",stats.dodges},{"presents",stats.presents()},
                 {"capture_ticks",stats.captureTicks},{"survival_ticks",stats.survivalTicks}});

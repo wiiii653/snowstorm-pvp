@@ -78,6 +78,7 @@ struct Player
     Vector2 position;
     Vector2 facing;
     int health{3};
+    int lives{3};
     int score{0};
     Tick throwReady{0};
     Tick buildReady{0};
@@ -200,7 +201,7 @@ class World
 public:
     static constexpr float arenaSize = 24.0F;
     static constexpr float hillRadius = 1.6F;
-    static constexpr Tick hillPointTicks = 60;
+    static constexpr Tick hillPointTicks = ticksPerSecond;
     static constexpr Tick hillMoveTicks = 450;
     static constexpr Tick hillWarningTicks = 60;
     static constexpr float presentRadius = 0.45F;

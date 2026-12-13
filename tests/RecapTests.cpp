@@ -50,8 +50,12 @@ TEST_CASE("Recap records accepted combat and mode objectives for two to four slo
         CHECK(stats[1].knockedOut==1);
         CHECK((stats[0].captureTicks>0)==(mode==MatchMode::KingOfTheHill));
         CHECK((stats[1].survivalTicks>0)==(mode==MatchMode::LastSnowmanStanding));
-        if (mode==MatchMode::LastSnowmanStanding && count==2)
-            CHECK(world.endReason()==MatchEnd::LastSurvivor);
+        if (mode==MatchMode::LastSnowmanStanding)
+        {
+            CHECK(world.result()==MatchResult::Playing);
+            CHECK(world.players()[1].lives==2);
+            CHECK(world.players()[1].respawnAt>world.tick());
+        }
 
         World gifts(rules,arena);
         while (gifts.tick()<World::presentInterval) gifts.step({});
@@ -82,14 +86,18 @@ TEST_CASE("Recap records accepted combat and mode objectives for two to four slo
     }
 }
 
-TEST_CASE("Awards resolve positive ties in slot order", "[recap]")
+TEST_CASE("Awards skip positive ties and preserve category order", "[recap]")
 {
     World world({},recapArena());
     world.step({}, {}, {true,true}, {{{1,0},{1,0}}}, {true,true});
     REQUIRE(world.stats().players[0].walls==1);
     REQUIRE(world.stats().players[1].walls==1);
-    auto awards=matchAwards(world);
-    REQUIRE(awards.size()==2);
+    CHECK(matchAwards(world).empty());
+    while (world.tick()<world.players()[0].buildReady) world.step({});
+    world.step({}, {}, {true,false}, {{{0,1},{}}}, {true,false});
+    const auto awards=matchAwards(world);
+    REQUIRE(world.stats().players[0].walls==2);
+    REQUIRE(awards.size()==1);
     CHECK(awards[0].title=="BUILDER");
     CHECK(awards[0].slot==0);
 }

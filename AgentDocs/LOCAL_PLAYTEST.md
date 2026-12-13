@@ -15,7 +15,7 @@ and fill additional slots with Normal AI. Record which slots were automated.
 | 1–2 | Free for All | Snowfort Courtyard | Quick | Swap starting slots between matches. Note first contact, blocked spawns, escape routes and whether a respawn offers a fair chance to recover. |
 | 3–4 | King of the Hill | Split Ridge | Quick | Play once with presents off and once with them on. Note time to contest, stalled points, and whether a power made a fight feel decided on pickup. |
 | 5 | King of the Hill | Polar Loop | Standard | Check moving hill routes and whether players can recover a lead. Ask whether contesting should drain a leader's banked capture time. Currently it pauses progress and preserves the bank. |
-| 6–7 | Last Snowman Standing | Frosty Crossroads | Quick, then Standard | Note time to first elimination, eliminated players' wait, whether hiding beats engaging, and how timeout by remaining health feels. |
+| 6–7 | Last Snowman Standing | Frosty Crossroads | Quick, then Standard | Note time to first life lost and first elimination, eliminated players' wait, whether hiding beats engaging, and how timeout by lives and knockouts feels. |
 
 Use Classic slides and Dynamic weather for the rotation. If time permits,
 replay the same Quick Free for All pairing with Tactical slides, reverse the
@@ -78,4 +78,5 @@ Xvfb reference captures from live bot matches cover both UI sizes. Compare
 [2 players Standard](../screenshots/recap-2-player-standard.png),
 [2 players Large](../screenshots/recap-2-player-large.png),
 [4 players Standard](../screenshots/recap-4-player-standard.png) and
-[4 players Large](../screenshots/recap-4-player-large.png).
+[4 players Large](../screenshots/recap-4-player-large.png), plus
+[4-player Last Snowman lives](../screenshots/last-snowman-lives-four-player.png).

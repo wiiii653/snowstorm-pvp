@@ -15,8 +15,9 @@ submission. See [competition instructions](../packaging/COMPO.txt).
 ## Preproduction — local playtest
 
 Last Snowman Standing joins Free for All and King of the Hill in F2. All support
-two to four local human or CPU slots. Survival ends when at most one player
-remains. Most health wins at timeout, and tied top health or no survivors draws. See [game rules](GAME_DESIGN_DOCUMENT.md#last-snowman-standing).
+two to four local human or CPU slots. Survival starts with three lives per slot; lives and knockouts decide timeouts
+and simultaneous final eliminations. King of the Hill scores one point per
+second of sole occupancy and uses 30/60-point presets. See the [game rules](GAME_DESIGN_DOCUMENT.md#last-snowman-standing).
 Use the [readiness checklist](../packaging/PLAYTEST.md) and `tools/playtest.sh`
 for the Linux candidate. Human play, physical controllers and audio review
 remain open. Public distribution awaits music rights clearance.
@@ -128,8 +129,8 @@ uses compact HUD text with paginated menus/help. No new dependencies are added.
 The local playability milestone adds configurable keyboard hold-to-fire, Ctrl aim
 lock, shared keyboard/controller menus, F1 controls/rules help, release gating
 prompts, visible player markers/health/reticles and tick-based hit-cause notices.
-Ordinary animation follows movement. F2 offers Quick (5 points/180 seconds) and
-Standard (10/300) presets. Classic slides remain the default (three rapid shots,
+Ordinary animation follows movement. F2 offers mode-specific Quick and
+Standard presets. Classic slides remain the default (three rapid shots,
 90-tick cooldown); Tactical uses one rapid shot and a 150-tick cooldown. Both
 retain the same weather-dependent duration, speed, collision and immunity. These alternatives
 support human balance comparisons; improved balance is not yet established.

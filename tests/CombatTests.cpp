@@ -240,7 +240,7 @@ TEST_CASE("Arena boundary consumes a snowball on first contact", "[combat]")
     REQUIRE(world.impacts()[0].position.x <= World::arenaSize);
 }
 
-TEST_CASE("Last Snowman Standing ends on knockout and freezes until rematch", "[match]")
+TEST_CASE("Last Snowman Standing resets lives and stats on rematch", "[match]")
 {
     snowstorm::MatchRules rules;
     rules.mode = snowstorm::MatchMode::LastSnowmanStanding;
@@ -248,24 +248,21 @@ TEST_CASE("Last Snowman Standing ends on knockout and freezes until rematch", "[
     align(world);
     hit(world);
     hit(world);
-    REQUIRE(world.result() == snowstorm::MatchResult::Playing);
     hit(world);
-    REQUIRE(world.result() == snowstorm::MatchResult::Player1);
-    REQUIRE(world.players()[0].score == 0);
-    REQUIRE(world.players()[1].respawnAt == 0);
-    const auto end = world.tick();
-    idle(world, World::respawnDelay+1);
-    REQUIRE(world.tick() == end);
-    REQUIRE(world.players()[1].health == 0);
+    REQUIRE(world.result() == snowstorm::MatchResult::Playing);
+    REQUIRE(world.players()[1].lives == 2);
+    REQUIRE(world.stats().players[0].knockouts == 1);
     world = World(world.rules());
     REQUIRE(world.rules().mode == rules.mode);
     REQUIRE(world.result() == snowstorm::MatchResult::Playing);
     REQUIRE(world.players()[1].health == 3);
+    REQUIRE(world.players()[1].lives == 3);
+    REQUIRE(world.stats().players[0].knockouts == 0);
 }
 
-TEST_CASE("Last Snowman Standing compares health at timeout", "[match]")
+TEST_CASE("Last Snowman Standing timeout ignores nonlethal damage", "[match]")
 {
-    snowstorm::MatchRules rules{1, 300};
+    snowstorm::MatchRules rules{1, 600};
     rules.mode = snowstorm::MatchMode::LastSnowmanStanding;
     World world(rules);
     align(world);
@@ -274,18 +271,18 @@ TEST_CASE("Last Snowman Standing compares health at timeout", "[match]")
         idle(world, static_cast<int>(world.remainingTicks()));
         REQUIRE(world.result() == snowstorm::MatchResult::Draw);
     }
-    SECTION("One hit is enough for the health lead")
+    SECTION("One hit leaves lives and knockouts tied")
     {
         hit(world);
         idle(world, static_cast<int>(world.remainingTicks())-1);
         REQUIRE(world.result() == snowstorm::MatchResult::Playing);
         world.step({});
-        REQUIRE(world.result() == snowstorm::MatchResult::Player1);
+        REQUIRE(world.result() == snowstorm::MatchResult::Draw);
     }
     REQUIRE(world.tick() == rules.duration);
 }
 
-TEST_CASE("Last Snowman Standing resolves all hits before declaring a winner", "[match]")
+TEST_CASE("Last Snowman Standing remains active when both players lose their first life", "[match]")
 {
     snowstorm::MatchRules rules;
     rules.mode = snowstorm::MatchMode::LastSnowmanStanding;
@@ -298,5 +295,7 @@ TEST_CASE("Last Snowman Standing resolves all hits before declaring a winner", "
     }
     REQUIRE(world.players()[0].health == 0);
     REQUIRE(world.players()[1].health == 0);
-    REQUIRE(world.result() == snowstorm::MatchResult::Draw);
+    REQUIRE(world.players()[0].lives == 2);
+    REQUIRE(world.players()[1].lives == 2);
+    REQUIRE(world.result() == snowstorm::MatchResult::Playing);
 }

@@ -53,10 +53,11 @@ is the competition package. Linux runtime dependencies below still apply.
 ## Preproduction · local playtest
 
 Press **F2 → Mode → Last Snowman Standing**, then Enter. Each player gets
-three health and one life. The sole survivor wins after all impacts resolve.
-At timeout the highest remaining health wins. No survivors or tied highest
-health at timeout give a draw. Rematch keeps the mode. **Free for All**
-remains the default for new and existing settings.
+three lives and respawns while any remain. At timeout, remaining lives rank
+first and knockouts break ties. Simultaneous final eliminations use lives
+before that tick, then knockouts. Exact ties draw. **Free for All** remains
+the default. King of the Hill scores one point per second of sole occupancy
+and offers Quick (30 points / 180 seconds) and Standard (60 / 300).
 
 On Linux, use a configured Release build with the client and tests enabled.
 Run `tools/playtest.sh build` on a graphical desktop or

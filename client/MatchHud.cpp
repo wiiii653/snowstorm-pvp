@@ -466,12 +466,12 @@ void drawCompactPlayers(HudPixels& pixels, const World& world,
         };
         festiveFrame(pixels,x,4,112,47,color,decorationTick);
         for (int hp=0;hp<3;++hp)
-            ornament(pixels,x+58+hp*14,10,color,hp<player.health);
+            ornament(pixels,x+58+hp*14,10,color,hp<(survival ? player.lives : player.health));
         pixels.text(role,x+7,9,color,2);
         pixels.rect(x+32,8,25,17,shadow);
         if (matchPoint & (1U<<slot)) pixels.rect(x+32,24,25,1,gold);
-        const auto value=survival ? player.health : player.score;
-        pixels.centered(std::to_string(value),x+44,9,ice,2,true);
+        const auto value=std::to_string(survival ? player.lives : player.score);
+        pixels.centered(value,x+44,9,ice,value.size()>2 ? 1 : 2,true);
         const auto name=profile.name==role ? (controllers[slot].empty() ? "KEYBOARD" : controllers[slot]) : profile.name;
         pixels.text(name,x+7,26,color);
         const auto walls=std::count_if(world.walls().begin(),world.walls().end(),[slot](const auto& wall) {
@@ -479,7 +479,7 @@ void drawCompactPlayers(HudPixels& pixels, const World& world,
         });
         const auto slide=seconds(player.slideReady);
         if (player.health==0)
-            pixels.text(survival ? "KNOCKED OUT" : "BACK "+std::to_string(seconds(player.respawnAt))+"S",x+7,36,color);
+            pixels.text(survival && player.lives==0 ? "ELIMINATED" : "BACK "+std::to_string(seconds(player.respawnAt))+"S",x+7,36,color);
         else if (world.tick()<player.stunnedUntil)
             pixels.text("STUNNED",x+7,36,color);
         else if (world.tick()<player.slideUntil)
@@ -562,12 +562,12 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     pixels.centered(timer,320,timerY,hurry ? orange : ice,compactTimer ? 2 : 3,!hurry);
     holly(pixels, 255, scale == 2 ? 16 : 24, false);
     holly(pixels, 374, scale == 2 ? 16 : 24, true);
-    std::string goal=survival ? "ONE LIFE" :
-        std::string(large ? "TO " : "FIRST TO ") + std::to_string(world.rules().scoreLimit);
+    std::string goal=survival ? "LIVES" :
+        std::string(world.hill() || !large ? "FIRST TO " : "TO ") + std::to_string(world.rules().scoreLimit);
     if (matchPoint)
         goal=world.players().size()==2 ? std::string(matchPointLabel(matchPoint,controllers[1]=="CPU",large)) :
             large ? "MATCH PT" : "MATCH POINT";
-    pixels.centered(goal,320,large ? 35 : 42,gold,scale);
+    pixels.centered(goal,320,large ? 35 : 42,gold,textWidth(goal,scale)>144 ? 1 : scale);
     if (hurry)
     {
         const int height = large ? 16 : 18;
@@ -605,11 +605,11 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         pixels.rect(left+131,11,34,19,shadow);
         pixels.rect(left+132,12,32,1,color);
         if (matchPoint & (1U<<i)) pixels.rect(left+132,29,32,1,gold);
-        const std::string score=survival ? std::to_string(p.health)+" HP" :
+        const std::string score=survival ? std::to_string(p.lives) :
             (p.score<10 ? "0" : "")+std::to_string(p.score);
         pixels.centered(score,left+148,15,ice,score.size()>2 ? 1 : 2,true);
         for (int hp=0;hp<3;++hp)
-            ornament(pixels,left+169+hp*14,11,color,hp<p.health);
+            ornament(pixels,left+169+hp*14,11,color,hp<(survival ? p.lives : p.health));
         pixels.centered(i==0 ? (muted ? "P1 MUTE" : "P1") : controllers[i]=="CPU" ? "P2 CPU" : "P2",left+188,24,color);
         const auto cooldown = [&](Tick until)
         {
@@ -624,7 +624,7 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
                              std::to_string(walls) + "/3" +
                              (build ? " " + std::to_string(build) + "S" : "");
         if (p.health == 0)
-            status = survival ? "KNOCKED OUT" : "RESPAWN " + std::to_string(cooldown(p.respawnAt)) + "S";
+            status = survival && p.lives==0 ? "ELIMINATED" : "RESPAWN " + std::to_string(cooldown(p.respawnAt)) + "S";
         else if (world.tick() < p.stunnedUntil)
             status = "STUNNED";
         else if (world.tick() < p.slideUntil)
@@ -689,7 +689,7 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     garland(pixels, decorationTick);
     if (overlay.exhibition)
         demoFooter(pixels, world, effects);
-    else
+    else if (world.result()==MatchResult::Playing)
         weatherFooter(pixels, world, scale, muted, decorationTick);
     pixels.draw(target);
 }

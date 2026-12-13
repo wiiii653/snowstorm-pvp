@@ -11,7 +11,7 @@ Enter/A on the Players row opens the profile editor. Saving there returns to
 setup and preserves the current match. An invalid map or failed settings save
 keeps the existing match intact and the draft open.
 
-Options are arena, score limit (1..50), duration (30..1800 seconds in 30-second
+Options are arena, score limit (1..50 in Free for All, 1..100 in King of the Hill), duration (30..1800 seconds in 30-second
 steps), movement/aim radial deadzones (0..50%), combat animations, and window
 pixel scale (1..4). The default remains 10 points / 300 seconds / 18% movement /
 22% aim / animations on / 2x window size. The default arena is Frosty Crossroads;
@@ -27,11 +27,14 @@ Press Start/Options on an idle mapped controller to fill a vacancy, then release
 the controls. Required pads must be assigned to start. Two-player title
 Left/Right still toggles P2 Human/Computer for the session.
 
-Last Snowman Standing hides the score row and preserves the validated score
-limit for later score-mode matches. Its presets change duration only.
-
-The first row offers Quick (5 points/180 seconds) and Standard (10/300) match
-presets, changing score/time only. Custom limits display Custom. Other rows
+Last Snowman Standing hides the score row. Its presets select Quick (180 seconds)
+or Standard (300 seconds). Free for All uses Quick (5 points/180 seconds) and
+Standard (10/300). King of the Hill uses Quick (30/180) and Standard (60/300).
+Changing mode carries the selected preset to the new mode. Custom limits stay
+editable and show Custom. The target is capped at the destination mode's limit
+if a custom score is higher. Older KotH files with explicit 5- or 10-point
+targets retain them as custom targets, with the current one-second point rate.
+A KotH file without a score_limit uses 60 points. Other rows
 select keyboard firing (Hold or Press by default, or Press Only), slide
 balance (Classic by default, or Tactical), and weather. Classic uses three rapid shots and
 a 90-tick cooldown; Tactical uses one rapid shot and a 150-tick cooldown. Both

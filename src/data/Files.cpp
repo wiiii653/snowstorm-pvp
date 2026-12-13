@@ -274,6 +274,21 @@ MatchRules Settings::matchRules() const
     return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed,mode,
         presentDrops.value_or(mode==MatchMode::KingOfTheHill),objectiveSeed,playerCount};
 }
+void applyMatchPreset(Settings& settings, MatchPreset preset)
+{
+    if (preset==MatchPreset::Custom) return;
+    if (settings.mode!=MatchMode::LastSnowmanStanding)
+        settings.scoreLimit=presetScore(settings.mode,preset);
+    settings.durationSeconds=preset==MatchPreset::Quick ? 180 : 300;
+}
+void changeMatchMode(Settings& settings, MatchMode mode)
+{
+    const auto preset=matchPreset(settings.mode,settings.scoreLimit,settings.durationSeconds);
+    settings.mode=mode;
+    settings.scoreLimit=std::min(settings.scoreLimit,maxScoreLimit(mode));
+    applyMatchPreset(settings,preset);
+    settings.presentDrops.reset();
+}
 void validateSettings(const Settings& s)
 {
     if (s.playerCount<2 || s.playerCount>maxPlayers) fail("player_count must be 2..4");
@@ -296,11 +311,11 @@ void validateSettings(const Settings& s)
         fail("Invalid opponent: expected human or computer");
     if (s.slideBalance!=SlideBalance::Classic && s.slideBalance!=SlideBalance::Tactical)
         fail("Invalid slide balance: expected classic or tactical");
-    if (s.scoreLimit<1 || s.scoreLimit>50 || s.durationSeconds<30 || s.durationSeconds>1800 ||
+    if (s.scoreLimit<1 || s.scoreLimit>maxScoreLimit(s.mode) || s.durationSeconds<30 || s.durationSeconds>1800 ||
         !std::isfinite(s.movementDeadzone) || s.movementDeadzone<0 || s.movementDeadzone>0.5F ||
         !std::isfinite(s.aimDeadzone) || s.aimDeadzone<0 || s.aimDeadzone>0.5F ||
         s.pixelScale<1 || s.pixelScale>4 || s.map.empty() || s.map.size()>512 || s.level.size()>64)
-        fail("Invalid settings: score 1..50, duration 30..1800s, deadzones 0..0.5, scale 1..4, nonempty map path required");
+        fail("Invalid settings: score 1..50 (1..100 in KotH), duration 30..1800s, deadzones 0..0.5, scale 1..4, nonempty map path required");
 }
 Settings parseSettings(std::string_view source)
 {
@@ -385,7 +400,8 @@ Settings parseSettings(std::string_view source)
             if (opponent!="human" && opponent!="computer") fail("opponent must be human or computer");
             s.opponent=opponent=="computer" ? Opponent::Computer : Opponent::Human;
         }
-        if (root.contains("score_limit")) s.scoreLimit=integer(root.at("score_limit"));
+        s.scoreLimit=root.contains("score_limit") ? integer(root.at("score_limit")) :
+            presetScore(s.mode,MatchPreset::Standard);
         if (root.contains("duration_seconds")) s.durationSeconds=integer(root.at("duration_seconds"));
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
