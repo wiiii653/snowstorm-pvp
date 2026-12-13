@@ -6,6 +6,7 @@
 #include "InputProjection.hpp"
 #include "Keyboard.hpp"
 #include "snowstorm/data/Files.hpp"
+#include "snowstorm/data/MatchLog.hpp"
 #include "snowstorm/ai/ComputerPlayer.hpp"
 
 #include <SFML/Graphics.hpp>
@@ -65,6 +66,7 @@ int run(int argc, char* argv[])
     bool controllerTest = false;
     bool noAudio = false;
     bool demo = false;
+    bool matchLog = false;
     bool fullscreen = false;
     for (int i = 1; i < argc; ++i)
     {
@@ -72,7 +74,7 @@ int run(int argc, char* argv[])
         if (argument == "--help")
         {
             std::cout << "Usage: snowstorm_client [--assets DIR] [--screenshot FILE] [--list-controllers]\n"
-                         "       [--controller-mappings FILE] [--controller-test] [--no-audio] [--demo] [--fullscreen]\n"
+                         "       [--controller-mappings FILE] [--controller-test] [--no-audio] [--demo] [--fullscreen] [--match-log]\n"
                          "       [--data DIR] [--map FILE] [--level ID] [--settings FILE]\n"
                          "       [--validate-map FILE] [--export-map FILE] [--save-settings]\n"
                          "P1 WASD / F throw (hold to repeat) / G build / LShift slide / LCtrl aim lock;\n"
@@ -90,6 +92,7 @@ int run(int argc, char* argv[])
             return 0;
         }
         if (argument == "--fullscreen") { fullscreen=true; continue; }
+        if (argument == "--match-log") { matchLog=true; continue; }
         if (argument == "--demo") { demo=true; continue; }
         if (argument == "--no-audio") { noAudio=true; continue; }
         if (argument == "--save-settings") { writeSettings=true; continue; }
@@ -350,6 +353,7 @@ int run(int argc, char* argv[])
             if (menu.selected==1) accessDraft.effectsVolume=std::clamp(accessDraft.effectsVolume+direction*5,0,100);
             if (menu.selected==2) accessDraft.uiScale=3-accessDraft.uiScale;
             if (menu.selected==3) accessDraft.keyboardAutoFire=!accessDraft.keyboardAutoFire;
+            if (menu.selected==6) accessDraft.matchLog=!accessDraft.matchLog;
             return;
         }
         using Row = snowstorm::SetupRow;
@@ -901,6 +905,20 @@ int run(int argc, char* argv[])
                 accumulator-=snowstorm::tickSeconds;
                 if (world.result()!=snowstorm::MatchResult::Playing)
                 {
+                    if (matchLog || settings.matchLog)
+                    {
+                        snowstorm::MatchInputKinds inputs{};
+                        for (std::size_t slot=0;slot<settings.playerCount;++slot)
+                        {
+                            const bool pad=pads.players[slot].connected;
+                            inputs[slot]=settings.type(slot)==snowstorm::Opponent::Computer ? "ai" :
+                                settings.keyboard(slot) ? (pad ? "keyboard_or_controller" : "keyboard") :
+                                pad ? "controller" : "disconnected";
+                        }
+                        if (!snowstorm::appendMatchLog(settingsPath.parent_path()/"matches.jsonl",world,
+                            settings,inputs,SNOWSTORM_BUILD_VERSION,true))
+                            std::cerr<<"Could not append the local match log.\n";
+                    }
                     victorySeconds=0;
                     show(Screen::Results);
                     if (audio) audio->play(feedback.events());

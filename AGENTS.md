@@ -132,3 +132,9 @@ exhibition using the chosen mode and arena. Linux playtest, competition and
 stage packaging are available through tools/playtest.sh. Stage verification
 checks hashes, runtime libraries, maps and a silent render. Human balance,
 colour readability, physical controllers and venue checks remain pending.
+
+Finished local matches show a slot-by-slot recap and deterministic awards.
+F4 Local Match Log and --match-log opt into JSON Lines beside settings.json.
+The headless snowstorm_sweep tool compares seeded bot matches across native
+arenas and modes. The session script and sweep findings are in AgentDocs.
+Human balance, colour readability and physical pad checks remain pending.

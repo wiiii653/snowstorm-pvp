@@ -291,12 +291,15 @@ void World::updateHill()
         if (player.health>0 && std::hypot(player.position.x-hill.center.x,player.position.y-hill.center.y)<=hillRadius)
             hill.occupants|=1U<<i;
     }
+    if (hill.contested()) ++stats_.contestedTicks;
     if (const auto slot=hill.capturer())
     {
+        ++stats_.players[*slot].captureTicks;
         if (++hill.progress[*slot]==hillPointTicks)
         {
             hill.progress[*slot]=0;
             ++players_[*slot].score;
+            stats_.lastScoreChange=tick_;
         }
     }
 }
@@ -323,11 +326,13 @@ void World::updatePresent()
         }
     }
     if (!present_) return;
-    for (auto& player:players_)
+    for (std::size_t slot=0;slot<players_.size();++slot)
     {
+        auto& player=players_[slot];
         if (player.health==0 || std::hypot(player.position.x-present_->center.x,
             player.position.y-present_->center.y)>playerRadius+presentRadius) continue;
         const auto kind=present_->kind;
+        ++stats_.players[slot].powers[static_cast<std::size_t>(kind)-1];
         player.power={kind,tick_+powerDuration,
             kind==PowerUp::GiantSnowball ? 2U : kind==PowerUp::TripleShot ? 1U : 0U};
         if (kind==PowerUp::QuickBuild && player.buildReady>tick_+quickBuildCooldown)
@@ -522,12 +527,17 @@ void World::advanceSnowballs()
                     p.power.kind==PowerUp::FrostShield ? HitOutcome::ShieldBlock : HitOutcome::Damage;
                 playerHits_.push_back({victim,ball.owner,outcome,
                     outcome==HitOutcome::ShieldBlock ? PowerUp::FrostShield : ball.power});
+                if (outcome==HitOutcome::SlideBlock) ++stats_.players[victim].dodges;
                 if (outcome==HitOutcome::ShieldBlock) p.power={};
                 if (outcome==HitOutcome::Damage)
                 {
+                    if (ball.owner<players_.size()) ++stats_.players[ball.owner].hits;
                     p.health=std::max(0,p.health-(ball.power==PowerUp::GiantSnowball ? 2 : 1));
                     if (p.health == 0)
                     {
+                        ++stats_.players[victim].knockedOut;
+                        if (ball.owner<players_.size()) ++stats_.players[ball.owner].knockouts;
+                        if (rules_.mode==MatchMode::LastSnowmanStanding) stats_.players[victim].survivalTicks=tick_;
                         p.knockedOutAt=tick_;
                         if (rules_.mode!=MatchMode::LastSnowmanStanding) p.respawnAt=tick_+respawnDelay;
                         p.duckUntil = 0;
@@ -536,9 +546,11 @@ void World::advanceSnowballs()
                         p.power={};
                         if (rules_.mode==MatchMode::FreeForAll && ball.owner < players_.size())
                         {
+                            stats_.lastScoreChange=tick_;
                             if (++players_[ball.owner].score==rules_.scoreLimit && players_.size()>2)
                             {
                                 result_=slotResult(ball.owner);
+                                endReason_=MatchEnd::ScoreLimit;
                                 break;
                             }
                         }
@@ -633,6 +645,7 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
             p.buildFeedbackUntil = tick_+30;
             if (placement.status == BuildStatus::Ready)
             {
+                ++stats_.players[i].walls;
                 walls_.push_back({nextEntityId_++, placement.center, i,
                     tick_+(wallMeltCapacity+meltRate-1)/meltRate});
                 p.buildStartedAt=tick_;
@@ -648,8 +661,10 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
             p.throwReady = tick_+throwCooldown;
             if (rapidShot) --p.slideShotsRemaining;
             const auto power=p.power.kind;
+            ++stats_.players[i].throws;
             const auto launch=[&](Vector2 direction)
             {
+                ++stats_.players[i].projectiles;
                 snowballs_.push_back({nextEntityId_++,p.position,
                     {direction.x*snowballSpeed,direction.y*snowballSpeed},i,tick_+snowballLifetime,
                     power==PowerUp::GiantSnowball ? giantRadius : snowballRadius,
@@ -663,8 +678,11 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
             if (p.power.throwsRemaining>0 && --p.power.throwsRemaining==0) p.power={};
         }
     }
+    const auto previousScoreChange=stats_.lastScoreChange;
     advanceSnowballs();
     updateHill();
+    if (rules_.mode!=MatchMode::LastSnowmanStanding)
+        stats_.longestScoreGap=std::max(stats_.longestScoreGap,tick_-previousScoreChange);
     walls_.erase(std::remove_if(walls_.begin(), walls_.end(),
         [](const auto& w) { return w.health == 0; }), walls_.end());
     if (result_!=MatchResult::Playing) return;
@@ -684,7 +702,15 @@ void World::step(const std::array<Vector2, maxPlayers>& movement, const std::arr
             leader=slotResult(slot);
         }
     }
-    if (tick_>=rules_.duration || (survival ? alive<=1 : high>=rules_.scoreLimit)) result_=leader;
+    if (survival)
+    {
+        for (std::size_t slot=0;slot<players_.size();++slot)
+            if (players_[slot].health>0) stats_.players[slot].survivalTicks=tick_;
+        if (alive<=1) endReason_=alive==0 ? MatchEnd::NoSurvivors : MatchEnd::LastSurvivor;
+    }
+    else if (high>=rules_.scoreLimit) endReason_=MatchEnd::ScoreLimit;
+    if (endReason_==MatchEnd::Playing && tick_>=rules_.duration) endReason_=MatchEnd::TimeLimit;
+    if (endReason_!=MatchEnd::Playing) result_=leader;
 }
 const std::vector<Player>& World::players() const noexcept { return players_; }
 const std::vector<Snowball>& World::snowballs() const noexcept { return snowballs_; }

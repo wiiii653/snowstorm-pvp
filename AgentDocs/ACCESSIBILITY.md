@@ -86,3 +86,8 @@ See [settings format](MAPS_AND_SETTINGS.md). Outfit colours are chosen separatel
 in the [Players editor](PLAYER_STYLE.md). Slot numbers and reticle shapes
 supply independent identification. Hardware controller comfort and
 human readability still require [physical playtests](CONTROLLER_PLAYTEST.md).
+
+**Local Match Log** is off by default. Use Left/Right on the F4 row, then save.
+The toggle applies immediately to future completions, including the active
+match. Logs stay beside settings.json. See the
+[playtest session script](LOCAL_PLAYTEST.md) for fields and collection steps.

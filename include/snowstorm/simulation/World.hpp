@@ -162,6 +162,39 @@ struct PlayerHit
     PowerUp power{PowerUp::None};
 };
 
+struct PlayerMatchStats
+{
+    unsigned throws{}, projectiles{}, hits{}, knockouts{}, knockedOut{}, walls{}, dodges{};
+    std::array<unsigned,4> powers{};
+    Tick captureTicks{}, survivalTicks{};
+    [[nodiscard]] unsigned presents() const noexcept
+    {
+        return powers[0]+powers[1]+powers[2]+powers[3];
+    }
+    [[nodiscard]] double accuracy() const noexcept
+    {
+        return projectiles ? static_cast<double>(hits)/projectiles : 0.0;
+    }
+};
+
+enum class MatchEnd { Playing, ScoreLimit, TimeLimit, LastSurvivor, NoSurvivors };
+[[nodiscard]] constexpr std::string_view matchEndName(MatchEnd reason) noexcept
+{
+    switch (reason)
+    {
+    case MatchEnd::ScoreLimit: return "score_limit";
+    case MatchEnd::TimeLimit: return "time_limit";
+    case MatchEnd::LastSurvivor: return "last_survivor";
+    case MatchEnd::NoSurvivors: return "no_survivors";
+    default: return "playing";
+    }
+}
+struct MatchStats
+{
+    std::array<PlayerMatchStats,maxPlayers> players{};
+    Tick contestedTicks{}, longestScoreGap{}, lastScoreChange{};
+};
+
 class World
 {
 public:
@@ -243,7 +276,12 @@ public:
     [[nodiscard]] Tick remainingTicks() const noexcept;
     [[nodiscard]] MatchResult result() const noexcept;
 
+    [[nodiscard]] const MatchStats& stats() const noexcept { return stats_; }
+    [[nodiscard]] MatchEnd endReason() const noexcept { return endReason_; }
+
 private:
+    MatchStats stats_{};
+    MatchEnd endReason_{MatchEnd::Playing};
     [[nodiscard]] bool canOccupy(Vector2 position) const noexcept;
     void respawn(std::size_t player);
     void advanceSnowballs();

@@ -1,66 +1,81 @@
-# Local playability comparison
+# Local playtest session
 
-Use real two-person sessions to evaluate the new controls and slide alternatives.
-Automated simulation/input checks establish behavior, not enjoyment or balance.
-Physical controller compatibility is tracked separately in
-[the controller checklist](CONTROLLER_PLAYTEST.md).
+Plan 35–45 minutes for two to four people on one shared display. Pick one
+person to record observations and keep input assignments, build version and
+display distance in the session notes. With three or four people, use pads for
+the extra slots and join with Start/Options. Use F3 to verify assignments and
+F2 to select the player count. If fewer devices are available, use two humans
+and fill additional slots with Normal AI. Record which slots were automated.
 
-## Setup
+## Rotation
 
-1. Open How to Play from the title, or F1. Read the help pages at the selected UI size. Each player should
-   locate movement, throw, build, slide and aim lock without consulting this file.
-2. Use F2 to select Free for All and Quick Match (five points/three minutes). Keep the same map,
-   score/time, input devices and opponents throughout each comparison.
-3. Play one practice match. Check that F/K held fire feels comfortable, Ctrl
-   preserves aim when retreating, and fresh presses still use rapid slide shots.
-4. Check title, pause, settings and results with a controller alone. Confirm that
-   Cancel preserves the current match and Apply intentionally starts a new one.
+| Round | Mode | Arena | Preset | What to compare |
+| --- | --- | --- | --- | --- |
+| Practice | Free for All | Frosty Clearing | Quick | Movement, aim, throwing, builds and slides. Pause, hold a gameplay control, and check the release prompt on resume. |
+| 1–2 | Free for All | Snowfort Courtyard | Quick | Swap starting slots between matches. Note first contact, blocked spawns, escape routes and whether a respawn offers a fair chance to recover. |
+| 3–4 | King of the Hill | Split Ridge | Quick | Play once with presents off and once with them on. Note time to contest, stalled points, and whether a power made a fight feel decided on pickup. |
+| 5 | King of the Hill | Polar Loop | Standard | Check moving hill routes and whether players can recover a lead. Ask whether contesting should drain a leader's banked capture time. Currently it pauses progress and preserves the bank. |
+| 6–7 | Last Snowman Standing | Frosty Crossroads | Quick, then Standard | Note time to first elimination, eliminated players' wait, whether hiding beats engaging, and how timeout by remaining health feels. |
 
-## Slide comparison
+Use Classic slides and Dynamic weather for the rotation. If time permits,
+replay the same Quick Free for All pairing with Tactical slides, reverse the
+slide order in the next session and compare survival, recovery and rapid fire.
 
-Play four short matches, alternating Classic and Tactical. Swap player slots
-halfway through to reduce player/side bias. Classic has three rapid shots with
-a three-second cooldown; Tactical has one rapid shot with a five-second cooldown.
-Both keep the 1.2-second slide, 3.2-unit travel and opponent-projectile immunity.
-Repeat separately with two beginners, experienced players and mixed input devices
-when available. Keep those groups distinct when interpreting results.
+## Readability and controls
 
-Record elapsed match time, time to first hit, scores, approximate slide activations,
-eliminations involving rapid shots, useful defensive walls, and time spent returning
-to combat after respawn. Ask each participant which option they prefer and why.
+- Switch between Standard and Large via F4. From the expected viewing distance,
+  read the HUD, reticles, health markers, mode alerts and results stats for all
+  active slots. Confirm Rematch has focus and test Up/Down plus Enter/A.
+- Ask participants with colour-vision differences which players or effects they
+  confuse. Try identifying players by slot, reticle shape and marker count
+  across overlapping outfits, bright snow and cover. Record the specific pair
+  of palettes and weather. Try Animations Off and repeat the results check.
+- Join and rejoin pads in supported menus, including after disconnect. Check
+  that only the expected slot responds and that menu inputs cannot leak into
+  play after changing settings. Use the [physical controller checklist](CONTROLLER_PLAYTEST.md)
+  for per-device controls and hotplug details.
+- In KotH, identify hill move warnings and distinguish sole capture from
+  contesting. With gifts enabled, list which of Giant Snowball, Triple Shot,
+  Frost Shield and Quick Build changed the outcome, and why.
 
-| Session | Input devices | Map | Slide option | Score / elapsed | Confusing moments / preference |
-| --- | --- | --- | --- | --- | --- |
-| Pending | | | | | |
+## Feedback form
 
-## Readability and interruption checks
+- Build, player count, keyboard/pad models, display, UI size and animations.
+- Round, mode, map, preset, presents and initial slots. Which player slots
+  experienced each issue? Include elapsed time or the nearest score change.
+- What felt fair or unfair about your starting route and respawns? What prompted
+  or discouraged a rematch?
+- How did contesting feel? Should contesting drain banked progress? Which power
+  changed your choices? How long did you wait after elimination?
+- Which text, player markers, colours or controller assignments were hard to
+  distinguish? What did you expect to see or happen instead?
 
-- Find both players behind trees/walls using markers and health pips.
-- Identify an ordinary hit, snowman hit, slide block and spawn shield from the HUD.
-- Explain the difference between bumping a lit tree and shooting its bulbs.
-- Pause while holding fire or movement, then resume. The release prompt should
-  remain and simulation should freeze until gameplay controls are neutral.
-- Switch focus, unplug a controller, and switch fullscreen. Verify explicit resume,
-  no stale throws/builds/slides, and clear player assignment after pad swapping.
-- Try Effects Off; contact notices, aim, player identity and health remain readable.
+## Collecting evidence
 
-Record observations before changing defaults. Win rate alone does not establish
-fairness across different player skill levels. Rebinding, new maps, more AI
-difficulties and game modes remain later roadmap work.
+Enable **Local Match Log** in F4 with Left/Right and save, or launch
+`snowstorm_client --match-log` for one run. Logging is off by default. Local
+finished matches append one JSON object per line to `matches.jsonl` next to
+`settings.json` (normally `~/.config/snowstorm-pvp/`, respecting
+`XDG_CONFIG_HOME` and `--settings`). Title exhibitions have separate worlds
+and are excluded. Write failures leave play running. The CLI flag does not
+persist. The log stores slot numbers and gameplay metadata and omits profile
+names, device names and identifiers. The input field describes the configured
+keyboard and pad availability at match end.
 
-## Cover maps, difficulty and accessibility
+Inspect the log with a text editor, or use `jq -s . path/to/matches.jsonl` to
+view it as an array. Duration, capture and survival counters use ticks.
+Divide by the record's `ticks_per_second` for seconds. Accuracy is damage
+contacts per player projectile launched. The log also counts accepted throw
+actions separately because Triple Shot launches three projectiles.
 
-Compare Snowfort Courtyard, Split Ridge and Polar Loop using the same match rules.
-Check that both players discover a center route and an outer flank, can retreat
-without getting stuck, and can place useful walls without sealing every route.
-Swap initial slots before comparing scores. Record cover/hazard confusion.
+Attach the matching JSON lines, the feedback form and the
+[AI sweep summary](BALANCE_SWEEP.md). Include screenshots for readability or
+join issues. Record the build and actual settings for any replayed comparison.
+AI results help choose cases to replay with people. They do not replace human
+observations.
 
-Compare Easy, Normal and Hard separately from map changes. Easy should allow
-practice with movement/aim/building; Hard should reward aiming and reacting to
-ordinary projectiles. Record preference and perceived difficulty alongside scores.
-
-Use F4 to change volumes and UI size during a paused match. Save and verify the
-score/time is preserved; Cancel should discard edits. Test both UI sizes on the
-actual display. Rebind a keyboard action to an unused key, then a conflicting
-key; confirm the swap and updated help/HUD. Test pad trigger/shoulder/face actions,
-fixed menu A/B/Start, restore defaults, and hold/release gating after saving.
+Xvfb reference captures from live bot matches cover both UI sizes. Compare
+[2 players Standard](../screenshots/recap-2-player-standard.png),
+[2 players Large](../screenshots/recap-2-player-large.png),
+[4 players Standard](../screenshots/recap-4-player-standard.png) and
+[4 players Large](../screenshots/recap-4-player-large.png).

@@ -287,3 +287,8 @@ They never modify collision, aim, damage, movement, or match timing. The animati
 setting disables these three effects; existing ambient poses/impact pixels remain.
 
 See [third-party provenance](../third_party/README.md) for pinned MIT sources.
+
+The optional boolean `match_log` defaults to false when absent, including in
+legacy settings. F4 saves it with the other local preferences. The client
+`--match-log` flag enables logging for that run without editing the preference.
+Completed local matches append to `matches.jsonl` beside the settings file.

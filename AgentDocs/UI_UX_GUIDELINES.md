@@ -313,11 +313,16 @@ neutral gate prevents carried input from becoming an accidental first action.
 The count remains visible with Animations Off because it communicates match start.
 
 Accepted scoring briefly shows a player-coloured +1 badge when animations are on.
-Results now show an animated winner portrait on a gold podium flanked by cups (GG for
-a draw). All existing menu actions remain available immediately, with Rematch
-selected first. Both UI sizes retain the full option list. The four-pose raised-mitten triumph has a separate presentation clock. It freezes
-in nested menus/on focus loss and is static with Animations Off. It never steps
-the frozen arena. There is no camera shake or gameplay freeze on scoring.
+Results show an animated winner portrait and a recap of all active slots. Both
+UI sizes show scores (health in Last Snowman Standing), hits/throws, accuracy,
+knockouts dealt/taken, walls, slide dodges, gifts and mode-specific time on one
+screen. Accuracy uses projectiles launched, so Triple Shot can land several
+hits from one throw. Awards use the same headless counters with slot order
+breaking ties, and Sharpshooter requires five throws. The end reason sits above
+the table. All five menu actions remain available through keyboard and pad
+navigation with Rematch selected first. The four-pose raised-mitten triumph
+uses a client clock that freezes in nested menus/on focus loss and is static
+with Animations Off. The frozen arena does not step.
 
 ## Completed winter presentation pass
 

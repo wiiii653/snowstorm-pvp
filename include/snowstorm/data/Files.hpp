@@ -46,6 +46,7 @@ struct Settings
     float movementDeadzone{0.18F};
     float aimDeadzone{0.22F};
     bool animations{true};
+    bool matchLog{false};
     bool keyboardAutoFire{true};
     SlideBalance slideBalance{SlideBalance::Classic};
     WeatherMode weather{WeatherMode::Dynamic};

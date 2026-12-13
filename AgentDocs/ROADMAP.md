@@ -139,3 +139,12 @@ audio mix, and overall match flow. Validate physical controller families and
 platform/display behavior. Later design work may cover additional modes, further map/AI tuning, and dedicated-server networking.
 Rankings, accounts, matchmaking, and seasonal content are outside the current
 release scope.
+
+## Playtest readiness and match recap
+
+The results recap uses headless World counters and keeps Rematch selected by
+default. Local logging is opt-in. The headless balance sweep and
+[local session script](LOCAL_PLAYTEST.md) give playtesters repeatable match
+rotations, comparison metrics and a feedback form. See the
+[recorded sweep](BALANCE_SWEEP.md) for seed ranges and outliers. Human balance,
+colour readability and physical controller checks remain open.
