@@ -28,7 +28,8 @@ health, respawns, scoring, match results, and buildable snow walls. F2 match set
 are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented.
 AudioDirector selects tick-based cues headlessly. ArcadeAudio mixes twelve
 prioritized voices, weather loops under Effects, and two streamed music tracks.
-See AgentDocs/ASSET_PIPELINE.md for the synth and four-bot recording.
+The 46 generated cues include CTF pickup, alarm, drop, return and capture.
+See AgentDocs/ASSET_PIPELINE.md for the synth and four-bot recordings.
 Local player profiles are implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
 remain outstanding.
@@ -156,7 +157,8 @@ Human balance, colour readability and physical pad checks remain pending.
 
 The title offers Tutorial and Practice. Client-only Snow School drives eight
 lessons through ordinary World commands and saves tutorial_stars. Practice
-runs P1 against one to three CPUs without a score cutoff. Its pause setup
+runs P1 with one to three CPUs without a score cutoff. In CTF, P3 joins
+P1 and P2/P4 oppose them. Its pause setup
 starts a fresh practice round. See [training](AgentDocs/MAPS_AND_SETTINGS.md#tutorial-and-practice).
 First-time player and physical pad checks remain pending.
 
@@ -181,6 +183,7 @@ readability, motion comfort and multiplayer playtests remain pending.
 
 Results offer Replay below Rematch. A bounded in-memory command history and
 two-second World copies reconstruct the final six seconds separately from
-live play. Animations Off disables zoom and slow motion. See
+live play. CTF replay shows team totals and routes each playback tick through
+the same audio director as live play. Animations Off disables zoom and slow motion. See
 [replay controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay) and
 screenshots/replay/. Human and physical pad checks remain pending.

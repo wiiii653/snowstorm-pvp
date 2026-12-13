@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 
 namespace
 {
@@ -61,17 +62,25 @@ void bots(World& w, std::vector<ComputerPlayer>& ai)
 
 int main(int argc, char** argv)
 {
-    if (argc!=3) { std::cerr<<"Usage: snowstorm_audio_preview assets/audio output.wav\n"; return 1; }
+    const bool flags=argc==4 && std::string_view(argv[3])=="--ctf";
+    if (argc!=3 && !flags) { std::cerr<<"Usage: snowstorm_audio_preview assets/audio output.wav [--ctf]\n"; return 1; }
     std::array<Samples,soundBank.size()> bank;
     for (std::size_t i=0;i<bank.size();++i) bank[i]=readCue(argv[1],soundBank[i]);
     MatchRules rules;
-    rules.mode=MatchMode::KingOfTheHill;
+    rules.mode=flags ? MatchMode::CaptureTheFlag : MatchMode::KingOfTheHill;
     rules.scoreLimit=5;
     rules.playerCount=4;
     rules.duration=13*ticksPerSecond;
     rules.presentDrops=true;
     rules.weather=WeatherMode::Rain;
-    World world(rules);
+    auto arena=defaultArena();
+    if (flags)
+    {
+        // Short routes exercise steals, drops, returns and scoring in thirteen seconds.
+        arena.props.clear();
+        arena.spawns={{0,{9,12}},{1,{16,12}},{2,{5,16}},{3,{19,8}}};
+    }
+    World world(rules,arena);
     std::vector<ComputerPlayer> ai(4);
     Voices voices{};
     struct Channel { SoundEvent event{}; double cursor{}; };

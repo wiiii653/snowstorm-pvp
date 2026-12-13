@@ -1885,7 +1885,11 @@ void SceneRenderer::drawTrainingMenu(sf::RenderTarget& target, bool offer, const
         return;
     }
     const std::string mode=draft.mode==MatchMode::FreeForAll ? "FREE FOR ALL" :
-        draft.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" : "LAST SNOWMAN STANDING";
+        draft.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" :
+        draft.mode==MatchMode::CaptureTheFlag ? "CAPTURE THE FLAG" : "LAST SNOWMAN STANDING";
+    if (draft.mode==MatchMode::CaptureTheFlag && status=="NO SCORE LIMIT / STARTS A NEW ROUND")
+        status=draft.playerCount==2 ? "A P1 / B P2 / NO SCORE LIMIT" :
+            draft.playerCount==3 ? "A P1 P3 / B P2 / NO SCORE LIMIT" : "A P1 P3 / B P2 P4 / NO SCORE LIMIT";
     optionsList(target,"PRACTICE",{"BOTS  "+std::to_string(draft.playerCount-1),
         "DIFFICULTY  "+std::string(difficultyName(draft.difficulty)),
         "ARENA  "+draft.map,"MODE  "+mode},selected,scale,status,

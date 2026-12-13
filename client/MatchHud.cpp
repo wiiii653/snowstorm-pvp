@@ -791,13 +791,17 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
             const std::string state=flag.carrier ? "P"+std::to_string(*flag.carrier+1) :
                 flag.returnAt ? std::to_string((flag.returnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S" : "HOME";
             // Stay between the inner players' notices, even with Large text.
+            const auto score=std::to_string(world.teamScore(team));
             const int width=42*scale;
-            const int left=team==0 ? 319-width : 321;
+            const int left=team==0 ? 318-width : 322;
             const auto color=team==0 ? C(101,221,255) : gold;
             pixels.rect(left,56,width,8*scale+4,shadow);
             pixels.centered(team==0 ? "A" : "B",left+3*scale,58,color,scale);
-            pixels.centered(std::to_string(world.teamScore(team)),left+12*scale,58,ice,scale);
-            pixels.centered(state,left+30*scale,58,color,scale);
+            const int digits=score.size()>2 ? 1 : scale;
+            pixels.centered(score,left+12*scale,58+3*(scale-digits),ice,digits);
+            const int tracking=state.size()==4 ? -1 : 0;
+            const int span=textWidth(state,scale)+tracking*(static_cast<int>(state.size())-1);
+            pixels.text(state,left+30*scale-span/2,58,color,scale,false,tracking);
         }
     }
     if (const auto& hill=world.hill(); hill && showNotices)

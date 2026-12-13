@@ -145,12 +145,15 @@ outlines and world objects. No puddle state or rendering logic enters simulation
 The headless AudioDirector compares consecutive World observations. It uses
 accepted action counters, power pickups, damage, wall health, hill progress
 and deadlines. Scenery impact types are estimated from contact positions and
-the eight-tick impact lifetime. World never consumes presentation data.
-ArcadeAudio owns 41 optional PCM buffers, twelve one-shot voices and three
+the eight-tick impact lifetime. CTF compares both flags, carrier health and
+team totals. Stealing from home triggers a pickup and a base-panned alarm.
+A scoring capture uses the team fanfare in place of a generic point or win.
+World never consumes presentation data.
+ArcadeAudio owns 46 optional PCM buffers, twelve one-shot voices and three
 crossfading weather channels. Per-cue limits reject duplicates. A full pool
 replaces the oldest lowest-priority sound only for an equal or higher priority.
 Tick-seeded pitch scatter affects action sounds. Music dips during knockouts,
-match point and results, with a 14% relative lift while match point persists.
+flag alarms, captures, match point and results, with a 14% relative lift while match point persists.
 Pause/focus/setup/rematch transitions stop one-shots. Menus retain navigation
 sounds and weather fades out. M toggles session mute.
 `--no-audio` skips constructing the audio system, including its device context.
@@ -276,7 +279,9 @@ The renderer reads its ordinary World with the results menu suppressed.
 The headless `ReplayTape` records all six input arrays at the World step boundary,
 including bot decisions and synthesized held throws. Each two-second block starts
 with a value copy of World, including its arena, entities, objective RNG streams
-and weather seed/tick. A deque holds up to six blocks and evicts whole blocks,
+and weather seed/tick. Both flags retain their homes, positions, carriers and
+return deadlines. Slot order determines teams and personal captures determine
+team totals. A deque holds up to six blocks and evicts whole blocks,
 keeping at least ten seconds after filling. Recording tick zero clears the tape.
 
 Results can borrow this frozen tape for `InstantReplay`. A separate World and

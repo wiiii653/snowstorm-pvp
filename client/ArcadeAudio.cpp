@@ -136,6 +136,7 @@ void ArcadeAudio::updateMusic(MusicTrack track, bool paused, double elapsed, con
     const float dt=static_cast<float>(std::clamp(elapsed,0.,.25));
     const bool sting=std::any_of(active_.begin(),active_.end(),[](Voice v) {
         return v.serial && (v.cue==Cue::Match || v.cue==Cue::Knockout ||
+                            v.cue==Cue::FlagCapture || v.cue==Cue::FlagAlarm ||
                             v.cue==Cue::Victory || v.cue==Cue::Draw);
     });
     duck_=std::clamp(duck_+dt*(sting ? -10.F : 1.5F),.42F,1.F);

@@ -20,7 +20,9 @@ order and defaults to zero. A replay keeps earned stars.
 Practice uses the selected map, mode and timer. Adjust Bots (1–3), Difficulty,
 Arena and Mode with arrows or the D-pad. Enter/A starts a round. Pause and
 choose Practice Setup to change these values and restart, or cancel to keep
-the current round. P1 stays human. The target exceeds the maximum possible
+the current round. P1 stays human. Capture the Flag assigns P2 and P4 to
+team B and P3 to P1’s team A when those slots are active. Results keep
+Replay below Rematch and Practice Setup below Replay. The target exceeds the maximum possible
 score in any configured round. Survival still ends on elimination. Neither
 training mode writes match logs or replaces the saved local roster.
 

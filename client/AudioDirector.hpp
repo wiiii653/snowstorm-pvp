@@ -53,6 +53,7 @@ struct AudioFrame
     std::vector<Player> players;
     std::vector<SnowWall> walls;
     MatchStats stats;
+    std::array<Flag,2> flags;
     bool contested{};
     unsigned matchPoint{};
     explicit AudioFrame(const World& world);

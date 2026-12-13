@@ -4,8 +4,7 @@
 
 Use retro pixel art with hand-authored sprites, 5x7 bitmap lettering, and a
 restricted winter palette with strong contrast between snow, players, projectiles,
-and cover. Distinguish players with outlines/icons as well as color. Team colors
-are deferred with team modes; never depend on red/green alone.
+and cover. Distinguish players with outlines/icons as well as color. CTF uses team letters alongside cyan and gold; never depend on red/green alone.
 
 Project the flat world with an axis-aligned orthographic ground plane so the arena
 fills almost the full window, leaving narrow margins for the HUD. Keep horizontal
@@ -486,7 +485,7 @@ their destination screen is visible. Animations Off cuts immediately.
 
 Rematch remains selected on results. Move down once to Replay and confirm
 with Enter or A/Cross. The last six seconds show compact scores (lives in
-survival), a progress bar and a gentle zoom toward the final action. The last
+survival and team totals in CTF), a progress bar and a gentle zoom toward the final action. The last
 1.5 seconds run at half speed unless overridden. Animations Off keeps normal
 speed, disables speed changes and holds the camera steady.
 

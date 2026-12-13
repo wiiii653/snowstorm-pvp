@@ -68,7 +68,7 @@ int run(int argc, char* argv[])
                          "P2 arrows / K throw (hold to repeat) / L build / RShift slide / RCtrl aim lock.\n"
                          "Escape pause; R rematch; M mute sound; F11 fullscreen.\n"
                          "Pads: LS walk / RS aim and shoot / R2 or RT build / R1 or RB alternate throw / L2 or LT slide / Start pause / A rematch.\n"
-                         "F1 how to play. F2 selects Free for All, King of the Hill or Last Snowman Standing, 2-4 players, presents and weather.\n"
+                         "F1 how to play. F2 selects Free for All, King of the Hill, Last Snowman Standing or Capture the Flag, 2-4 players, presents and weather.\n"
                          "F5 or Players on the title or in F2 saves local names, outfit colors and hats.\n"
                          "F4 accessibility: keyboard/pad bindings, independent music/effects volume, large UI, display style, screen shake.\n"
                          "F6 or --demo starts a live CPU exhibition on the title. Enter/A plays. Esc returns.\n"
@@ -255,6 +255,7 @@ int run(int argc, char* argv[])
     int settingsReturnSelection=0, controlsReturnSelection=0;
     std::size_t diagnosticsFirst=0;
     auto draft=settings;
+    auto helpSettings=settings;
     auto playersDraft=settings;
     Screen playersReturn=Screen::Title;
     int playersReturnSelection=0;
@@ -532,7 +533,18 @@ int run(int argc, char* argv[])
             controlsReturn=menu.screen==Screen::Playing ? Screen::Paused : menu.screen;
             controlsReturnSelection=menu.selected;
             show(Screen::Controls);
-            menu.controlsPages=snowstorm::SceneRenderer::controlsPages(settings);
+            helpSettings=roster();
+            if (trainingRoster)
+            {
+                // Training overrides the roster and rules, but F4 bindings still apply.
+                helpSettings.mode=world.rules().mode;
+                helpSettings.slideBalance=world.rules().slideBalance;
+                helpSettings.uiScale=settings.uiScale;
+                helpSettings.keyboardBindings=settings.keyboardBindings;
+                helpSettings.padBindings=settings.padBindings;
+                helpSettings.keyboardAutoFire=settings.keyboardAutoFire;
+            }
+            menu.controlsPages=snowstorm::SceneRenderer::controlsPages(helpSettings);
             break;
         case Action::Title: show(Screen::Title); break;
         case Action::Quit: window.close(); break;
@@ -670,6 +682,12 @@ int run(int argc, char* argv[])
             audio->play({Cue::Back});
         else audio->play({action==Action::Start ? Cue::Start : Cue::Confirm});
     };
+    const auto replayInput=[&](snowstorm::MenuCommand command) {
+        replay->input(command);
+        if (!audio) return;
+        if (command.horizontal<0 || command.confirm) audio->silence();
+        if (command.horizontal<0 && !command.confirm) audio->beginMatch(replay->world());
+    };
     const auto navigate=[&](snowstorm::MenuCommand command) {
         const auto selected=menu.selected;
         const auto page=menu.controlsPage;
@@ -761,9 +779,7 @@ int run(int argc, char* argv[])
                 if (replay)
                 {
                     const int direction=key->code==Key::Left || key->code==Key::R ? -1 : key->code==Key::Right ? 1 : 0;
-                    replay->input({direction,0,key->code==Key::Space,key->code==Key::Escape,key->code==Key::Enter});
-                    if (audio && (direction<0 || key->code==Key::Space)) audio->silence();
-                    if (audio && direction<0) audio->beginMatch(replay->world());
+                    replayInput({direction,0,key->code==Key::Space,key->code==Key::Escape,key->code==Key::Enter});
                     continue;
                 }
                 padHints=false;
@@ -925,12 +941,7 @@ int run(int argc, char* argv[])
                     command={};
                 }
             }
-            if (replay)
-            {
-                replay->input(command);
-                if (audio && (command.horizontal<0 || command.confirm)) audio->silence();
-                if (audio && command.horizontal<0) audio->beginMatch(replay->world());
-            }
+            if (replay) replayInput(command);
             else if (nameEntry)
             {
                 if (command.back || command.confirm || command.start) finishName(!command.back);
@@ -970,7 +981,7 @@ int run(int argc, char* argv[])
         if (replay)
         {
             if (!window.hasFocus() || pads.disconnected) replay->pause();
-            replay->advance(elapsed,[&](const auto&) { if (audio) audio->observe(replay->world()); });
+            replay->advance(elapsed,[&](const auto& frame) { if (audio) audio->observe(frame); });
             if (replay->finished())
             {
                 replay.reset();
@@ -1164,7 +1175,7 @@ int run(int argc, char* argv[])
         else if (menu.screen==Screen::Settings)
             renderer.drawSettings(menuFrame,draft,menu.selected,setupStatus,true,controllers.labels());
         else if (menu.screen==Screen::Controls)
-            renderer.drawControls(menuFrame,settings,menu.controlsPage,true);
+            renderer.drawControls(menuFrame,helpSettings,menu.controlsPage,true);
         else if (menu.screen==Screen::ControllerTest)
             renderer.drawControllerTest(menuFrame,pads,controllers.labels(),controllers.names(),true,diagnosticsFirst);
         else if (replay) snowstorm::drawReplay(pixelFrame,renderer,*replay,world,settings);

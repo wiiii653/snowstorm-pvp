@@ -106,6 +106,11 @@ def bank():
     c.save()
 
     for name, notes, step, base in [
+        ('flag_pickup', [0, 5, 12], .055, 587),
+        ('flag_alarm', [6, 0, 6, 0], .095, 294),
+        ('flag_drop', [12, 8, 3, -5], .059, 262),
+        ('flag_return', [7, 4, 0, 12], .083, 440),
+        ('flag_capture', [0, 4, 7, 12, 12, 16, 19, 12], .095, 392),
         ('knockout', [12, 7, 3, 0, -5, -12], .086, 330),
         ('respawn', [0, 7, 12, 16], .073, 523),
         ('gift', [7, 12, 16, 19], .044, 659),
@@ -124,7 +129,7 @@ def bank():
         ('back', [7, 0], .049, 440), ('start', [0, 7, 11, 14], .06, 440)]:
         c = Chip(name)
         c.arp(notes, step, base, bass=len(notes) >= 4)
-        if name in ('finish', 'draw', 'match', 'knockout'):
+        if name in ('finish', 'draw', 'match', 'knockout', 'flag_capture'):
             for i in range(0, len(notes), 2):
                 c.tone('noise', 15000, 900, .08, .42, step * i, hold=2)
             hz = base * 2 ** (notes[-1] / 12)

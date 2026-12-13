@@ -72,7 +72,7 @@ public:
             if (elapsed_<period) return;
             elapsed_-=period;
             step();
-            play(feedback_.events());
+            play(world_);
         }
         // Hold the final impact long enough to see the last simulation tick.
         finished_=elapsed_>=0.8;

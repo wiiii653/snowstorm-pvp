@@ -1,4 +1,5 @@
 #include "InstantReplay.hpp"
+#include "AudioDirector.hpp"
 #include "snowstorm/ai/ComputerPlayer.hpp"
 #include "snowstorm/data/Files.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -18,6 +19,18 @@ std::uint64_t stateHash(const World& world)
     };
     const auto w=world.weather();
     mix(world.tick(),world.result(),world.endReason(),w.kind,w.next,w.wind.x,w.wind.y,w.changesAt,w.windChangesAt);
+    mix(world.rules().mode,world.players().size());
+    if (world.captureTheFlag())
+    {
+        for (std::size_t slot=0;slot<world.players().size();++slot)
+            mix(flagTeam(slot),world.players()[slot].score);
+        for (std::size_t team=0;team<2;++team)
+        {
+            const auto& flag=world.flags()[team];
+            mix(world.teamScore(team),flag.home.x,flag.home.y,flag.position.x,flag.position.y,
+                flag.carrier.value_or(maxPlayers),flag.returnAt,flag.atHome());
+        }
+    }
     const auto& stats=world.stats();
     mix(stats.contestedTicks,stats.longestScoreGap,stats.lastScoreChange);
     for (const auto& s:stats.players)
@@ -52,7 +65,7 @@ std::uint64_t stateHash(const World& world)
 
 TEST_CASE("Recorded bot commands reproduce every retained tick after snapshot eviction", "[replay]")
 {
-    for (auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill,MatchMode::LastSnowmanStanding})
+    for (auto mode:{MatchMode::FreeForAll,MatchMode::KingOfTheHill,MatchMode::LastSnowmanStanding,MatchMode::CaptureTheFlag})
     for (auto weather:{WeatherMode::Dynamic,WeatherMode::Clear,WeatherMode::Rain,WeatherMode::Snow,WeatherMode::Blizzard})
     for (std::size_t count=2;count<=4;++count)
     {
@@ -117,9 +130,11 @@ TEST_CASE("Results replay isolates input, warm-up, speed, pause, skip and finish
     REQUIRE(replay.remaining()==InstantReplay::highlight);
     REQUIRE_FALSE(replay.slow());
     int observations=0, finishes=0;
-    const auto play=[&](const auto& events) {
+    AudioFrame previous(replay.world());
+    const auto play=[&](const World& frame) {
         ++observations;
-        for (auto event:events) if (event.cue==ArcadeCue::Finish) ++finishes;
+        for (auto event:matchSounds(previous,frame)) if (event.cue==Cue::Draw) ++finishes;
+        previous=AudioFrame(frame);
     };
     replay.input({0,0,true});
     replay.advance(tickSeconds,play);
@@ -129,6 +144,7 @@ TEST_CASE("Results replay isolates input, warm-up, speed, pause, skip and finish
     replay.advance(tickSeconds,play);
     REQUIRE(observations==1);
     replay.input({-1});
+    previous=AudioFrame(replay.world());
     REQUIRE(replay.progress()==0);
     for (int i=0;i<135;++i) replay.advance(tickSeconds,play);
     REQUIRE(replay.slow());
@@ -153,6 +169,46 @@ TEST_CASE("Results replay isolates input, warm-up, speed, pause, skip and finish
     REQUIRE(plain.finished());
     REQUIRE(finishes==1);
     REQUIRE(stateHash(live)==original);
+}
+
+TEST_CASE("A teammate capture plays once in a CTF replay and leaves the result intact","[replay][ctf][audio]")
+{
+    MatchRules rules;
+    rules.mode=MatchMode::CaptureTheFlag;
+    rules.playerCount=4;
+    rules.scoreLimit=1;
+    auto arena=defaultArena();
+    arena.props.clear();
+    arena.spawns={{0,{11,12}},{1,{15,12}},{2,{13,12}},{3,{15,15}}};
+    World live(rules,arena);
+    ReplayTape tape;
+    for (int n=0;n<100 && live.result()==MatchResult::Playing;++n)
+    {
+        TickCommands cmd;
+        cmd.movement[2]={live.flags()[1].carrier ? -1.F : 1.F,0};
+        tape.recordAndStep(live,cmd);
+    }
+    REQUIRE(live.result()==MatchResult::TeamA);
+    REQUIRE(live.players()[0].score==0);
+    const auto original=stateHash(live);
+    InstantReplay replay(tape,true);
+    AudioFrame previous(replay.world());
+    int captures=0, alarms=0;
+    for (int n=0;n<250 && !replay.finished();++n)
+        replay.advance(tickSeconds,[&](const World& frame) {
+            for (auto event:matchSounds(previous,frame))
+            {
+                if (event.cue==Cue::FlagCapture) ++captures;
+                if (event.cue==Cue::FlagAlarm) ++alarms;
+            }
+            previous=AudioFrame(frame);
+        });
+    REQUIRE(replay.finished());
+    CHECK(alarms==1);
+    CHECK(captures==1);
+    CHECK(replay.world().teamScore(0)==1);
+    CHECK(stateHash(replay.world())==original);
+    CHECK(stateHash(live)==original);
 }
 
 TEST_CASE("Short rematch replaces the previous tape and needs no replay settings", "[replay]")

@@ -11,6 +11,7 @@ namespace
 // Keep the deciding hit (or the final hill) fixed while pushing in.
 Vector2 focalPoint(const World& result)
 {
+    if (hasTeamWinner(result.result())) return result.flags()[result.result()==MatchResult::TeamA ? 0 : 1].home;
     if (result.hill()) return result.hill()->center;
     for (const auto& hit:result.playerHits())
         if (!result.players()[hit.player].health) return result.players()[hit.player].position;
@@ -38,13 +39,17 @@ void frame(sf::RenderTarget& target, const InstantReplay& replay, const Settings
     drawBitmapText(target,"REPLAY",{38,19},C::White,2,0);
     const auto& world=replay.world();
     const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
-    for (std::size_t i=0;i<world.players().size();++i)
+    const bool flags=world.captureTheFlag();
+    const auto columns=flags ? 2U : world.players().size();
+    for (std::size_t i=0;i<columns;++i)
     {
         const auto& p=world.players()[i];
-        const float spacing=336.0F/world.players().size();
+        const float spacing=336.0F/columns;
         const float center=143+spacing*(i+0.5F);
-        const auto score=std::to_string(survival ? p.lives : p.score);
-        drawBitmapText(target,"P"+std::to_string(i+1),{center-12,7},playerAccent(settings.players[i]),2,0);
+        const auto score=std::to_string(flags ? world.teamScore(i) : survival ? p.lives : p.score);
+        const std::string label=flags ? (i==0 ? "TEAM A" : "TEAM B") : "P"+std::to_string(i+1);
+        const auto color=flags ? (i==0 ? C(101,221,255) : gold) : playerAccent(settings.players[i]);
+        drawBitmapText(target,label,{center-6*label.size(),7},color,2,0);
         drawBitmapText(target,score,{center-6*score.size(),29},C::White,2,0);
     }
     const std::string_view status=replay.paused() ? "PAUSED" : !replay.remaining() ? "FINISH" :

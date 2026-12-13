@@ -56,7 +56,7 @@ Do not blend smooth vector text or filtered sprites into the retro scene.
 
 ## Original arcade sounds
 
-Run `python3 tools/generate_arcade_audio.py` to reproduce 38 one-shots and three
+Run `python3 tools/generate_arcade_audio.py` to reproduce 43 one-shots and three
 four-second loops in `assets/audio/` (22.05 kHz mono signed PCM16). The Python
 standard-library synth layers variable-duty pulses, triangle bass and seeded
 filtered noise. Envelopes, pitch sweeps, arpeggios, vibrato, sample holding,
@@ -73,6 +73,11 @@ This device-free tool reads the generator's fixed 44-byte WAV headers, runs a
 stereo mix uses live selection and priority logic, tick-level voice timing,
 linear pitch resampling, simple pan and a two-second tail. It omits both MP3s
 and approximates device mixing. Human listening with music remains pending.
+
+For the [CTF preview](../screenshots/integration/ctf-four-bots.wav), run
+`build/snowstorm_audio_preview assets/audio screenshots/integration/ctf-four-bots.wav --ctf`.
+This uses a compact, prop-free test arena to exercise all five flag cues in
+the same 13 seconds plus tail. The fixture exists only in the preview tool.
 
 ArcadeAudio owns these optional buffers separately from
 the texture ResourceManager. Missing cues log a diagnostic and remain silent.

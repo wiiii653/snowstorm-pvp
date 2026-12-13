@@ -60,7 +60,7 @@ Cue ambience(WeatherKind kind)
 }
 
 AudioFrame::AudioFrame(const World& w)
-    : tick(w.tick()), players(w.players()), walls(w.walls()), stats(w.stats()),
+    : tick(w.tick()), players(w.players()), walls(w.walls()), stats(w.stats()), flags(w.flags()),
       contested(w.hill() && w.hill()->contested()), matchPoint(matchPointMask(w)) {}
 
 namespace
@@ -94,12 +94,45 @@ std::vector<SoundEvent> matchSounds(const AudioFrame& old, const World& w)
     std::vector<SoundEvent> out;
     const auto tick=w.tick();
     if (tick!=old.tick+1 || old.players.size()!=w.players().size()) return out;
-    if (w.result()!=MatchResult::Playing)
-        return {{hasWinner(w.result()) ? Cue::Victory : Cue::Draw}};
     const auto emit=[&](Cue cue, Vector2 pos, float pitch=0.F) {
         const unsigned salt=static_cast<unsigned>(cue)*31U+static_cast<unsigned>(out.size());
         out.push_back({cue,stereoPan(pos.x,w.arena().width),pitch ? pitch : pitchVariation(tick,salt)});
     };
+    bool captured=false;
+    if (w.captureTheFlag())
+    {
+        for (std::size_t team=0;team<w.flags().size();++team)
+        {
+            const auto& before=old.flags[team];
+            const auto& flag=w.flags()[team];
+            // A knockout may be followed by a recovery or handoff in the same tick.
+            if (before.carrier && !w.players()[*before.carrier].health)
+                emit(Cue::FlagDrop,w.players()[*before.carrier].position);
+            if (flag.carrier && flag.carrier!=before.carrier)
+            {
+                emit(Cue::FlagPickup,flag.position,1);
+                // Shared speakers: pan the defending team's alarm to its base.
+                if (before.atHome()) emit(Cue::FlagAlarm,flag.home,team ? 1.12F : 1.F);
+            }
+            if (!before.atHome() && flag.atHome())
+            {
+                int previousScore=0;
+                for (std::size_t slot=1-team;slot<old.players.size();slot+=2)
+                    previousScore+=old.players[slot].score;
+                if (w.teamScore(1-team)>previousScore)
+                {
+                    emit(Cue::FlagCapture,w.flags()[1-team].home,1);
+                    captured=true;
+                }
+                else emit(Cue::FlagReturn,flag.home,1);
+            }
+        }
+    }
+    if (w.result()!=MatchResult::Playing)
+    {
+        if (!captured) out.push_back({w.result()==MatchResult::Draw ? Cue::Draw : Cue::Victory});
+        return out;
+    }
     for (std::size_t i=0;i<w.players().size();++i)
     {
         const auto& p=w.players()[i];
@@ -124,7 +157,7 @@ std::vector<SoundEvent> matchSounds(const AudioFrame& old, const World& w)
         if (before.slideUntil>old.tick && p.slideUntil<=tick) emit(Cue::Stop,p.position);
         if (!p.health && before.health) emit(Cue::Knockout,p.position,1);
         if (p.health && !before.health) emit(Cue::Respawn,p.position,1);
-        if (p.score>before.score) emit(Cue::Point,p.position,1);
+        if (!w.captureTheFlag() && p.score>before.score) emit(Cue::Point,p.position,1);
     }
     for (const auto& hit:w.playerHits())
     {

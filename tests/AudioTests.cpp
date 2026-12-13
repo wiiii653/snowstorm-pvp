@@ -194,3 +194,57 @@ TEST_CASE("Hill progress rises in pitch then yields a point, match point and vic
     }
     CHECK(taps==3);
 }
+
+TEST_CASE("Flag cues follow steals, carrier knockouts, recovery and team wins","[audio][ctf]")
+{
+    MatchRules rules;
+    rules.mode=MatchMode::CaptureTheFlag;
+    rules.scoreLimit=1;
+    auto arena=defaultArena();
+    arena.props.clear();
+    arena.spawns={{0,{11,12}},{1,{15,12}}};
+    World world(rules,arena);
+    const auto step=[&](float move, bool fire=false) {
+        AudioFrame before(world);
+        std::array<Vector2,maxPlayers> movement{},aim{};
+        movement[0]={move,0};
+        aim[1]={-1,0};
+        world.step(movement,{false,fire},{},aim);
+        return matchSounds(before,world);
+    };
+    for (int n=0;n<60 && !world.flags()[1].carrier;++n)
+    {
+        const auto cues=step(1);
+        CHECK(contains(cues,Cue::FlagPickup)==world.flags()[1].carrier.has_value());
+        CHECK(contains(cues,Cue::FlagAlarm)==world.flags()[1].carrier.has_value());
+    }
+    REQUIRE(world.flags()[1].carrier==0);
+    SECTION("Capture replaces generic score and finish sounds")
+    {
+        for (int n=0;n<60 && world.result()==MatchResult::Playing;++n)
+        {
+            const auto cues=step(-1);
+            CHECK(contains(cues,Cue::FlagCapture)==(world.teamScore(0)==1));
+            CHECK_FALSE(contains(cues,Cue::FlagReturn));
+            CHECK_FALSE(contains(cues,Cue::Draw));
+            CHECK_FALSE(contains(cues,Cue::Point));
+        }
+        REQUIRE(world.result()==MatchResult::TeamA);
+    }
+    SECTION("A dropped flag returns once on its deadline")
+    {
+        while (world.players()[0].position.x>13) step(-1);
+        for (int n=0;n<120 && world.players()[0].health;++n)
+        {
+            const auto cues=step(0,true);
+            CHECK(contains(cues,Cue::FlagDrop)==!world.players()[0].health);
+        }
+        REQUIRE(world.flags()[1].returnAt>world.tick());
+        const auto deadline=world.flags()[1].returnAt;
+        while (world.tick()<=deadline)
+        {
+            const auto cues=step(0);
+            CHECK(contains(cues,Cue::FlagReturn)==(world.tick()==deadline));
+        }
+    }
+}
