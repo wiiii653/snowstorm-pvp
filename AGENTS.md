@@ -89,7 +89,7 @@ Snowfort Courtyard has a client-only visual prototype: cooler snowfield, blue
 cover shadows, cream drifts, faceted ice, evergreen front garlands, red ribbons
 and small warm lights. Lamp highlights use match ticks and freeze with Animations
 Off. Weather coating remains layered on top. Built-in maps now share this treatment with individual snow/light palettes;
-custom maps keep the classic style. Gameplay geometry and collision are unchanged. Live two-player visual
+custom maps use neutral daylight and plain cover. Gameplay geometry and collision are unchanged. Live two-player visual
 readability testing remains pending.
 
 Character action polish articulates throw mittens and pompom follow-through,
@@ -142,3 +142,8 @@ F4 Local Match Log and --match-log opt into JSON Lines beside settings.json.
 The headless snowstorm_sweep tool compares seeded bot matches across native
 arenas and modes. The session script and sweep findings are in AgentDocs.
 Human balance, colour readability and physical pad checks remain pending.
+
+Client lighting adds map-specific moods, wind-carved snow tiles, packed paths,
+ice sheen, dithered shadows and a lamp-lit bank shared with the title. Tick-based
+tracks, tree sway and glints respect Animations Off. The full ground plane and
+simulation are unchanged. Human readability testing remains pending.

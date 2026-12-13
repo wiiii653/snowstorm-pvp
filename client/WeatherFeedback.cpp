@@ -7,6 +7,7 @@ namespace snowstorm
 {
 void WeatherFeedback::reset(const World &world)
 {
+    tracks_.reset(world);
     coatings_.clear();
     treeFalls_.clear();
     treeFalls_.reserve(64);
@@ -36,6 +37,7 @@ void WeatherFeedback::observe(const World &world)
     }
     if (world.tick() == tick_)
         return;
+    tracks_.observe(world);
     coatings_.erase(std::remove_if(coatings_.begin(), coatings_.end(),
                                    [&](const auto &coat)
                                    {

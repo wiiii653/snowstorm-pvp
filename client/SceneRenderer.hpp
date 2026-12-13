@@ -2,6 +2,7 @@
 
 #include "snowstorm/simulation/World.hpp"
 #include "CombatFeedback.hpp"
+#include "Lighting.hpp"
 #include "LocalPlay.hpp"
 #include "PlayerSprite.hpp"
 #include <optional>
@@ -42,7 +43,7 @@ public:
     explicit ResourceManager(const std::filesystem::path& root);
     [[nodiscard]] const sf::Texture& playerTexture(std::size_t slot, const PlayerProfile& profile,
                                                    bool sliding=false) const;
-    sf::Texture snowfield;
+    sf::Image snowfield;
 private:
     struct Atlas
     {
@@ -92,5 +93,6 @@ private:
     void player(sf::RenderTarget& target, const Player& player, std::size_t index,
                 Tick tick, const PlayerFeedback& feedback, const PlayerProfile& profile) const;
     const ResourceManager& resources_;
+    mutable Lighting lighting_;
 };
 } // namespace snowstorm

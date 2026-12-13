@@ -36,7 +36,7 @@ included in the repository.
 ## Generated snow terrain
 
 - File: `terrain/snowfield.png`.
-- Created for this project with OpenAI built-in image generation on 2026-10-20.
-- No external reference images were supplied. AI-generated output; no third-party
-  source license or attribution requirement was supplied by the tool.
-- Full generation prompt and integration notes: `terrain/README.md`.
+- Original procedural pixel art by the project, generated from
+  `tools/generate_snowfield.py` without third-party images or libraries.
+- See `terrain/README.md` for reproduction. The bank, lamps, snow tracks
+  and lighting are original client geometry in `client/Lighting.cpp`.
