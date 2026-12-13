@@ -176,3 +176,15 @@ two docks, crate stack and two conveyor orientations use the row order in
 depth sorting, powder and drips. The renderer fits each to the projected
 rectangle and keeps ordinary ice for other dimensions. The F2 miniatures
 draw directly from arena data and require no image files.
+
+## Trophy Room art and sound
+
+Run `python3 tools/trophy_icons.py` to regenerate the one-bit badges and podium
+art in `client/TrophyIcons.hpp` and the Honey and Ink ramps in
+`client/RewardRamps.inc`. PlayerSprite maps the generated atlas keys for
+both coats and the Sun and Night cap bands. The two coat midtones bracket
+the original six in greyscale. Player markers remain independent of colour.
+ArcadeEffects draws Star crystals or Mint stripes on existing trail particles,
+using the projectile owner's profile. Run `python3 tools/generate_arcade_audio.py`
+to rebuild the bank including the rising trophy arpeggio. AudioDirector
+emits the chime only when live results report new trophies.

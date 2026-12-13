@@ -564,7 +564,12 @@ TEST_CASE("All player banks retain recolour keys and distinct tassels")
                 REQUIRE(paint(0x141737)==(slot<2 ? 0u : 0x141736ffu));
                 REQUIRE(paint(0xfafeec)==(slot<2 ? 0u : paint(0xfafeed)));
                 REQUIRE(paint(0xa8d3d6)==(slot<2 ? 0u : paint(0xa8d3d7)));
-                REQUIRE(paint(source[1]-0x010000)==paint(source[hat==1 ? 6 : 1]));
+                if (hat>=3)
+                {
+                    REQUIRE(paint(source[0]-0x010000)==((palettes[hat+3][0]<<8)|255));
+                    REQUIRE(paint(source[1]-0x010000)==((palettes[hat+3][1]<<8)|255));
+                }
+                else REQUIRE(paint(source[1]-0x010000)==paint(source[hat==1 ? 6 : 1]));
             }
 }
 

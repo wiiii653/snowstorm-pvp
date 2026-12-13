@@ -16,6 +16,7 @@
 
 namespace snowstorm
 {
+struct Career;
 struct ControllerFrame;
 class TitleEffects;
 inline sf::Color playerAccent(const PlayerProfile& profile)
@@ -31,6 +32,7 @@ struct PlayOverlay
     int introCount{0};
     double introRemaining{};
     Tick victoryTick{0};
+    std::string toast;
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
     bool tutorial{}, practice{};
@@ -81,9 +83,9 @@ public:
                       bool preserveBackground = false) const;
     [[nodiscard]] static int controlsPages(const Settings& settings);
     void drawPlayers(sf::RenderTarget& target, const Settings& draft, std::size_t slot, int selected,
-                     const std::optional<std::string>& nameEntry, Tick previewTick, std::string_view status) const;
+                     const std::optional<std::string>& nameEntry, Tick previewTick, std::string_view status, const Career& career) const;
     void drawAccessibility(sf::RenderTarget& target, const Settings& settings, int selected,
-                           std::string_view status, bool preserveBackground = false) const;
+                           std::string_view status, bool preserveBackground, std::size_t resetSlot) const;
     void drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
                       bool capturing, std::string_view status,
                       bool preserveBackground = false) const;

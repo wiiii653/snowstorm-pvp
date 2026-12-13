@@ -77,6 +77,8 @@ TEST_CASE("Accessibility and binding menus save without requesting a new match",
     REQUIRE(menu.input(command)==MenuAction::Apply);
     command={}; command.vertical=-1;
     REQUIRE(menu.input(command)==MenuAction::None);
+    REQUIRE(menu.selected==11);
+    REQUIRE(menu.input(command)==MenuAction::None);
     REQUIRE(menu.selected==10);
     REQUIRE(menu.input(command)==MenuAction::None);
     REQUIRE(menu.selected==9);

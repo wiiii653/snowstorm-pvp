@@ -13,7 +13,7 @@ class ArcadeAudio
 public:
     explicit ArcadeAudio(const std::filesystem::path& root);
     void beginMatch(const World& world);
-    void observe(const World& world);
+    void observe(const World& world,bool unlocked=false);
     void countdown(int count);
     void play(SoundEvent event);
     void silence();

@@ -89,7 +89,7 @@ std::optional<Cue> surface(const AudioFrame& old, const World& w, Vector2 p)
 }
 }
 
-std::vector<SoundEvent> matchSounds(const AudioFrame& old, const World& w)
+std::vector<SoundEvent> matchSounds(const AudioFrame& old, const World& w,bool unlocked)
 {
     std::vector<SoundEvent> out;
     const auto tick=w.tick();
@@ -130,6 +130,7 @@ std::vector<SoundEvent> matchSounds(const AudioFrame& old, const World& w)
     }
     if (w.result()!=MatchResult::Playing)
     {
+        if (unlocked) out.push_back({Cue::Trophy});
         if (!captured) out.push_back({w.result()==MatchResult::Draw ? Cue::Draw : Cue::Victory});
         return out;
     }

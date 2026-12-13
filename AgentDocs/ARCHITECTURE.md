@@ -149,7 +149,7 @@ the eight-tick impact lifetime. CTF compares both flags, carrier health and
 team totals. Stealing from home triggers a pickup and a base-panned alarm.
 A scoring capture uses the team fanfare in place of a generic point or win.
 World never consumes presentation data.
-ArcadeAudio owns 46 optional PCM buffers, twelve one-shot voices and three
+ArcadeAudio owns 47 optional PCM buffers, twelve one-shot voices and three
 crossfading weather channels. Per-cue limits reject duplicates. A full pool
 replaces the oldest lowest-priority sound only for an equal or higher priority.
 Tick-seeded pitch scatter affects action sounds. Music dips during knockouts,

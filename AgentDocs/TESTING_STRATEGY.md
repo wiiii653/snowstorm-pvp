@@ -216,7 +216,7 @@ cleanup. These tests do not initialize SFML audio. Local rendered previews cover
 normal play, simultaneous diagonal slides, knockout, effects-off, and results.
 AudioTests covers pan, pitch, priority, admission, accepted actions, impact
 types, slide phases, hill scoring and countdown boundaries without a device.
-The audio preview reads all 46 buffers and mixes a four-bot match. An Xvfb
+The audio preview reads all 47 buffers and mixes a four-bot match. An Xvfb
 keyboard smoke run with a null audio device covered title entry, countdown,
 throw, pause, resume, mute, unmute and clean exit. See
 [asset pipeline](ASSET_PIPELINE.md) for reproduction. Listening and

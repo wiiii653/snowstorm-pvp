@@ -40,10 +40,10 @@ void ArcadeAudio::beginMatch(const World& world)
     count_=4;
 }
 
-void ArcadeAudio::observe(const World& world)
+void ArcadeAudio::observe(const World& world,bool unlocked)
 {
     if (previous_ && !muted_)
-        for (auto event:matchSounds(*previous_,world)) play(event);
+        for (auto event:matchSounds(*previous_,world,unlocked)) play(event);
     previous_.emplace(world);
 }
 

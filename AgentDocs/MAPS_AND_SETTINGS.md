@@ -149,8 +149,8 @@ Names accept up to ten bitmap characters drawn from ASCII letters (folded to
 uppercase), digits, spaces, and `- / . : +`. Unsupported characters are dropped and outer
 spaces are trimmed. An empty result uses the slot default. P2's role names
 `P2` and `CPU` follow the opponent selection; a personal name survives a switch.
-Colour IDs in cycle order are `blue`, `orange`, `green`, `pink`, `red`, `purple`.
-Hat IDs are `classic`, `stripe`, `contrast`. Missing or malformed profiles and
+Base colour IDs in cycle order are `blue`, `orange`, `green`, `pink`, `red`, `purple`.
+Base hat IDs are `classic`, `stripe`, `contrast`. Missing or malformed profiles and
 unknown field values fall back per field. Defaults are P1/blue/classic and
 P2 (CPU for computer)/orange/classic, P3/green/stripe, and P4/pink/contrast.
 A duplicate colour advances to the next unused palette in cycle order, wrapping
@@ -351,3 +351,23 @@ Completed local matches append to `matches.jsonl` beside the settings file.
 For `capture_the_flag`, `winner_slot` is null. The log adds `winner_team` (A,
 B or null for a draw), `team_scores` keyed by letter and each player's
 `team`. A player's `score` counts personal captures.
+
+## Offline careers
+
+Settings version 1 accepts two more colour IDs (`honey`, `ink`), two more
+hat IDs (`sun`, `night`), `trailId` (`snow`, `star`, `mint`) and `podiumId`
+(`plain`, `crown`, `halo`) per player. Missing trail and podium fields use
+snow and plain. The client checks earned items at startup and after reset.
+Duplicate colours fall back to unused base colours.
+
+`progress.json` lives beside settings, or `career.json` when the settings
+filename itself is progress.json or progress.json.bak. Version 1 stores four
+profiles in slot order. Renaming a slot preserves its career. Played and won
+arrays follow FFA, hill, survival and CTF order. Totals, best values and
+weather/map masks determine trophies and unlocks. No personal names are
+written there. A completed local match with humans commits via a closed
+same-directory temporary file and rename. A validated prior save is kept
+as `.bak` (the first save seeds both). An unreadable or unsupported file
+falls back to backup, then fresh careers. A failed save shows an error on
+results and retains in-memory totals. Use one client per settings directory.
+See [Trophy Room](PLAYER_STYLE.md#trophy-room) for credit rules.

@@ -1,6 +1,7 @@
 #include "TagLayout.hpp"
 #include "snowstorm/simulation/MatchAwards.hpp"
 #include "SceneRenderer.hpp"
+#include "TrophyRoom.hpp"
 #include "ArenaPixels.hpp"
 #include "ArenaArt.hpp"
 #include "ArcadeEffects.hpp"
@@ -1222,8 +1223,8 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
         text(face,top,{left+(side==120 ? 21 : 39),191},tint,2);
         text(face,bottom,{left+(side==120 ? 21 : 27),211},white,2);
     }
-    constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","PLAYERS","TUTORIAL","PRACTICE","QUIT"};
-    for (int i=0;i<LocalMenu::titleRows;++i) menuRow(face,rows[static_cast<std::size_t>(i)],149+static_cast<float>(i)*19,i==selected,scale,motion_.tick());
+    constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","PLAYERS","TUTORIAL","PRACTICE","TROPHY ROOM","QUIT"};
+    for (int i=0;i<LocalMenu::titleRows;++i) menuRow(face,rows[static_cast<std::size_t>(i)],148+static_cast<float>(i)*17,i==selected,scale,motion_.tick());
     for (std::size_t slot=0;slot<settings.playerCount;++slot)
     {
         const auto input=settings.type(slot)==Opponent::Computer ? "CPU" :
@@ -1262,7 +1263,7 @@ void SceneRenderer::drawControls(sf::RenderTarget& target, const Settings& setti
 }
 void SceneRenderer::drawPlayers(sf::RenderTarget& target, const Settings& draft, std::size_t slot,
                                 int selected, const std::optional<std::string>& entry, Tick previewTick,
-                                std::string_view status) const
+                                std::string_view status, const Career& career) const
 {
     const int scale=draft.uiScale;
     panel(target,{28,18},{584,324});
@@ -1273,13 +1274,13 @@ void SceneRenderer::drawPlayers(sf::RenderTarget& target, const Settings& draft,
     const auto accent=playerAccent(profile);
     const std::string role="P"+std::to_string(slot+1)+(draft.type(slot)==Opponent::Computer ? " CPU" : "");
     const auto upper=[](std::string_view id) { return sanitizePlayerName(id); };
-    const std::array<std::string,5> rows{
+    const std::array<std::string,8> rows{
         "PLAYER  "+role, "NAME  "+(entry ? *entry : profile.name),
         "COLOR  "+upper(playerColorIds[profile.colorId]), "HAT  "+upper(playerHatIds[profile.hatId]),
-        "SAVE PLAYERS"};
+        "SAVE PLAYERS","TRAIL  "+upper(trailIds[profile.trailId]),"PODIUM  "+upper(podiumIds[profile.podiumId]),"TROPHY ROOM"};
     for (std::size_t i=0;i<rows.size();++i)
     {
-        const float y=83+static_cast<float>(i)*34;
+        const float y=70+static_cast<float>(i)*25;
         if (static_cast<int>(i)==selected) drawMenuSelection(target,{41,y-6},{301,25},motion_.tick());
         text(target,rows[i],{60,y},static_cast<int>(i)==selected ? accent : white,scale);
         if (i==1 && entry)
@@ -1287,10 +1288,11 @@ void SceneRenderer::drawPlayers(sf::RenderTarget& target, const Settings& draft,
         if (i==2)
             for (std::size_t n=0;n<playerColorIds.size();++n)
             {
-                const float x=245+static_cast<float>(n)*15;
+                const float x=223+static_cast<float>(n)*15;
                 if (n==profile.colorId) rect(target,{x-2,y-2},{14,14},white);
                 const C swatch((playerSprite::palettes[n][0]<<8)|255);
-                rect(target,{x,y},{10,10},swatch);
+                const bool locked=n>=6 && !trophies(career)[rewards[n-4].trophy].earned();
+                rect(target,{x,y},{10,10},locked ? ink : swatch);
                 if (std::any_of(draft.players.begin(),draft.players.end(),[&](const auto& other) {
                     return &other!=&profile && n==other.colorId;
                 })) rect(target,{x+1,y+4},{8,2},ink);
@@ -1298,25 +1300,26 @@ void SceneRenderer::drawPlayers(sf::RenderTarget& target, const Settings& draft,
     }
 
     // One slot per page keeps full-length names and native pixels legible at both sizes.
-    rect(target,{369,69},{207,163},ink);
+    rect(target,{363,69},{219,110},ink);
     text(target,role,{382,79},accent,scale);
     const bool walk=draft.animations && previewTick%120>=60;
     const int pose=walk ? static_cast<int>((previewTick/4)%playerSprite::walkFrames)
                         : draft.animations && previewTick%60>=36 ? playerSprite::breathe : playerSprite::idle;
     sf::Sprite preview(resources_.playerTexture(slot,profile),
                        sf::IntRect({0,pose*playerSprite::height},{playerSprite::width,playerSprite::height}));
-    preview.setScale({3,3});
-    preview.setPosition({431,96});
-    shadow(target,{473,201},65);
+    preview.setScale({2,2});
+    preview.setPosition({445,78});
+    shadow(target,{473,148},43);
     target.draw(preview);
-    text(target,profile.name,{473-profile.name.size()*3.0F*scale,212},accent,scale);
+    text(target,profile.name,{473-profile.name.size()*3.0F*scale,158},accent,scale);
+    drawRewardHint(target,career,selected,scale);
     centered(target,entry ? "TYPE NAME / BACKSPACE ERASES" :
-             selected==1 ? "LEFT RIGHT PRESETS / ENTER A TYPE" : "UP DOWN SELECT / LEFT RIGHT CHANGE",255,white,scale);
-    centered(target,entry ? "ENTER A DONE / ESC B CANCEL" : "START SAVES / ESC B BACK",281,blue,scale);
+             selected==1 ? "LEFT RIGHT PRESETS / ENTER A TYPE" : "UP DOWN SELECT / LEFT RIGHT CHANGE",277,white,scale);
+    centered(target,entry ? "ENTER A DONE / ESC B CANCEL" : "START SAVES / ESC B BACK",297,blue,scale);
     centered(target,status,315,orange,scale);
 }
 void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& settings, int selected,
-                                      std::string_view status, bool preserveBackground) const
+                                      std::string_view status, bool preserveBackground, std::size_t resetSlot) const
 {
     const std::vector<std::string> rows{
         "MUSIC VOLUME  "+std::to_string(settings.musicVolume)+" PCT",
@@ -1331,8 +1334,13 @@ void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& 
             (settings.animations ? "" : " / ANIMATIONS OFF"),
         std::string("RUMBLE  ")+(settings.rumble==Rumble::Normal ? "NORMAL" : settings.rumble==Rumble::Low ? "LOW" : "OFF"),
         std::string("AUTO REPLAY  ")+(settings.autoReplay ? "ON" : "OFF")+
-            (settings.animations ? "" : " / ANIMATIONS OFF")};
-    optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground,motion_.tick());
+            (settings.animations ? "" : " / ANIMATIONS OFF"),
+        "RESET PROGRESS   < P"+std::to_string(resetSlot+1)+" "+settings.players[resetSlot].name+" >"};
+    const bool reset=selected==LocalMenu::accessibilityRows-1;
+    if (reset && status=="CHANGES APPLY WHEN SAVED") status="RESET TAKES EFFECT ON CONFIRMATION";
+    optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,
+                reset ? "ENTER A REVIEW RESET / ESC B BACK" : "ENTER A START SAVE / ESC B CANCEL",
+                preserveBackground,motion_.tick());
 }
 void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
                                  bool capturing, std::string_view status, bool preserveBackground) const
@@ -1472,7 +1480,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             player(target, world.players()[i], i, world.tick(),feedback[i],overlay.players[i]);
     if (world.present()) gift(scenery,*world.present(),world.tick(),effects);
     scenery.flush(target);
-    if (effects) drawCombatParticles(target,world,overlay.particles,accents);
+    if (effects) drawCombatParticles(target,world,overlay.particles,accents,overlay.players);
     drawArcadeEffects(target, world, bursts, effects, accents);
     if (!effects) for (const auto& impact : world.impacts())
     {
@@ -1650,7 +1658,13 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         drawMenuScrim(face);
         const int scale=overlay.uiScale;
         panel(face,{22,10},{596,340});
-        drawMenuHeading(face,"MATCH COMPLETE",{194,28},2);
+        if (overlay.toast.empty()) drawMenuHeading(face,"MATCH COMPLETE",{194,28},2);
+        else
+        {
+            rect(face,{100,23},{440,24},C(111,47,63));
+            rect(face,{100,23},{440,2},C(255,212,105));
+            centered(face,overlay.toast,28,C(255,236,154),2);
+        }
         const auto result=world.result();
         const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
         const auto reason=[&]() -> std::string_view {
@@ -1665,6 +1679,8 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         if (hasTeamWinner(result))
         {
             const auto team=result==MatchResult::TeamA ? 0U : 1U;
+            for (std::size_t i=team;i<world.players().size();i+=2)
+                drawPodium(face,overlay.players[i].podiumId,{i<2 ? 103.F : 537.F,72});
             centered(face,team==0 ? "TEAM A WINS" : "TEAM B WINS",54,flagColors[team],2);
         }
         else if (hasWinner(result))
@@ -1678,6 +1694,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             rect(face,{83,88},{40,5},C(232,175,72));
             champion.setPosition({89,53});
             face.draw(champion);
+            drawPodium(face,profile.podiumId,{103,47});
             centered(face,playerLabel(winner,profile)+" WINS",54,accents[winner],2);
         }
         else centered(face,"MATCH DRAW",54,white,2);

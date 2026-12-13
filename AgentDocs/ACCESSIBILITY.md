@@ -130,3 +130,12 @@ Auto Replay defaults to On. Animations Off bypasses automatic highlights
 to avoid unexpected slow motion and zoom, preserving the saved choice.
 Manual Replay remains available at normal speed with a fixed camera.
 See [replay controls](UI_UX_GUIDELINES.md#instant-replay).
+
+## Reset progress
+
+On the last F4 row use Left/Right to choose a slot by name and number.
+Enter/A opens confirmation with Cancel selected. Move to Erase This Career
+and press Enter/A to commit immediately. Escape/B backs out. Reset clears
+that slot's career and earned styles, preserving other profiles, tutorial
+stars, names, base styles and match state. Cancelling F4 after confirmation
+does not undo a reset.

@@ -59,5 +59,5 @@ struct AudioFrame
     explicit AudioFrame(const World& world);
 };
 // Compare consecutive simulation ticks. The caller owns the previous frame.
-std::vector<SoundEvent> matchSounds(const AudioFrame& previous, const World& world);
+std::vector<SoundEvent> matchSounds(const AudioFrame& previous, const World& world,bool unlocked=false);
 }
