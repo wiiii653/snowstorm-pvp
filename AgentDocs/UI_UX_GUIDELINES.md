@@ -4,8 +4,7 @@
 
 Use retro pixel art with hand-authored sprites, 5x7 bitmap lettering, and a
 restricted winter palette with strong contrast between snow, players, projectiles,
-and cover. Distinguish players with outlines/icons as well as color. Team colors
-are deferred with team modes; never depend on red/green alone.
+and cover. Distinguish players with outlines/icons as well as color. CTF uses team letters alongside cyan and gold; never depend on red/green alone.
 
 Project the flat world with an axis-aligned orthographic ground plane so the arena
 fills almost the full window, leaving narrow margins for the HUD. Keep horizontal
@@ -72,7 +71,7 @@ are edge-triggered; held keyboard and right-stick fire use the normal cooldown.
 - Local setup: show both control sets and player identities, then start the match.
 - Playing: separate labeled health/score/cooldown displays and a shared match timer.
 - Escape: pause all players; offer resume, restart, setup, help, pad swap, and title.
-- Results: scores, winner/draw reason, rematch, setup, help, and return to title.
+- Results: scores, winner/draw reason, rematch, replay, setup, help, and return to title.
 - F1/help: paginated controls and combat, current bindings, and hazard exceptions.
 - Show a release-controls prompt while start/resume is gated; simulation stays frozen.
 
@@ -481,3 +480,21 @@ are involved. A 360 ms scanline roll introduces the title. A dithered iris
 opens over the first countdown and results frames, independently of controls
 and release gating. These reveals advance on focused client time only while
 their destination screen is visible. Animations Off cuts immediately.
+
+## Instant replay
+
+Rematch remains selected on results. Move down once to Replay and confirm
+with Enter or A/Cross. The last six seconds show compact scores (lives in
+survival and team totals in CTF), a progress bar and a gentle zoom toward the final action. The last
+1.5 seconds run at half speed unless overridden. Animations Off keeps normal
+speed, disables speed changes and holds the camera steady.
+
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Pause or resume | Space | A/Cross |
+| Restart clip | Left or R | Left |
+| Toggle normal/half speed | Right | Right |
+| Return to results | Escape or Enter | B/Circle or Start/Options |
+
+Focus loss and controller disconnect pause playback. The clip ends on a short
+hold of the deciding tick, then returns to results with Rematch selected.

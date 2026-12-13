@@ -25,7 +25,12 @@ explain the blocker. Report changed behavior, validation, and remaining limitati
 
 The build foundation and shared-screen combat prototype are implemented, including
 health, respawns, scoring, match results, and buildable snow walls. F2 match setup, JSON maps/settings, LDtk import, and tick-based combat effects
-are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Local player profiles are implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
+are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented.
+AudioDirector selects tick-based cues headlessly. ArcadeAudio mixes twelve
+prioritized voices, weather loops under Effects, and two streamed music tracks.
+The 46 generated cues include CTF pickup, alarm, drop, return and capture.
+See AgentDocs/ASSET_PIPELINE.md for the synth and four-bot recordings.
+Local player profiles are implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
 remain outstanding.
 P2 can be a human or computer opponent, selected on the title screen or in F2.
@@ -150,6 +155,13 @@ The headless snowstorm_sweep tool compares seeded bot matches across native
 arenas and modes. The session script and sweep findings are in AgentDocs.
 Human balance, colour readability and physical pad checks remain pending.
 
+The title offers Tutorial and Practice. Client-only Snow School drives eight
+lessons through ordinary World commands and saves tutorial_stars. Practice
+runs P1 with one to three CPUs without a score cutoff. In CTF, P3 joins
+P1 and P2/P4 oppose them. Its pause setup
+starts a fresh practice round. See [training](AgentDocs/MAPS_AND_SETTINGS.md#tutorial-and-practice).
+First-time player and physical pad checks remain pending.
+
 ## Client presentation
 
 The 640×360 scene combines cached map lighting and tracks with depth-sorted
@@ -168,3 +180,10 @@ arena effects. Animations Off suppresses shake, optional motion and reveals,
 keeps static power and objective cues and holds match-point warmth steady.
 See screenshots/gfx/combined/ for visual checks and timing. Physical monitor
 readability, motion comfort and multiplayer playtests remain pending.
+
+Results offer Replay below Rematch. A bounded in-memory command history and
+two-second World copies reconstruct the final six seconds separately from
+live play. CTF replay shows team totals and routes each playback tick through
+the same audio director as live play. Animations Off disables zoom and slow motion. See
+[replay controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay) and
+screenshots/replay/. Human and physical pad checks remain pending.

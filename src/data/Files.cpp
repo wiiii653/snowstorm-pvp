@@ -298,6 +298,7 @@ void changeMatchMode(Settings& settings, MatchMode mode)
 }
 void validateSettings(const Settings& s)
 {
+    if (s.tutorialStars<0 || s.tutorialStars>255) fail("tutorial_stars must be 0..255");
     if (s.playerCount<2 || s.playerCount>maxPlayers) fail("player_count must be 2..4");
     for (std::size_t slot=0;slot<maxPlayers;++slot)
     {
@@ -439,6 +440,7 @@ Settings parseSettings(std::string_view source)
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
         if (root.contains("match_log")) s.matchLog=root.at("match_log").get<bool>();
+        if (root.contains("tutorial_stars")) s.tutorialStars=integer(root.at("tutorial_stars"));
         if (root.contains("screen_shake")) s.screenShake=root.at("screen_shake").get<bool>();
         if (root.contains("animations")) s.animations=root.at("animations").get<bool>();
         if (root.contains("keyboard_auto_fire")) s.keyboardAutoFire=root.at("keyboard_auto_fire").get<bool>();
@@ -577,6 +579,7 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
     }
     J root={{"version",1},{"players",std::move(players)},{"slots",std::move(slots)},{"player_count",s.playerCount},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
         {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"screen_shake",s.screenShake},
+        {"tutorial_stars",s.tutorialStars},
         {"animations",s.animations},{"match_log",s.matchLog},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},

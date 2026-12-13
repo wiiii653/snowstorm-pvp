@@ -34,7 +34,9 @@ echo "Playtest output: $out"
         cp -R "$installed"/{data,licenses,snowstorm_client} "$lib/"
         cp -R "$installed/assets/shaders" "$lib/assets/"
         cp "$installed/assets/sprites/"{players,players_slide}.png "$lib/assets/sprites/"
-        cp "$installed/assets/audio/"{build,finish,hit,knockout,respawn,shatter,slide,throw}.wav "$lib/assets/audio/"
+        while read -r cue; do
+            cp "$installed/assets/audio/$cue.wav" "$lib/assets/audio/"
+        done < <(awk -F ', ' '/^SOUND\(/ {print $2}' "$root/client/SoundBank.def")
         cp "$out/generated/"*.wav "$lib/assets/audio/"
         cp "$out/generated/snowfield.png" "$lib/assets/terrain/"
         cp "$root/packaging/COMPO_ASSETS.md" "$lib/assets/LICENSES.md"

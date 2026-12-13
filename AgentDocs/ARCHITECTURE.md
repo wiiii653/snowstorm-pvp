@@ -142,9 +142,20 @@ They expire after 150 ticks and clear on reset. SceneRenderer derives wall heigh
 and spreading water from remaining snow mass and draws puddles beneath placement
 outlines and world objects. No puddle state or rendering logic enters simulation.
 
-Client-only ArcadeAudio owns eight optional PCM buffers and twelve bounded voices.
-The main loop consumes cues immediately after observing each simulation tick.
-Pause/focus/setup/rematch transitions stop voices; M toggles session mute.
+The headless AudioDirector compares consecutive World observations. It uses
+accepted action counters, power pickups, damage, wall health, hill progress
+and deadlines. Scenery impact types are estimated from contact positions and
+the eight-tick impact lifetime. CTF compares both flags, carrier health and
+team totals. Stealing from home triggers a pickup and a base-panned alarm.
+A scoring capture uses the team fanfare in place of a generic point or win.
+World never consumes presentation data.
+ArcadeAudio owns 46 optional PCM buffers, twelve one-shot voices and three
+crossfading weather channels. Per-cue limits reject duplicates. A full pool
+replaces the oldest lowest-priority sound only for an equal or higher priority.
+Tick-seeded pitch scatter affects action sounds. Music dips during knockouts,
+flag alarms, captures, match point and results, with a 14% relative lift while match point persists.
+Pause/focus/setup/rematch transitions stop one-shots. Menus retain navigation
+sounds and weather fades out. M toggles session mute.
 `--no-audio` skips constructing the audio system, including its device context.
 Screenshots and headless tests never initialize audio. No new dependencies.
 
@@ -262,3 +273,22 @@ two ComputerPlayer adapters and CombatFeedback for title exhibitions only.
 The main loop advances this match at fixed steps while the title has focus.
 No match settings are written. Leaving the title destroys the exhibition.
 The renderer reads its ordinary World with the results menu suppressed.
+
+## Local instant replay
+
+The headless `ReplayTape` records all six input arrays at the World step boundary,
+including bot decisions and synthesized held throws. Each two-second block starts
+with a value copy of World, including its arena, entities, objective RNG streams
+and weather seed/tick. Both flags retain their homes, positions, carriers and
+return deadlines. Slot order determines teams and personal captures determine
+team totals. A deque holds up to six blocks and evicts whole blocks,
+keeping at least ten seconds after filling. Recording tick zero clears the tape.
+
+Results can borrow this frozen tape for `InstantReplay`. A separate World and
+CombatFeedback start at the oldest retained snapshot and silently warm up to
+the final six seconds. Cosmetic accumulation from before the snapshot may
+differ. The client presents each remaining tick once to audio and repeats
+frames at half speed. Playback never updates live AI, feedback, logging or the
+results clock. The tape stays in process and does not change settings or write
+files. Replay tests compare observable state hashes on the same build and
+platform. No cross-platform determinism is assumed.

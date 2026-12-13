@@ -4,6 +4,13 @@ The implemented product is a two-to-four-player shared-screen local game. The cl
 runs the authoritative simulation; a server is not required. Physical controller
 coverage and two-person tuning remain manual validation work.
 
+## First-time play — implemented
+
+The [interactive tutorial and solo practice](MAPS_AND_SETTINGS.md#tutorial-and-practice)
+are available from the title. Check lesson clarity and time to completion with
+new players, including remapped keyboards and physical pads. Inspect the
+[score and prompt captures](../screenshots/tutorial/) at the intended viewing distance.
+
 ## Demoscene competition build
 
 The title volley, F6 exhibition, chrome sine scroller and Linux competition
@@ -47,6 +54,9 @@ walls, hazards, slides, feedback, and replay consistency within the same build.
 The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD,
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
+The retro bank adds spatial combat, objective, menu and countdown cues,
+weather loops, priority mixing and music ducking. A device-free four-bot
+recording is available. Listening on venue equipment remains pending.
 LDtk import/export supports the documented subset. King of the Hill is described below. Gameplay rebinding is implemented below.
 
 ## Local player profiles — implemented
@@ -159,3 +169,11 @@ default. Local logging is opt-in. The headless balance sweep and
 rotations, comparison metrics and a feedback form. See the
 [recorded sweep](BALANCE_SWEEP.md) for seed ranges and outliers. Human balance,
 colour readability and physical controller checks remain open.
+
+## Instant replay
+
+Results offer a six-second local replay from bounded command history and
+World copies. See [controls](UI_UX_GUIDELINES.md#instant-replay) and
+[recording](ARCHITECTURE.md#local-instant-replay). File export and automatic
+playback are outside this pass. Physical pad and multiplayer viewing tests
+remain pending.

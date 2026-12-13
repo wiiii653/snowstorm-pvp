@@ -32,7 +32,10 @@ struct PlayOverlay
     Tick victoryTick{0};
     bool waitingForRelease{false};
     bool keyboardAutoFire{true};
+    bool tutorial{}, practice{};
+    int tutorialStars{};
     bool exhibition{false};
+    bool replay{false};
     bool backgroundOnly{false}; // Render the frozen arena beneath another menu window.
     std::array<bool,maxPlayers> aimLocked{};
     std::array<CombatNotice,maxPlayers> notices{};
@@ -89,6 +92,8 @@ public:
               bool muted = false, const std::vector<WallPuddle>& puddles = {},
               const PlayOverlay& overlay = {}, const WeatherFeedback& weather = {}) const;
 
+    void drawTrainingMenu(sf::RenderTarget& target, bool offer, const Settings& draft, int selected,
+                          std::string_view status) const;
     void drawSettings(sf::RenderTarget& target, const Settings& settings, int selected,
                       std::string_view status, bool preserveBackground,
                       const std::array<std::string,maxPlayers>& controllers) const;

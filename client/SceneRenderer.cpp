@@ -1204,8 +1204,8 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
         text(face,top,{left+(side==120 ? 21 : 39),191},tint,2);
         text(face,bottom,{left+(side==120 ? 21 : 27),211},white,2);
     }
-    constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","PLAYERS","QUIT"};
-    for (int i=0;i<6;++i) menuRow(face,rows[static_cast<std::size_t>(i)],150+static_cast<float>(i)*20,i==selected,scale,motion_.tick());
+    constexpr std::array rows{"PLAY LOCAL","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","PLAYERS","TUTORIAL","PRACTICE","QUIT"};
+    for (int i=0;i<LocalMenu::titleRows;++i) menuRow(face,rows[static_cast<std::size_t>(i)],149+static_cast<float>(i)*19,i==selected,scale,motion_.tick());
     for (std::size_t slot=0;slot<settings.playerCount;++slot)
     {
         const auto input=settings.type(slot)==Opponent::Computer ? "CPU" :
@@ -1213,10 +1213,10 @@ void SceneRenderer::drawTitle(sf::RenderTarget& target, const TitleEffects& effe
         const auto label="P"+std::to_string(slot+1)+" "+input;
         const float spacing=552.0F/static_cast<float>(settings.playerCount);
         const float x=44+(static_cast<float>(slot)+.5F)*spacing-label.size()*3*scale;
-        text(face,label,{x,270},playerAccent(settings.players[slot]),scale);
+        text(face,label,{x,300},playerAccent(settings.players[slot]),scale);
     }
-    centered(face,"UP DOWN SELECT / ENTER A CONFIRM",294,snow,scale);
-    centered(face,"F1 HELP / F2 SETUP / F4 OPTIONS / F5 PLAYERS",318,snow,scale);
+    centered(face,scale==2 ? "UP DOWN SELECT / ENTER A CONFIRM" :
+             "UP DOWN SELECT / ENTER A CONFIRM / F1 HELP / F2 SETUP / F4 OPTIONS / F5 PLAYERS",318,snow,scale);
     rect(face,{146,340},{348,18},C(12,21,49));
     centered(face,muted ? "M SOUND OFF / F6 WATCH DEMO" : "M SOUND ON / F6 WATCH DEMO",scale==2 ? 342 : 346,white,scale);
     if (animated) effects.drawSnow(target);
@@ -1568,6 +1568,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     const bool showNotices=!paused && (!overlay.backgroundOnly || overlay.exhibition) &&
         world.result()==MatchResult::Playing;
     target.setView(view);
+    if (overlay.replay) return; // ReplayView supplies the letterbox and compact scores.
     drawMatchHud(target,world,controllers,overlay,effects,muted,showNotices,resources_,feedback);
     if (effects && showNotices) drawScoreSparks(target,world,feedback);
     if (!overlay.backgroundOnly && !paused && world.result()==MatchResult::Playing &&
@@ -1627,7 +1628,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     {
         drawMenuScrim(face);
         const int scale=overlay.uiScale;
-        panel(face,{22,16},{596,328});
+        panel(face,{22,10},{596,340});
         drawMenuHeading(face,"MATCH COMPLETE",{194,28},2);
         const auto result=world.result();
         const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
@@ -1659,10 +1660,17 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
             centered(face,playerLabel(winner,profile)+" WINS",54,accents[winner],2);
         }
         else centered(face,"MATCH DRAW",54,white,2);
-        centered(face,reason(),76,blue,scale);
+        if (overlay.tutorial)
+        {
+            int stars=0;
+            for (int mask=overlay.tutorialStars;mask;mask>>=1) stars+=mask&1;
+            centered(face,"TUTORIAL / "+std::to_string(stars)+" OF 8 STARS",76,blue,scale);
+        }
+        else centered(face,reason(),76,blue,scale);
         centered(face,world.captureTheFlag() ? "CAPTURE THE FLAG / A "+std::to_string(world.teamScore(0))+
                  "   B "+std::to_string(world.teamScore(1)) :
                  survival ? "LAST SNOWMAN STANDING" :
+                 world.hill() && overlay.practice ? "KING OF THE HILL / PRACTICE" :
                  world.hill() ? "KING OF THE HILL / FIRST TO "+std::to_string(world.rules().scoreLimit) : "FREE FOR ALL",94,snow,scale);
 
         rect(face,{34,111},{572,112},C(10,21,45));
@@ -1725,10 +1733,10 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         centered(face,survival ? "HITS/THROWS   KO/KO TAKEN   SURVIVAL SECONDS" :
                  world.hill() ? "HITS/THROWS   KO/KO TAKEN   HILL SECONDS" :
                  "HITS/THROWS   KO/KO TAKEN",220,blue,scale);
-        constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
+        const std::array rows{"REMATCH","REPLAY",overlay.practice ? "PRACTICE SETUP" : "MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
         for (std::size_t i=0;i<rows.size();++i)
         {
-            const float y=243+18.0F*i;
+            const float y=239+17.0F*i;
             const bool focus=static_cast<int>(i)==overlay.selected;
             if (focus) drawMenuSelection(face,{36,y-3},{222,17},motion_.tick());
             text(face,rows[i],{54,y},focus ? blue : white,scale);
@@ -1760,7 +1768,14 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         panel(face,{overlay.uiScale==2 ? 80.0F : 174.0F,58},{overlay.uiScale==2 ? 480.0F : 292.0F,280});
         drawMenuHeading(face,"SNOW BREAK",{230,78});
         centered(face,world.players().size()==2 ? "BOTH PLAYERS PAUSED" : "ALL PLAYERS PAUSED",101,blue,overlay.uiScale);
-        constexpr std::array rows{"RESUME","RESTART MATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","SWAP CONTROLLERS","TITLE SCREEN"};
+        std::array rows{"RESUME","RESTART MATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","SWAP CONTROLLERS","TITLE SCREEN"};
+        if (overlay.practice) rows[2]="PRACTICE SETUP";
+        if (overlay.tutorial)
+        {
+            rows[1]="RETRY LESSON";
+            rows[2]="SKIP LESSON";
+            rows[5]="PREVIOUS LESSON";
+        }
         for (int i=0;i<7;++i) menuRow(face,rows[static_cast<std::size_t>(i)],127+static_cast<float>(i)*23,i==overlay.selected,overlay.uiScale,motion_.tick());
         centered(face,overlay.uiScale==2 ? "A ENTER SELECT / B RESUME" : "UP DOWN / D-PAD SELECT / A ENTER CONFIRM",292,white,overlay.uiScale);
         centered(face,"START RESUME / Q TITLE",311,blue,overlay.uiScale);
@@ -1854,6 +1869,33 @@ void SceneRenderer::drawControllerTest(sf::RenderTarget& target, const Controlle
     text(target, "COUNTS ARE SINGLE PRESSES / C CLEARS COUNTS", {18,328}, C(148,190,199));
     text(target, "LEFT RIGHT PAGE / TAB SWAP / F3 OR ESC BACK", {18,341}, blue);
 }
+void SceneRenderer::drawTrainingMenu(sf::RenderTarget& target, bool offer, const Settings& draft,
+                                     int selected, std::string_view status) const
+{
+    const int scale=draft.uiScale;
+    if (offer)
+    {
+        panel(target,{55,80},{530,200});
+        drawMenuHeading(target,"SNOW SCHOOL",{221,100});
+        centered(target,"FIRST TIME ON THE SNOW?",139,white,scale);
+        centered(target,"7 DRILLS AND A 60 SECOND DUEL",162,blue,scale);
+        menuRow(target,"TUTORIAL",198,selected==0,scale,motion_.tick());
+        menuRow(target,"MAYBE LATER",224,selected==1,scale,motion_.tick());
+        centered(target,"ENTER A SELECT / ESC B SKIP",251,blue,scale);
+        return;
+    }
+    const std::string mode=draft.mode==MatchMode::FreeForAll ? "FREE FOR ALL" :
+        draft.mode==MatchMode::KingOfTheHill ? "KING OF THE HILL" :
+        draft.mode==MatchMode::CaptureTheFlag ? "CAPTURE THE FLAG" : "LAST SNOWMAN STANDING";
+    if (draft.mode==MatchMode::CaptureTheFlag && status=="NO SCORE LIMIT / STARTS A NEW ROUND")
+        status=draft.playerCount==2 ? "A P1 / B P2 / NO SCORE LIMIT" :
+            draft.playerCount==3 ? "A P1 P3 / B P2 / NO SCORE LIMIT" : "A P1 P3 / B P2 P4 / NO SCORE LIMIT";
+    optionsList(target,"PRACTICE",{"BOTS  "+std::to_string(draft.playerCount-1),
+        "DIFFICULTY  "+std::string(difficultyName(draft.difficulty)),
+        "ARENA  "+draft.map,"MODE  "+mode},selected,scale,status,
+        "ENTER A START ROUND / ESC B BACK",true,motion_.tick());
+}
+
 void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& settings,
                                  int selected, std::string_view status, bool preserveBackground,
                                  const std::array<std::string,maxPlayers>& controllers) const

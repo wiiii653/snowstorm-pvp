@@ -3,6 +3,21 @@
 A pixel-art snowball battle for two to four players on one screen. Play against
 friends or the computer, build snow forts and dodge return fire from angry snowmen.
 
+## Learning and replaying a round
+
+On first launch, Snow School offers seven drills and a one-minute duel.
+Pick **Tutorial** on the title screen to revisit lessons and earn missing
+stars. **Practice** puts P1 with one to three bots in any of the four modes.
+Choose **Practice Setup** from pause to change bots, difficulty, arena or
+mode and start a fresh round. Practice has no score cutoff. Survival still
+ends on elimination. Neither training option changes your local roster.
+
+Select **Replay** below Rematch to see the last six seconds, including
+team scores in Capture the Flag. Space or A pauses, Left restarts, Right
+changes speed and Escape or B returns to results. Animations Off keeps
+normal speed and a fixed camera. See the [full controls](AgentDocs/UI_UX_GUIDELINES.md#instant-replay)
+and [Standard and Large captures](screenshots/integration/).
+
 ## Capture the Flag
 
 Press **F2**, then **Left** once from Free for All and **Enter** to play.
@@ -405,7 +420,12 @@ Change related documents together when a decision changes.
 ### Arcade presentation
 
 The local client includes Amiga-inspired copper bands, snow particles, a central
-scoreboard, slide recharge meters, and eight original synthesized sound cues.
+scoreboard, slide recharge meters, and 46 synthesized effects and weather loops.
+The mix pans sounds across the arena and gives match announcements priority.
+A [15-second stereo demo](screenshots/audio/four-bots.wav) features four bots
+playing King of the Hill in rain, with the music omitted. The
+[Capture the Flag preview](screenshots/integration/ctf-four-bots.wav)
+includes the pickup, defending team's alarm, drop, return and capture fanfare.
 In the regular build, Winter Bell Loop (`winter-bell.mp3`) loops on the title screen; Arcade Bell
 (`arcade.mp3`) loops during matches/results. Music pauses with gameplay, setup,
 controller checks, and focus loss. Press **Q** from pause/results to return to the

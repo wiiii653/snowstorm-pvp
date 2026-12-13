@@ -214,8 +214,13 @@ Arcade feedback checks cover accepted versus rejected actions, single cue delive
 one cue per bulb shatter, build rejection, fanfare deduplication, and rematch
 cleanup. These tests do not initialize SFML audio. Local rendered previews cover
 normal play, simultaneous diagonal slides, knockout, effects-off, and results.
-An audio smoke preview exercises all eight buffers and the mute/stop lifecycle;
-listening and two-person tuning still require a human playtest.
+AudioTests covers pan, pitch, priority, admission, accepted actions, impact
+types, slide phases, hill scoring and countdown boundaries without a device.
+The audio preview reads all 46 buffers and mixes a four-bot match. An Xvfb
+keyboard smoke run with a null audio device covered title entry, countdown,
+throw, pause, resume, mute, unmute and clean exit. See
+[asset pipeline](ASSET_PIPELINE.md) for reproduction. Listening and
+two-person tuning still require a human playtest.
 
 Music smoke validation decodes both supplied MP3s with SFML, exercises title and
 gameplay switching, pause/resume, mute/unmute, and stop, and renders the title
@@ -367,3 +372,14 @@ wall debris and recap. Inspect Clean and CRT alongside Arcade. In live play,
 pause during a burst, open nested menus and lose focus. Check that the arena
 holds and that Animations Off keeps static cues with no shake or reveal.
 Repeat on physical displays before assessing comfort.
+
+## Integrated local features
+
+Replay hashes cover 60 combinations of four modes, five weather settings and
+two to four players with presents enabled. The CTF comparison includes flag
+positions, carrier slots, return deadlines, teams and capture totals. A P3
+capture checks the isolated replay and audio callbacks through the winning
+tick. Training tests cover all CTF practice rosters and the results menu.
+See the [integration gallery](../screenshots/integration/) for the Xvfb
+keyboard checks and the music-free CTF preview. Virtual pad tests cover menu
+input edges. Physical controllers and listening tests remain pending.

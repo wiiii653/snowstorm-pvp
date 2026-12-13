@@ -668,14 +668,14 @@ void drawCompactPlayers(HudPixels& pixels, const World& world,
         festiveFrame(pixels,x,4,112,47,color,decorationTick);
         const auto health=survival ? player.lives : player.health;
         for (int hp=0;hp<3;++hp)
-            ornament(pixels,x+71+hp*11,10,color,hp<health,hp==health ? cues[slot].flash : 0);
+            ornament(pixels,x+75+hp*11,10,color,hp<health,hp==health ? cues[slot].flash : 0);
         pixels.text(role,x+30,13,ice);
         pixels.rect(x+43,9,27,16,shadow);
         if (matchPoint & (1U<<slot)) pixels.rect(x+43,23,27,2,gold);
         const auto value=world.captureTheFlag() ? std::string(flagTeam(slot)==0 ? "A" : "B") :
             std::to_string(survival ? player.lives : player.score);
         if (world.captureTheFlag()) pixels.centered(value,x+56,10,ice,2);
-        else pixels.registerValue(value,x+56,9,value.size()>2 ? 1 : 2,cues[slot].scorePop>0);
+        else pixels.registerValue(value,x+56,value.size()>2 ? 13 : 9,value.size()>2 ? 1 : 2,cues[slot].scorePop>0);
         auto name=profile.name==role ? (controllers[slot].empty() ? "KEYBOARD" : controllers[slot]) : profile.name;
         if (profile.name!=role && controllers[slot]=="CPU") name+=" CPU";
         pixels.text(name,x+30,25,color,1,false,name.size()>12 ? -1 : 0);
@@ -767,7 +767,9 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
     }
     std::string goal=survival ? "LIVES" :
         std::string(world.hill() || !large ? "FIRST TO " : "TO ") + std::to_string(world.rules().scoreLimit);
-    if (world.captureTheFlag())
+    if (overlay.practice) goal="PRACTICE";
+    if (overlay.tutorial) goal="TUTORIAL";
+    if (world.captureTheFlag() && (!overlay.practice || matchPoint))
         goal=matchPoint ? ((matchPoint&3)==3 ? "BOTH MATCH PT" : matchPoint&1 ? "A MATCH PT" : "B MATCH PT") :
             "FIRST TO "+std::to_string(world.rules().scoreLimit);
     else if (matchPoint)
@@ -789,13 +791,17 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
             const std::string state=flag.carrier ? "P"+std::to_string(*flag.carrier+1) :
                 flag.returnAt ? std::to_string((flag.returnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond)+"S" : "HOME";
             // Stay between the inner players' notices, even with Large text.
+            const auto score=std::to_string(world.teamScore(team));
             const int width=42*scale;
-            const int left=team==0 ? 319-width : 321;
+            const int left=team==0 ? 318-width : 322;
             const auto color=team==0 ? C(101,221,255) : gold;
             pixels.rect(left,56,width,8*scale+4,shadow);
             pixels.centered(team==0 ? "A" : "B",left+3*scale,58,color,scale);
-            pixels.centered(std::to_string(world.teamScore(team)),left+12*scale,58,ice,scale);
-            pixels.centered(state,left+30*scale,58,color,scale);
+            const int digits=score.size()>2 ? 1 : scale;
+            pixels.centered(score,left+12*scale,58+3*(scale-digits),ice,digits);
+            const int tracking=state.size()==4 ? -1 : 0;
+            const int span=textWidth(state,scale)+tracking*(static_cast<int>(state.size())-1);
+            pixels.text(state,left+30*scale-span/2,58,color,scale,false,tracking);
         }
     }
     if (const auto& hill=world.hill(); hill && showNotices)
@@ -830,9 +836,9 @@ void drawMatchHud(sf::RenderTarget &target, const World &world,
         if (matchPoint & (1U<<i)) pixels.rect(left+142,29,28,1,gold);
         const std::string score=survival ? std::to_string(p.lives) :
             (p.score<10 ? "0" : "")+std::to_string(p.score);
-        pixels.registerValue(score,left+156,14,score.size()>2 ? 1 : 2,cues[i].scorePop>0);
+        pixels.registerValue(score,left+156,score.size()>2 ? 17 : 14,score.size()>2 ? 1 : 2,cues[i].scorePop>0);
         for (int hp=0;hp<3;++hp)
-            ornament(pixels,left+172+hp*14,10,color,hp<(survival ? p.lives : p.health),
+            ornament(pixels,left+177+hp*12,10,color,hp<(survival ? p.lives : p.health),
                      hp==(survival ? p.lives : p.health) ? cues[i].flash : 0);
         pixels.centered(i==0 ? (muted ? "P1 MUTE" : "P1") : controllers[i]=="CPU" ? "P2 CPU" : "P2",left+191,24,color);
         const auto cooldown = [&](Tick until)

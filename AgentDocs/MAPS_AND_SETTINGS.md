@@ -1,5 +1,31 @@
 # Maps and match settings
 
+## Tutorial and Practice
+
+On an interactive launch without a settings file, Snow School offers Tutorial
+or Maybe Later. Enter/A accepts the selected row. Escape/B dismisses the offer.
+Either response writes settings, so the offer only repeats if saving fails or
+the file is deleted. Demo and controller diagnostics bypass the offer.
+
+Tutorial is always available on the title. P1 uses their keyboard or first pad.
+The prompts follow the last input, including rebound controls. Move, aim at P2,
+hold fire for three shots (tap three times if keyboard repeat is off), block
+an incoming shot with a wall, slide into or past a shot, collect and throw a
+giant snowball, then hold the ring alone for a second. Finish the 60-second
+Easy duel to earn the last star, regardless of who wins. Escape or Start/Options
+opens retry, skip, previous lesson and title choices. Skipping gives no star.
+The optional version 1 integer `tutorial_stars` uses bits 0 through 7 in lesson
+order and defaults to zero. A replay keeps earned stars.
+
+Practice uses the selected map, mode and timer. Adjust Bots (1–3), Difficulty,
+Arena and Mode with arrows or the D-pad. Enter/A starts a round. Pause and
+choose Practice Setup to change these values and restart, or cancel to keep
+the current round. P1 stays human. Capture the Flag assigns P2 and P4 to
+team B and P3 to P1’s team A when those slots are active. Results keep
+Replay below Rematch and Practice Setup below Replay. The target exceeds the maximum possible
+score in any configured round. Survival still ends on elimination. Neither
+training mode writes match logs or replaces the saved local roster.
+
 ## Playing and saving
 
 F2 opens match setup and pauses the current match. Use Up/Down to select a row,

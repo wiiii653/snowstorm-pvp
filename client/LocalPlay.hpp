@@ -7,12 +7,13 @@
 namespace snowstorm
 {
 enum class LocalScreen { Title, Playing, Paused, Results, Settings, Controls, ControllerTest,
-                         Accessibility, KeyBindings, PadBindings, Players };
+                         Accessibility, KeyBindings, PadBindings, Offer, Practice, Players };
 enum class MenuAction
 {
-    None, Start, Pause, Resume, Restart, Settings, Controls, Title, Quit,
+    None, Start, Pause, Resume, Restart, Replay, Settings, Controls, Title, Quit,
     Apply, Cancel, SwapControllers, Opponent, PreviousValue, NextValue,
-    Accessibility, KeyboardBindings, ControllerBindings, CaptureBinding, ResetBindings, Players, EditName
+    Accessibility, KeyboardBindings, ControllerBindings, CaptureBinding, ResetBindings, Players, EditName,
+    Tutorial, Practice, PreviousLesson, SkipLesson
 };
 struct MenuCommand
 {
@@ -46,7 +47,8 @@ struct LocalMenu
     int controlsPage{0};
     static constexpr int settingsRows=setupRowCount(MatchMode::FreeForAll);
     static constexpr int accessibilityRows=9;
-    static constexpr int titleRows=6;
+    static constexpr int titleRows=8;
+    bool tutorial{}, practice{};
     int controlsPages{2};
 
     void show(LocalScreen next)
@@ -76,8 +78,17 @@ struct LocalMenu
         const int count=screen==LocalScreen::Settings ? setupRowCount(mode) :
                         screen==LocalScreen::Accessibility ? accessibilityRows :
                         screen==LocalScreen::KeyBindings ? 17 : screen==LocalScreen::PadBindings ? 13 :
-                        screen==LocalScreen::Title ? 6 : screen==LocalScreen::Paused ? 7 : 5;
+                        screen==LocalScreen::Offer ? 2 : screen==LocalScreen::Practice ? 4 :
+                        screen==LocalScreen::Title ? titleRows : screen==LocalScreen::Paused ? 7 : 6;
         selected=(selected+std::clamp(command.vertical,-1,1)+count)%count;
+        if (screen==LocalScreen::Offer)
+            return command.confirm || command.start ? (selected ? MenuAction::Cancel : MenuAction::Tutorial) : MenuAction::None;
+        if (screen==LocalScreen::Practice)
+        {
+            if (command.confirm || command.start) return MenuAction::Apply;
+            if (command.horizontal) return command.horizontal<0 ? MenuAction::PreviousValue : MenuAction::NextValue;
+            return MenuAction::None;
+        }
         if (screen==LocalScreen::Settings)
         {
             if (setupRow(selected,mode)==SetupRow::Players && command.confirm) return MenuAction::Players;
@@ -108,11 +119,18 @@ struct LocalMenu
             return screen==LocalScreen::Title ? MenuAction::Start :
                    screen==LocalScreen::Paused ? MenuAction::Resume : MenuAction::Restart;
         if (!command.confirm) return MenuAction::None;
-        constexpr std::array title{MenuAction::Start,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Players,MenuAction::Quit};
+        constexpr std::array title{MenuAction::Start,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Players,MenuAction::Tutorial,MenuAction::Practice,MenuAction::Quit};
         constexpr std::array paused{MenuAction::Resume,MenuAction::Restart,MenuAction::Settings,
                                    MenuAction::Accessibility,MenuAction::Controls,MenuAction::SwapControllers,MenuAction::Title};
-        constexpr std::array results{MenuAction::Restart,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Title};
+        constexpr std::array results{MenuAction::Restart,MenuAction::Replay,MenuAction::Settings,MenuAction::Accessibility,MenuAction::Controls,MenuAction::Title};
         const auto index=static_cast<std::size_t>(selected);
+        if (screen==LocalScreen::Paused && tutorial)
+        {
+            if (selected==2) return MenuAction::SkipLesson;
+            if (selected==5) return MenuAction::PreviousLesson;
+        }
+        if (practice && selected==2 && (screen==LocalScreen::Paused || screen==LocalScreen::Results))
+            return MenuAction::Practice;
         return screen==LocalScreen::Title ? title[index] :
                screen==LocalScreen::Paused ? paused[index] : results[index];
     }
@@ -147,7 +165,9 @@ inline bool titleMusicContext(LocalScreen screen, LocalScreen settingsReturn, Lo
     {
         switch (screen)
         {
+        case LocalScreen::Offer:
         case LocalScreen::Title: return true;
+        case LocalScreen::Practice: screen=settingsReturn; break;
         case LocalScreen::Players: screen=playersReturn; break;
         case LocalScreen::Settings: screen=settingsReturn; break;
         case LocalScreen::Controls: screen=controlsReturn; break;

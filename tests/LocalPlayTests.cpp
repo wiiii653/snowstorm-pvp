@@ -41,7 +41,7 @@ TEST_CASE("Local menus expose couch play actions and wrap selection", "[local-pl
     REQUIRE(menu.input(command)==MenuAction::Start);
     command={}; command.vertical=-1;
     REQUIRE(menu.input(command)==MenuAction::None);
-    REQUIRE(menu.selected==5);
+    REQUIRE(menu.selected==LocalMenu::titleRows-1);
     command={}; command.confirm=true;
     REQUIRE(menu.input(command)==MenuAction::Quit);
     menu.show(LocalScreen::Paused);

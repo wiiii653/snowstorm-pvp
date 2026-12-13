@@ -26,6 +26,18 @@ struct TemporaryDirectory
     ~TemporaryDirectory() { std::error_code ignored; std::filesystem::remove_all(path,ignored); }
 };
 }
+TEST_CASE("Tutorial stars migrate, round trip and reject out of range masks","[training]")
+{
+    TemporaryDirectory dir;
+    auto settings=parseSettings(R"({"version":1})");
+    REQUIRE(settings.tutorialStars==0);
+    settings.tutorialStars=165;
+    saveSettings(dir.path/"stars.json",settings);
+    REQUIRE(loadSettings(dir.path/"stars.json").tutorialStars==165);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"tutorial_stars":256})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"tutorial_stars":-1})"));
+}
+
 TEST_CASE("Arena validation rejects unsafe geometry and sorts stable IDs", "[maps]")
 {
     auto arena=defaultArena();
@@ -151,6 +163,20 @@ TEST_CASE("Settings replacement round trips and invalid saves preserve the file"
     REQUIRE_THROWS(saveSettings(path,settings));
     REQUIRE(loadSettings(path).pixelScale==2);
     REQUIRE(std::distance(std::filesystem::directory_iterator(path.parent_path()),std::filesystem::directory_iterator{})==1);
+}
+
+TEST_CASE("Legacy playback preferences survive a settings round trip", "[settings][replay]")
+{
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"settings.json";
+    std::ofstream(path)<<R"({"version":1,"animations":false,"ui_scale":2})";
+    const auto legacy=loadSettings(path);
+    saveSettings(path,legacy);
+    const auto restored=loadSettings(path);
+    REQUIRE_FALSE(restored.animations);
+    REQUIRE(restored.uiScale==2);
+    REQUIRE_FALSE(restored.matchLog);
+    REQUIRE(restored.playerCount==2);
 }
 
 TEST_CASE("Weather settings default to dynamic and strictly validate modes and seeds", "[settings][weather]")

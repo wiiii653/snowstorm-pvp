@@ -25,8 +25,9 @@ Human readability under colour-vision differences remains to be tested.
 ## Audio
 
 Music and Effects each range from 0 to 100 percent in five-point steps. Defaults
-are 25 for music and 35 for effects, preserving the original mix; throws retain
-their quieter relative level. Zero silences that channel. M remains a session
+are 25 for music and 35 for effects. Effects includes menu feedback, countdown,
+weather and combat. Ambient wind and rain sit below the action. The mixer
+reserves room for important cues and trims loud combinations to avoid overload. Zero silences that channel. M remains a session
 mute for both channels and does not overwrite saved volume levels. Applying
 volumes updates both music streams and active effect voices. `--no-audio` still
 skips construction of the audio system entirely. Menu changes apply on Save;
