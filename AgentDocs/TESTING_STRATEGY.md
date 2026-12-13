@@ -214,8 +214,13 @@ Arcade feedback checks cover accepted versus rejected actions, single cue delive
 one cue per bulb shatter, build rejection, fanfare deduplication, and rematch
 cleanup. These tests do not initialize SFML audio. Local rendered previews cover
 normal play, simultaneous diagonal slides, knockout, effects-off, and results.
-An audio smoke preview exercises all eight buffers and the mute/stop lifecycle;
-listening and two-person tuning still require a human playtest.
+AudioTests covers pan, pitch, priority, admission, accepted actions, impact
+types, slide phases, hill scoring and countdown boundaries without a device.
+The audio preview reads all 41 buffers and mixes a four-bot match. An Xvfb
+keyboard smoke run with a null audio device covered title entry, countdown,
+throw, pause, resume, mute, unmute and clean exit. See
+[asset pipeline](ASSET_PIPELINE.md) for reproduction. Listening and
+two-person tuning still require a human playtest.
 
 Music smoke validation decodes both supplied MP3s with SFML, exercises title and
 gameplay switching, pause/resume, mute/unmute, and stop, and renders the title

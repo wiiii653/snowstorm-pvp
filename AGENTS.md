@@ -25,7 +25,11 @@ explain the blocker. Report changed behavior, validation, and remaining limitati
 
 The build foundation and shared-screen combat prototype are implemented, including
 health, respawns, scoring, match results, and buildable snow walls. F2 match setup, JSON maps/settings, LDtk import, and tick-based combat effects
-are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented. Local player profiles are implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
+are implemented. A basic title screen with local-play entry and streamed title/gameplay music is implemented.
+AudioDirector selects tick-based cues headlessly. ArcadeAudio mixes twelve
+prioritized voices, weather loops under Effects, and two streamed music tracks.
+See AgentDocs/ASSET_PIPELINE.md for the synth and four-bot recording.
+Local player profiles are implemented. Networking remains planned. PS4/PS5/Xbox input and independent proportional
 movement/aim are implemented through a client-only SDL adapter; hardware checks
 remain outstanding.
 P2 can be a human or computer opponent, selected on the title screen or in F2.

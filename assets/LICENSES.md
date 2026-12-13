@@ -23,10 +23,11 @@ atlas dimensions and reproduction instructions.
 
 ## Arcade sound cues
 
-All eight WAV files in `audio/` are original project assets synthesized by
+All 41 effect and weather WAV files in `audio/` are original project assets synthesized by
 `tools/generate_arcade_audio.py`. These cues use no sampled recordings or third-party assets. Editable source and reproducible generation are
-included in the repository.
-
+included in the repository. The listening sample in
+`screenshots/audio/four-bots.wav` mixes only these assets, using
+`tools/AudioPreview.cpp` and a scripted bot match.
 
 ## User-supplied music
 

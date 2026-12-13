@@ -47,6 +47,9 @@ walls, hazards, slides, feedback, and replay consistency within the same build.
 The client has a title screen, F2 match setup, pause/results flow, pixel-art HUD,
 fullscreen toggle, streamed title/match music, synthesized action cues, and
 tick-based combat feedback. JSON settings persist validated setup choices.
+The retro bank adds spatial combat, objective, menu and countdown cues,
+weather loops, priority mixing and music ducking. A device-free four-bot
+recording is available. Listening on venue equipment remains pending.
 LDtk import/export supports the documented subset. King of the Hill is described below. Gameplay rebinding is implemented below.
 
 ## Local player profiles — implemented

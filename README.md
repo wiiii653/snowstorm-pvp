@@ -389,7 +389,10 @@ Change related documents together when a decision changes.
 ### Arcade presentation
 
 The local client includes Amiga-inspired copper bands, snow particles, a central
-scoreboard, slide recharge meters, and eight original synthesized sound cues.
+scoreboard, slide recharge meters, and 41 synthesized effects and weather loops.
+The mix pans sounds across the arena and gives match announcements priority.
+A [15-second stereo demo](screenshots/audio/four-bots.wav) features four bots
+playing King of the Hill in rain, with the music omitted.
 In the regular build, Winter Bell Loop (`winter-bell.mp3`) loops on the title screen; Arcade Bell
 (`arcade.mp3`) loops during matches/results. Music pauses with gameplay, setup,
 controller checks, and focus loss. Press **Q** from pause/results to return to the

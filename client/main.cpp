@@ -225,6 +225,7 @@ int run(int argc, char* argv[])
         windowedPosition={std::max(0,(static_cast<int>(desktop.size.x)-static_cast<int>(windowedSize.x))/2),
                           std::max(0,(static_cast<int>(desktop.size.y)-static_cast<int>(windowedSize.y))/2)};
     using Screen = snowstorm::LocalScreen;
+    using Cue = snowstorm::Cue;
     using Action = snowstorm::MenuAction;
     snowstorm::LocalMenu menu;
     if (controllerTest) menu.show(Screen::ControllerTest);
@@ -282,6 +283,7 @@ int run(int argc, char* argv[])
         resetComputers();
         feedback.reset(world);
         matchIntro.reset();
+        if (audio) audio->beginMatch(world);
         transition.start(Screen::Playing);
         victorySeconds=0;
         show(Screen::Playing);
@@ -401,6 +403,7 @@ int run(int argc, char* argv[])
         setupStatus="CHANGES START A NEW MATCH";
     };
     const auto act=[&](Action action) {
+        const auto origin=menu.screen;
         switch (action)
         {
         case Action::Start:
@@ -546,6 +549,7 @@ int run(int argc, char* argv[])
                 if (audio) audio->setVolumes(settings.musicVolume,settings.effectsVolume);
                 feedback.reset(world);
                 matchIntro.reset();
+                if (audio) audio->beginMatch(world);
                 transition.start(Screen::Playing);
                 victorySeconds=0;
                 windowedSize={snowstorm::SceneRenderer::pixelWidth*static_cast<unsigned>(settings.pixelScale),
@@ -559,8 +563,25 @@ int run(int argc, char* argv[])
                 setupStatus=e.what();
             }
             break;
-        case Action::None: break;
+        case Action::None: return;
         }
+        if (!audio) return;
+        if ((action==Action::Apply && menu.screen==origin) ||
+            ((action==Action::Start || action==Action::Restart || action==Action::Resume) &&
+             menu.screen!=Screen::Playing))
+            audio->play({Cue::Error});
+        else if (action==Action::PreviousValue || action==Action::NextValue || action==Action::Opponent)
+            audio->play({Cue::Move});
+        else if (action==Action::Cancel || action==Action::Title || action==Action::Pause)
+            audio->play({Cue::Back});
+        else audio->play({action==Action::Start ? Cue::Start : Cue::Confirm});
+    };
+    const auto navigate=[&](snowstorm::MenuCommand command) {
+        const auto selected=menu.selected;
+        const auto page=menu.controlsPage;
+        const auto action=menu.input(command,draft.mode);
+        if (audio && (selected!=menu.selected || page!=menu.controlsPage)) audio->play({Cue::Move});
+        act(action);
     };
     const auto finishName=[&](bool accept) {
         if (accept)
@@ -608,7 +629,11 @@ int run(int argc, char* argv[])
                             bindingStatus=swapped ? "BOUND / CONFLICTING KEY SWAPPED" : "BOUND / SAVE IN ACCESSIBILITY";
                             resetControls();
                         }
-                        else bindingStatus="RESERVED OR UNSUPPORTED KEY / TRY ANOTHER OR ESC";
+                        else
+                        {
+                            bindingStatus="RESERVED OR UNSUPPORTED KEY / TRY ANOTHER OR ESC";
+                            if (audio) audio->play({Cue::Error});
+                        }
                     }
                     continue;
                 }
@@ -726,7 +751,7 @@ int run(int argc, char* argv[])
                 command.vertical=key->code==Key::Down ? 1 : key->code==Key::Up ? -1 : 0;
                 command.confirm=key->code==Key::Enter;
                 command.back=key->code==Key::Escape;
-                act(menu.input(command,draft.mode));
+                navigate(command);
                 if (menu.screen==Screen::Playing && !waitForRelease)
                 {
                     for (std::size_t slot=0;slot<2;++slot)
@@ -823,7 +848,7 @@ int run(int argc, char* argv[])
             {
                 // A/B are combat actions while playing, never menu confirmation/back.
                 if (menu.screen==Screen::Playing) command.confirm=command.back=false;
-                act(menu.input(command,draft.mode));
+                navigate(command);
             }
         }
         if (!window.isOpen()) break;
@@ -879,9 +904,9 @@ int run(int argc, char* argv[])
         if (matchIntro.active())
         {
             pendingThrows={}; pendingBuilds={}; pendingSlides={};
-            if (matchIntro.advance(elapsed,menu.screen==Screen::Playing &&
-                                   window.hasFocus() && !waitForRelease))
-                resetControls();
+            const bool running=menu.screen==Screen::Playing && window.hasFocus() && !waitForRelease;
+            if (matchIntro.advance(elapsed,running)) resetControls();
+            if (audio && running) audio->countdown(matchIntro.count());
         }
         if (menu.screen==Screen::Playing && !waitForRelease && !matchIntro.active())
         {
@@ -927,15 +952,16 @@ int run(int argc, char* argv[])
                     victorySeconds=0;
                     show(Screen::Results);
                     if (settings.animations) transition.start(Screen::Results);
-                    if (audio) audio->play(feedback.events());
+                    if (audio) audio->observe(world);
                     break;
                 }
-                if (audio) audio->play(feedback.events());
+                if (audio) audio->observe(world);
             }
         }
         const bool titleMusic=snowstorm::titleMusicContext(menu.screen,settingsReturn,controlsReturn,accessReturn,diagnosticsReturn,playersReturn);
         if (audio) audio->updateMusic(titleMusic ? snowstorm::MusicTrack::Title : snowstorm::MusicTrack::Gameplay,
-            !window.hasFocus() || (menu.screen!=Screen::Title && menu.screen!=Screen::Playing && menu.screen!=Screen::Results));
+            !window.hasFocus() || (menu.screen!=Screen::Title && menu.screen!=Screen::Playing && menu.screen!=Screen::Results),
+            elapsed,menu.screen==Screen::Playing ? &world : nullptr);
         window.setTitle(menu.screen==Screen::Title ? "Snowstorm PvP | Local snowball showdown" :
                         menu.screen==Screen::Paused ? "Snowstorm PvP | PAUSED" : "Snowstorm PvP");
         if (window.getSize().x==0 || window.getSize().y==0) continue;

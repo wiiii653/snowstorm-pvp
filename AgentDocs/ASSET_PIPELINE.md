@@ -56,15 +56,30 @@ Do not blend smooth vector text or filtered sprites into the retro scene.
 
 ## Original arcade sounds
 
-Run `python3 tools/generate_arcade_audio.py` to reproduce the eight short
-22.05 kHz mono PCM WAV cues in `assets/audio/`. The generator uses deterministic
-noise and triangle oscillators with attack/release envelopes, with no third-party
-samples or dependencies. ArcadeAudio owns these optional buffers separately from
-the texture ResourceManager; missing cues log a diagnostic and remain silent.
+Run `python3 tools/generate_arcade_audio.py` to reproduce 38 one-shots and three
+four-second loops in `assets/audio/` (22.05 kHz mono signed PCM16). The Python
+standard-library synth layers variable-duty pulses, triangle bass and seeded
+filtered noise. Envelopes, pitch sweeps, arpeggios, vibrato, sample holding,
+quantization and short echoes shape the cues. Each file peaks at 53% of full
+scale. The three crunches in build.wav follow the eight-tick wall rise.
+`client/SoundBank.def` provides filenames, priorities, limits and relative gains.
+The stage and competition allowlist reads the second field of each SOUND row.
+Keep its comma-space separators when editing the bank.
+
+Build with tests or SNOWSTORM_BUILD_TOOLS enabled. From the repository root,
+run `build/snowstorm_audio_preview assets/audio screenshots/audio/four-bots.wav`.
+This device-free tool reads the generator's fixed 44-byte WAV headers, runs a
+13-second four-bot rainy hill fixture and prints admitted cues. Its normalized
+stereo mix uses live selection and priority logic, tick-level voice timing,
+linear pitch resampling, simple pan and a two-second tail. It omits both MP3s
+and approximates device mixing. Human listening with music remains pending.
+
+ArcadeAudio owns these optional buffers separately from
+the texture ResourceManager. Missing cues log a diagnostic and remain silent.
 
 ArcadeAudio streams the user-supplied `audio/winter-bell.mp3` for the title and
-`audio/arcade.mp3` for gameplay using SFML Music. Both loop at 25% volume;
-missing or invalid tracks log a diagnostic and leave that screen silent. No
+`audio/arcade.mp3` for gameplay using SFML Music. The default base volume is 25%. Both tracks loop.
+Missing or invalid tracks log a diagnostic and leave that screen silent. No
 additional audio dependency is used. See the asset manifest for provenance.
 
 ## Native arena art
