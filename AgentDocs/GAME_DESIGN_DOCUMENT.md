@@ -186,19 +186,26 @@ two-person playtesting.
 
 ## Last Snowman Standing
 
-F2 Mode selects this one-life alternative for two to four human or computer
-slots. Each starts with three health. Eliminations award no points and eliminated
-players stay out. After all impacts on a tick resolve, one survivor wins and zero
-survivors draw. With multiple survivors at timeout, highest health wins and
-equal highest health draws. Snowman knockouts and projectiles already in flight
-follow the same rule. Present drops default off and can be enabled in F2.
+F2 Mode selects Last Snowman Standing for two to four human or computer
+slots. Each player starts with three lives and three health per life.
+Knockouts cost a life and award no score points. Players with lives left
+respawn with the normal delay and protection. Players at zero lives are out.
+
+After all impacts on a tick resolve, the last slot with lives wins, including
+while waiting to respawn. If the last slots lose their final life on the same
+tick, compare their lives before the tick, then their knockout totals. Equal
+results draw. At timeout compare remaining lives, then knockouts, with exact
+ties drawing. Snowman knockouts cost a life and give no player knockout credit.
+Present drops default off and can be enabled in F2. Quick lasts up to 180 seconds
+and Standard up to 300 seconds.
 
 ## Match flow
 
 Current flow: title -> local match -> results/rematch, with F2 setup available
 from the match. Q returns from pause/results to the title. Applying setup starts
-a fresh match and persists validated settings. In score modes, Quick Match selects five points /
-180 seconds; Standard selects ten points / 300 seconds, preserving other options.
+a fresh match and persists validated settings. Free for All Quick selects five points /
+180 seconds and Standard selects ten points / 300 seconds. King of the Hill
+scales its point targets by player count. Custom limits are also available.
 Last Snowman Standing presets only change duration.
 Keyboard/controller menus offer setup, help, restart and title return. F1 opens
 paginated help explaining controls and combat/hazards with current bindings. Cancel returns to the originating
@@ -222,10 +229,17 @@ listed as a known limitation until tested on representative hardware.
 F2 selects Free for All (default) or King of the Hill. A hill is a circle with a
 1.6-unit radius. After movement and combat resolve, the living player alone
 inside the ring banks one capture tick. Two or more occupants contest the ring and bank no progress. Each player's progress carries through
-contests, being outside the ring, knockouts and relocations. Every 60 accumulated
-ticks (two seconds) earns one capture point. Knockouts award no points in this
-mode. Quick (5 points/180 seconds), Standard (10 points/300 seconds) and custom
-score/time settings work in either mode. A tied score at timeout is a draw.
+contests, being outside the ring, knockouts and relocations. Every 30 accumulated
+ticks (one second) earns one capture point. Knockouts award no points in this
+mode. More players can contest the hill, so preset targets decrease with
+player count. Custom score and time limits stay fixed. A tied score at timeout
+is a draw.
+
+| Players | Quick (180 seconds) | Standard (300 seconds) |
+|---|---:|---:|
+| 2 | 30 points | 60 points |
+| 3 | 20 points | 40 points |
+| 4 | 15 points | 30 points |
 
 The hill moves every 450 ticks (15 seconds), with the next location previewed
 for the last 60 ticks. The match seed selects from reachable, cover-free sites
@@ -260,8 +274,8 @@ when assigned a keyboard. P3 and P4 humans use controllers. Both modes are
 individual competition. Elimination points go to the last hitting player in Free
 for All. In three- and four-player matches, the first knockout that reaches the
 target, in projectile order, ends the match. At timeout the highest score wins
-and a tie for the highest score draws. King of the Hill uses the same score and
-time limits for capture points.
+and a tie for the highest score draws. King of the Hill uses the capture
+targets above and the same timeout tiebreaker.
 
 ## Deferred scope
 

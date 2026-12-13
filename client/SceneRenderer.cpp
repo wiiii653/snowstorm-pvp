@@ -1,3 +1,4 @@
+#include "snowstorm/simulation/MatchAwards.hpp"
 #include "SceneRenderer.hpp"
 #include "ArcadeEffects.hpp"
 #include "BitmapFont.hpp"
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numeric>
 #include <string_view>
 #include <string>
 #include <vector>
@@ -40,7 +42,7 @@ void rect(sf::RenderTarget& target, V pos, V size, C color)
     target.draw(shape);
 }
 
-void text(sf::RenderTarget& target, std::string_view value, V position, C color, int scale = 1)
+void text(sf::RenderTarget& target, std::string_view value, V position, C color, int scale = 1, int tracking = 0)
 {
     for (const char c : value)
     {
@@ -67,6 +69,14 @@ void text(sf::RenderTarget& target, std::string_view value, V position, C color,
             rect(target,position+V{2.0F*scale,6.0F*scale},
                  {static_cast<float>(scale),static_cast<float>(scale)},color);
         }
+        else if (c == '%')
+        {
+            for (int i=0;i<5;++i)
+                rect(target,position+V{static_cast<float>((4-i)*scale),static_cast<float>((i+1)*scale)},
+                     {static_cast<float>(scale),static_cast<float>(scale)},color);
+            rect(target,position,{2.0F*scale,2.0F*scale},color);
+            rect(target,position+V{3.0F*scale,5.0F*scale},{2.0F*scale,2.0F*scale},color);
+        }
         else if (c == '+')
         {
             rect(target,position+V{0,3.0F*scale},{5.0F*scale,static_cast<float>(scale)},color);
@@ -79,7 +89,7 @@ void text(sf::RenderTarget& target, std::string_view value, V position, C color,
                 rect(target, position + V{static_cast<float>((4-i)*scale), static_cast<float>((i+1)*scale)},
                      {static_cast<float>(scale), static_cast<float>(scale)}, color);
         }
-        position.x += static_cast<float>(6 * scale);
+        position.x += static_cast<float>(6 * scale + tracking);
     }
 }
 void panel(sf::RenderTarget& target, V position, V size)
@@ -947,9 +957,11 @@ std::vector<std::string> helpLines(const Settings& settings)
     paragraphs.push_back("SHOOT LIT BULBS TO DUCK / OPPONENT SHOTS PASS OVER YOU");
     paragraphs.push_back("PROVOKED SNOWMEN AIM AT YOUR OLD POSITION / MOVE AWAY");
     if (settings.mode==MatchMode::LastSnowmanStanding)
-        paragraphs.push_back("ONE LIFE / LAST SURVIVOR OR MOST HEALTH AT TIME WINS / TIED HEALTH DRAWS");
+        paragraphs.push_back("THREE LIVES / LAST SURVIVOR WINS / AT TIME COUNT LIVES THEN KOS");
     else
         paragraphs.push_back("RESPAWN SHIELD LASTS ONE SECOND / THROW OR BUILD ENDS IT");
+    if (settings.mode==MatchMode::KingOfTheHill)
+        paragraphs.push_back("HOLD THE HILL ALONE FOR ONE POINT PER SECOND / CONTESTING PAUSES BANKED PROGRESS");
     paragraphs.push_back("F2 MATCH SETUP: CHOOSE TWO TO FOUR PLAYERS AND EACH SLOT INPUT OR AI LEVEL");
     paragraphs.push_back("P3 AND P4 HUMANS USE PADS / START OR OPTIONS ON AN IDLE PAD JOINS AN OPEN SLOT");
     paragraphs.push_back("F5 OPENS PLAYERS / SAVE NAMES OUTFITS AND CAPS");
@@ -1128,7 +1140,8 @@ void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& 
         "EFFECTS VOLUME  "+std::to_string(settings.effectsVolume)+" PCT",
         std::string("UI SIZE  ")+(settings.uiScale==2 ? "LARGE / 200 PCT" : "STANDARD / 100 PCT"),
         std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
-        "KEYBOARD BINDINGS / ENTER TO EDIT","CONTROLLER BINDINGS / ENTER TO EDIT"};
+        "KEYBOARD BINDINGS / ENTER TO EDIT","CONTROLLER BINDINGS / ENTER TO EDIT",
+        std::string("LOCAL MATCH LOG  ")+(settings.matchLog ? "ON" : "OFF")};
     optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground);
 }
 void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,
@@ -1239,7 +1252,7 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
         if (p.health == 0)
         {
             const auto feet = project(p.position.x,p.position.y);
-            if (world.rules().mode==MatchMode::LastSnowmanStanding) continue;
+            if (world.rules().mode==MatchMode::LastSnowmanStanding && p.lives==0) continue;
             const auto seconds = p.respawnAt>world.tick()
                 ? (p.respawnAt-world.tick()+ticksPerSecond-1)/ticksPerSecond : 0;
             const bool duel=world.players().size()==2;
@@ -1351,86 +1364,107 @@ void SceneRenderer::draw(sf::RenderTarget& target, const World& world, bool paus
     if (!overlay.backgroundOnly && world.result()!=MatchResult::Playing)
     {
         drawMenuScrim(target);
-        const bool duel=world.players().size()==2;
-        const float width=overlay.uiScale==2 || !duel ? 480.0F : 292.0F;
-        const float left=320-width/2;
-        panel(target,{left,60},{width,256});
-        drawMenuHeading(target,"MATCH COMPLETE",{320-14*3.0F*overlay.uiScale,74},overlay.uiScale);
+        const int scale=overlay.uiScale;
+        panel(target,{22,16},{596,328});
+        drawMenuHeading(target,"MATCH COMPLETE",{320-14*3.0F*scale,26},scale);
         const auto result=world.result();
-
-        // A compact winner podium fits above the immediately available rematch.
-        const std::size_t winner=hasWinner(result) ? winnerSlot(result) : 0;
-        const auto& championProfile=overlay.players[winner];
-        centered(target,result==MatchResult::Draw ? "MATCH DRAW" : playerLabel(winner,championProfile)+" WINS",
-                 98,result==MatchResult::Draw ? white : playerAccent(championProfile),2);
-        rect(target,{294,153},{52,6},C(163,112,57));
-        rect(target,{297,151},{46,3},C(255,222,139));
-        sf::Sprite champion(resources_.playerTexture(winner,championProfile),sf::IntRect({0,
-            (playerSprite::victoryFirst+
-             playerSprite::victoryPose(overlay.victoryTick,effects))*playerSprite::height},
-            {playerSprite::width,playerSprite::height}));
-        champion.setPosition({306,116});
-        if (result!=MatchResult::Draw) target.draw(champion);
-        else text(target,"GG",{308,132},white,2);
-        for (float x : {272.0F,356.0F})
-        {
-            rect(target,{x,128},{13,3},C(255,236,162));
-            rect(target,{x+2,131},{9,9},C(232,175,72));
-            rect(target,{x+5,140},{3,6},C(255,218,117));
-            rect(target,{x+1,146},{11,2},C(255,236,162));
-        }
         const bool survival=world.rules().mode==MatchMode::LastSnowmanStanding;
-        const auto standing=[&](std::size_t slot) {
-            const auto& player=world.players()[slot];
-            return survival ? player.health : player.score;
-        };
-        const auto summary=[&](std::size_t slot) {
-            return playerLabel(slot,overlay.players[slot])+" "+std::to_string(standing(slot))+(survival ? " HP" : "");
-        };
-        if (duel)
-        {
-            for (std::size_t i=0;i<2;++i)
+        const auto reason=[&]() -> std::string_view {
+            switch (world.endReason())
             {
-                const auto label=summary(i);
-                const float center=320+(i==0 ? -1 : 1)*width/4;
-                text(target,label,{center-label.size()*3*overlay.uiScale,164},accents[i],overlay.uiScale);
+            case MatchEnd::LastSurvivor: return "LAST SURVIVOR";
+            case MatchEnd::NoSurvivors: return "NO SURVIVORS";
+            case MatchEnd::ScoreLimit: return "SCORE LIMIT REACHED";
+            default: return "TIME LIMIT REACHED";
             }
-        }
-        else
+        };
+        if (hasWinner(result))
         {
-            std::array<std::size_t,maxPlayers> order{0,1,2,3};
-            const auto count=world.players().size();
-            std::stable_sort(order.begin(),order.begin()+count,[&](auto a,auto b) {
-                if (hasWinner(result) && (a==winner || b==winner)) return a==winner && b!=winner;
-                return standing(a)>standing(b);
-            });
-            std::size_t rank=1;
-            for (std::size_t row=0;row<count;++row)
-            {
-                const auto slot=order[row];
-                const auto score=standing(slot);
-                const float x=row%2==0 ? 102.0F : 382.0F;
-                const float y=row<2 ? 123.0F : 148.0F;
-                const auto label=summary(slot);
-                const int scale=overlay.uiScale==2 && label.size()<=13 ? 2 : 1;
-                if (row && score!=standing(order[row-1])) rank=row+1;
-                text(target,std::to_string(rank),{x-10,y+2},C(255,222,139));
-                text(target,label,{x+4,y},accents[slot],scale);
-            }
+            const auto winner=winnerSlot(result);
+            const auto& profile=overlay.players[winner];
+            sf::Sprite champion(resources_.playerTexture(winner,profile),sf::IntRect({0,
+                (playerSprite::victoryFirst+
+                 playerSprite::victoryPose(overlay.victoryTick,effects))*playerSprite::height},
+                {playerSprite::width,playerSprite::height}));
+            rect(target,{83,88},{40,5},C(232,175,72));
+            champion.setPosition({89,53});
+            target.draw(champion);
+            centered(target,playerLabel(winner,profile)+" WINS",54,accents[winner],2);
         }
+        else centered(target,"MATCH DRAW",54,white,2);
+        centered(target,reason(),76,blue,scale);
         centered(target,survival ? "LAST SNOWMAN STANDING" :
-                 world.hill() ? "KING OF THE HILL / CAPTURE POINTS" : "FREE FOR ALL / ELIMINATIONS",
-                 180,snow,overlay.uiScale);
-        const auto survivors=std::count_if(world.players().begin(),world.players().end(),[](const auto& player) {
-            return player.health>0;
-        });
-        const auto reason=survival ? (survivors==0 ? "NO SURVIVORS" : survivors==1 ? "LAST SURVIVOR" :
-            result==MatchResult::Draw ? "TIME / TIED HEALTH" : "TIME / MOST HEALTH") :
-            world.remainingTicks()==0 ? "TIME LIMIT REACHED" : "SCORE LIMIT REACHED";
-        centered(target,reason,196,blue);
+                 world.hill() ? "KING OF THE HILL / FIRST TO "+std::to_string(world.rules().scoreLimit) : "FREE FOR ALL",94,snow,scale);
+
+        rect(target,{34,111},{580,112},ink);
+        using RecapRow=std::array<std::string,9>;
+        std::array<RecapRow,maxPlayers+1> table;
+        table[0]={"PLAYER",survival ? "LIFE" : "PTS","HITS","ACC","KO","WALL","DODGE","GIFT",
+                  survival ? "TIME" : world.hill() ? "HILL" : ""};
+        for (std::size_t slot=0;slot<world.players().size();++slot)
+        {
+            const auto& player=world.players()[slot];
+            const auto& stat=world.stats().players[slot];
+            const auto timeTicks=survival ? stat.survivalTicks : stat.captureTicks;
+            const auto seconds=std::to_string(timeTicks/ticksPerSecond)+"."+
+                std::to_string((timeTicks%ticksPerSecond)*10/ticksPerSecond);
+            table[slot+1]={
+                playerLabel(slot,overlay.players[slot]),
+                std::to_string(survival ? player.lives : player.score),
+                std::to_string(stat.hits)+"/"+std::to_string(stat.throws),
+                std::to_string(static_cast<unsigned>(stat.accuracy()*100+.5))+"%",
+                std::to_string(stat.knockouts)+"/"+std::to_string(stat.knockedOut),
+                std::to_string(stat.walls),std::to_string(stat.dodges),std::to_string(stat.presents()),
+                survival || world.hill() ? seconds : ""};
+        }
+        // Measure once for the whole table. Large glyphs are ten pixels wide,
+        // so an eleven-pixel advance still leaves a clear pixel between them.
+        std::array<std::size_t,9> widths{};
+        for (const auto& row:table)
+            for (std::size_t col=0;col<widths.size();++col)
+                widths[col]=std::max(widths[col],row[col].size());
+        constexpr int available=568;
+        const int chars=std::accumulate(widths.begin(),widths.end(),0);
+        const int gaps=static_cast<int>(widths.size())-1;
+        const int size=scale==2 && chars*11+gaps*3<=available ? 2 : 1;
+        const int advance=size==2 ? 11 : 6;
+        const float gap=static_cast<float>(available-chars*advance)/gaps;
+        for (std::size_t row=0;row<=world.players().size();++row)
+        {
+            float left=40;
+            for (std::size_t col=0;col<widths.size();++col)
+            {
+                const auto& value=table[row][col];
+                const float x=left+(col==0 ? 0 : (widths[col]-value.size())*advance*0.5F);
+                const auto color=row==0 ? blue : col==0 ? accents[row-1] : white;
+                text(target,value,{x,116+21.0F*row},color,size,advance-6*size);
+                left+=widths[col]*advance+gap;
+            }
+        }
+        centered(target,survival ? "HITS / THROWS     KO / KO TAKEN     SURVIVAL IN SECONDS" :
+                 world.hill() ? "HITS / THROWS     KO / KO TAKEN     HILL IN SECONDS" :
+                 "HITS / THROWS     KO / KO TAKEN",226,blue);
         constexpr std::array rows{"REMATCH","MATCH SETUP","ACCESSIBILITY","HOW TO PLAY","TITLE SCREEN"};
-        for (int i=0;i<5;++i) menuRow(target,rows[static_cast<std::size_t>(i)],208+static_cast<float>(i)*19,i==overlay.selected,overlay.uiScale);
-        centered(target,"A ENTER SELECT / B ESC TITLE",duel ? 298 : 301,blue,overlay.uiScale);
+        for (std::size_t i=0;i<rows.size();++i)
+        {
+            const float y=243+18.0F*i;
+            const bool focus=static_cast<int>(i)==overlay.selected;
+            if (focus) drawMenuSelection(target,{36,y-3},{222,17});
+            text(target,rows[i],{54,y},focus ? blue : white,scale);
+        }
+        const auto awards=matchAwards(world);
+        if (!awards.empty())
+        {
+            text(target,"MATCH AWARDS",{290,243},C(255,222,139),scale);
+            for (std::size_t i=0;i<awards.size();++i)
+            {
+                const auto& award=awards[i];
+                const auto label=std::string(award.title)+" / P"+std::to_string(award.slot+1);
+                text(target,label,{290,264+16.0F*i},accents[award.slot],scale);
+            }
+        }
+        text(target,"ENTER A SELECT / ESC B TITLE",{264,321},blue,scale);
+
     }
     if (!overlay.backgroundOnly && paused && world.result()==MatchResult::Playing)
     {
@@ -1545,10 +1579,14 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
         return prefix+"HUMAN / "+controllers[slot];
     };
     const bool survival=settings.mode==MatchMode::LastSnowmanStanding;
-    const std::string preset=settings.durationSeconds==180 && (survival || settings.scoreLimit==5) ?
-        (survival ? "QUICK / 3 MIN" : "QUICK / 5 PTS / 3 MIN") :
-        settings.durationSeconds==300 && (survival || settings.scoreLimit==10) ?
-        (survival ? "STANDARD / 5 MIN" : "STANDARD / 10 PTS / 5 MIN") : "CUSTOM";
+    const auto selectedPreset=matchPreset(settings);
+    std::string preset="CUSTOM";
+    if (selectedPreset!=MatchPreset::Custom)
+    {
+        preset=selectedPreset==MatchPreset::Quick ? "QUICK / " : "STANDARD / ";
+        if (!survival) preset+=std::to_string(settings.scoreLimit)+" PTS / ";
+        preset+=std::to_string(settings.durationSeconds/60)+" MIN";
+    }
     std::vector<std::string> rows{
         "MATCH PRESET  "+preset,
         "ARENA  "+std::filesystem::path(settings.map).filename().string(),
@@ -1569,7 +1607,7 @@ void SceneRenderer::drawSettings(sf::RenderTarget& target, const Settings& setti
     if (survival) rows.erase(rows.begin()+static_cast<int>(SetupRow::Score));
     const auto row=setupRow(selected,settings.mode);
     if (row==SetupRow::Mode && survival && status=="CHANGES START A NEW MATCH")
-        status="ONE LIFE / MOST HEALTH WINS AT TIME";
+        status="THREE LIVES / LIVES THEN KOS AT TIME";
     if (row==SetupRow::Arena && status=="CHANGES START A NEW MATCH")
     {
         const auto map=std::filesystem::path(settings.map).filename();

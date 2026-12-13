@@ -21,8 +21,8 @@
   R2/RT builds and L2/LT slides. Release inputs after the countdown.
 
   For a quick stage duel, choose Last Snowman Standing in F2.
-  Three hits and you're out. Most health wins at time. A tie is a draw.
-  Free for All mode gives you respawns. Score by knocking out your rival.
+  Three hits cost one of your three lives. At time, compare lives then KOs.
+  In Free for All, knock out your rival to score. Respawns are unlimited.
   Slide through shots, build cover and think twice before hitting a snowman.
 
   Original synthesized score

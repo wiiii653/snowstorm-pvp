@@ -6,6 +6,7 @@
 #include "InputProjection.hpp"
 #include "Keyboard.hpp"
 #include "snowstorm/data/Files.hpp"
+#include "snowstorm/data/MatchLog.hpp"
 #include "snowstorm/ai/ComputerPlayer.hpp"
 
 #include <SFML/Graphics.hpp>
@@ -65,6 +66,7 @@ int run(int argc, char* argv[])
     bool controllerTest = false;
     bool noAudio = false;
     bool demo = false;
+    bool matchLog = false;
     bool fullscreen = false;
     for (int i = 1; i < argc; ++i)
     {
@@ -72,7 +74,7 @@ int run(int argc, char* argv[])
         if (argument == "--help")
         {
             std::cout << "Usage: snowstorm_client [--assets DIR] [--screenshot FILE] [--list-controllers]\n"
-                         "       [--controller-mappings FILE] [--controller-test] [--no-audio] [--demo] [--fullscreen]\n"
+                         "       [--controller-mappings FILE] [--controller-test] [--no-audio] [--demo] [--fullscreen] [--match-log]\n"
                          "       [--data DIR] [--map FILE] [--level ID] [--settings FILE]\n"
                          "       [--validate-map FILE] [--export-map FILE] [--save-settings]\n"
                          "P1 WASD / F throw (hold to repeat) / G build / LShift slide / LCtrl aim lock;\n"
@@ -90,6 +92,7 @@ int run(int argc, char* argv[])
             return 0;
         }
         if (argument == "--fullscreen") { fullscreen=true; continue; }
+        if (argument == "--match-log") { matchLog=true; continue; }
         if (argument == "--demo") { demo=true; continue; }
         if (argument == "--no-audio") { noAudio=true; continue; }
         if (argument == "--save-settings") { writeSettings=true; continue; }
@@ -350,17 +353,16 @@ int run(int argc, char* argv[])
             if (menu.selected==1) accessDraft.effectsVolume=std::clamp(accessDraft.effectsVolume+direction*5,0,100);
             if (menu.selected==2) accessDraft.uiScale=3-accessDraft.uiScale;
             if (menu.selected==3) accessDraft.keyboardAutoFire=!accessDraft.keyboardAutoFire;
+            if (menu.selected==6) accessDraft.matchLog=!accessDraft.matchLog;
             return;
         }
         using Row = snowstorm::SetupRow;
         switch (snowstorm::setupRow(menu.selected,draft.mode))
         {
         case Row::Preset:
-            if (draft.mode==snowstorm::MatchMode::LastSnowmanStanding)
-                draft.durationSeconds=draft.durationSeconds==180 ? 300 : 180;
-            else if (draft.scoreLimit==5 && draft.durationSeconds==180)
-            { draft.scoreLimit=10; draft.durationSeconds=300; }
-            else { draft.scoreLimit=5; draft.durationSeconds=180; }
+            snowstorm::applyMatchPreset(draft,
+                snowstorm::matchPreset(draft)==snowstorm::MatchPreset::Quick ?
+                snowstorm::MatchPreset::Standard : snowstorm::MatchPreset::Quick);
             break;
         case Row::Arena:
         {
@@ -370,9 +372,15 @@ int run(int argc, char* argv[])
             draft.level.clear();
             break;
         }
-        case Row::Score: draft.scoreLimit=std::clamp(draft.scoreLimit+direction,1,50); break;
-        case Row::Duration: draft.durationSeconds=std::clamp(draft.durationSeconds+direction*30,30,1800); break;
-        case Row::PlayerCount: draft.playerCount=static_cast<std::size_t>(2+(static_cast<int>(draft.playerCount)-2+direction+3)%3); break;
+        case Row::Score:
+            snowstorm::applyMatchPreset(draft,snowstorm::MatchPreset::Custom);
+            draft.scoreLimit=std::clamp(draft.scoreLimit+direction,1,snowstorm::maxScoreLimit(draft.mode)); break;
+        case Row::Duration:
+            snowstorm::applyMatchPreset(draft,snowstorm::MatchPreset::Custom);
+            draft.durationSeconds=std::clamp(draft.durationSeconds+direction*30,30,1800); break;
+        case Row::PlayerCount:
+            snowstorm::changePlayerCount(draft,2+(static_cast<int>(draft.playerCount)-2+direction+3)%3);
+            break;
         case Row::P1: case Row::P2: case Row::P3: case Row::P4:
         {
             const auto slot=static_cast<std::size_t>(static_cast<int>(snowstorm::setupRow(menu.selected,draft.mode))-static_cast<int>(Row::P1));
@@ -380,9 +388,8 @@ int run(int argc, char* argv[])
             break;
         }
         case Row::Mode:
-            draft.mode=static_cast<snowstorm::MatchMode>((static_cast<int>(draft.mode)+direction+3)%3);
+            snowstorm::changeMatchMode(draft,static_cast<snowstorm::MatchMode>((static_cast<int>(draft.mode)+direction+3)%3));
             menu.selected=static_cast<int>(Row::Mode)-(draft.mode==snowstorm::MatchMode::LastSnowmanStanding ? 1 : 0);
-            draft.presentDrops.reset();
             break;
         case Row::Drops: draft.presentDrops=!draft.presentDrops.value_or(draft.mode==snowstorm::MatchMode::KingOfTheHill); break;
         case Row::Weather: draft.weather=static_cast<snowstorm::WeatherMode>((static_cast<int>(draft.weather)+direction+5)%5); break;
@@ -901,6 +908,20 @@ int run(int argc, char* argv[])
                 accumulator-=snowstorm::tickSeconds;
                 if (world.result()!=snowstorm::MatchResult::Playing)
                 {
+                    if (matchLog || settings.matchLog)
+                    {
+                        snowstorm::MatchInputKinds inputs{};
+                        for (std::size_t slot=0;slot<settings.playerCount;++slot)
+                        {
+                            const bool pad=pads.players[slot].connected;
+                            inputs[slot]=settings.type(slot)==snowstorm::Opponent::Computer ? "ai" :
+                                settings.keyboard(slot) ? (pad ? "keyboard_or_controller" : "keyboard") :
+                                pad ? "controller" : "disconnected";
+                        }
+                        if (!snowstorm::appendMatchLog(settingsPath.parent_path()/"matches.jsonl",world,
+                            settings,inputs,SNOWSTORM_BUILD_VERSION,true))
+                            std::cerr<<"Could not append the local match log.\n";
+                    }
                     victorySeconds=0;
                     show(Screen::Results);
                     if (audio) audio->play(feedback.events());

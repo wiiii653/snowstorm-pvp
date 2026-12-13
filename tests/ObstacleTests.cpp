@@ -180,7 +180,7 @@ TEST_CASE("Environmental snowballs eliminate without awarding points", "[obstacl
 {
     snowstorm::MatchRules rules;
     SECTION("Points mode respawns the victim") {}
-    SECTION("Last Snowman Standing awards the survivor the match")
+    SECTION("Last Snowman Standing charges one life without crediting a knockout")
     {
         rules.mode=snowstorm::MatchMode::LastSnowmanStanding;
     }
@@ -198,15 +198,50 @@ TEST_CASE("Environmental snowballs eliminate without awarding points", "[obstacl
     }
     if (rules.mode==snowstorm::MatchMode::LastSnowmanStanding)
     {
-        REQUIRE(world.result()==snowstorm::MatchResult::Player2);
-        REQUIRE(world.players()[0].respawnAt==0);
-        return;
+        REQUIRE(world.result()==snowstorm::MatchResult::Playing);
+        REQUIRE(world.players()[0].lives==2);
+        REQUIRE(world.stats().players[1].knockouts==0);
     }
     REQUIRE(world.players()[0].respawnAt == world.tick()+World::respawnDelay);
     const auto deadline = world.players()[0].respawnAt;
     while (world.tick() < deadline) world.step({});
     REQUIRE(world.players()[0].health == 3);
     REQUIRE(world.players()[0].protectedUntil == deadline+World::protectionDuration);
+}
+
+TEST_CASE("Two-player survival timeout breaks equal lives with knockout credit", "[obstacles][survival]")
+{
+    auto arena=snowstorm::defaultArena();
+    arena.spawns={{0,{6,4}},{1,{10,4}}};
+    arena.props.resize(1);
+    snowstorm::MatchRules rules;
+    rules.mode=snowstorm::MatchMode::LastSnowmanStanding;
+    rules.duration=600;
+    World world(rules,arena);
+    for (int hit=0;hit<3;++hit)
+    {
+        faceDown(world,true);
+        const auto limit=world.tick()+100;
+        while (world.tick()<limit && world.players()[0].health==3-hit) world.step({});
+        REQUIRE(world.players()[0].health==2-hit);
+        if (hit<2)
+            while (world.tick()<world.obstacles()[0].reactionReady) world.step({});
+    }
+    const auto respawnAt=world.players()[0].respawnAt;
+    while (world.tick()<respawnAt) world.step({});
+    REQUIRE(world.players()[0].health==3);
+    for (int shot=0;shot<3;++shot)
+    {
+        world.step({}, {true,false}, {}, {{{1,0},{}}}, {true,false});
+        idle(world,World::throwCooldown);
+    }
+    REQUIRE(world.players()[0].lives==2);
+    REQUIRE(world.players()[1].lives==2);
+    REQUIRE(world.stats().players[0].knockouts==1);
+    REQUIRE(world.stats().players[1].knockouts==0);
+    while (world.result()==snowstorm::MatchResult::Playing) world.step({});
+    CHECK(world.endReason()==snowstorm::MatchEnd::TimeLimit);
+    CHECK(world.result()==snowstorm::MatchResult::Player1);
 }
 
 TEST_CASE("Obstacle reactions replay identically and results freeze hazard timers", "[obstacles][match]")

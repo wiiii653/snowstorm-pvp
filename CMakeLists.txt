@@ -11,6 +11,7 @@ option(SNOWSTORM_BUILD_SERVER "Build the deferred headless server scaffold" OFF)
 option(SNOWSTORM_WARNINGS_AS_ERRORS "Treat project warnings as errors" ON)
 option(SNOWSTORM_ENABLE_SANITIZERS "Enable address and undefined behavior sanitizers" OFF)
 option(SNOWSTORM_FETCH_CATCH2 "Download pinned Catch2 if not installed" OFF)
+option(SNOWSTORM_BUILD_TOOLS "Build headless playtest tools" OFF)
 include(cmake/ProjectOptions.cmake)
 
 # Pinned MIT headers are vendored; normal configuration never downloads them.
@@ -31,7 +32,7 @@ add_library(snowstorm_ai STATIC src/ai/ComputerPlayer.cpp)
 target_link_libraries(snowstorm_ai PUBLIC snowstorm_simulation)
 snowstorm_configure_target(snowstorm_ai)
 
-add_library(snowstorm_data STATIC src/data/Files.cpp)
+add_library(snowstorm_data STATIC src/data/Files.cpp src/data/MatchLog.cpp)
 target_link_libraries(snowstorm_data PUBLIC snowstorm_simulation PRIVATE snowstorm_json)
 snowstorm_configure_target(snowstorm_data)
 add_library(snowstorm_feedback STATIC client/CombatFeedback.cpp client/WeatherFeedback.cpp)
@@ -72,6 +73,7 @@ if(SNOWSTORM_BUILD_CLIENT)
         client/ArcadeEffects.cpp client/TitleEffects.cpp client/WeatherRenderer.cpp client/MatchHud.cpp client/ArcadeAudio.cpp)
     target_link_libraries(snowstorm_client PRIVATE snowstorm_data snowstorm_controllers snowstorm_feedback snowstorm_ai
         SFML::Graphics SFML::Window SFML::Audio)
+    target_compile_definitions(snowstorm_client PRIVATE SNOWSTORM_BUILD_VERSION="${PROJECT_VERSION}")
     snowstorm_configure_target(snowstorm_client)
     add_custom_target(snowstorm_assets
         COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -111,11 +113,20 @@ if(SNOWSTORM_BUILD_SERVER)
     snowstorm_configure_target(snowstorm_server)
 endif()
 
+if(BUILD_TESTING OR SNOWSTORM_BUILD_TOOLS)
+    add_executable(snowstorm_sweep tools/BalanceSweep.cpp)
+    target_link_libraries(snowstorm_sweep PRIVATE snowstorm_ai snowstorm_data)
+    snowstorm_configure_target(snowstorm_sweep)
+endif()
+
 if(BUILD_TESTING)
     include(cmake/Testing.cmake)
+    add_test(NAME sweep_smoke COMMAND ${CMAKE_COMMAND}
+        -DSWEEP=$<TARGET_FILE:snowstorm_sweep> -DDATA=${CMAKE_CURRENT_SOURCE_DIR}/data
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/SweepSmoke.cmake)
     add_executable(snowstorm_tests tests/MovementTests.cpp tests/WorldTests.cpp tests/CombatTests.cpp tests/WallTests.cpp tests/AnalogTests.cpp tests/DataTests.cpp tests/FeedbackTests.cpp tests/ObstacleTests.cpp tests/SlideTests.cpp tests/ComputerTests.cpp tests/LocalPlayTests.cpp tests/MapRoutesTests.cpp tests/WeatherTests.cpp)
     target_link_libraries(snowstorm_tests PRIVATE snowstorm_data snowstorm_feedback snowstorm_ai snowstorm_json Catch2::Catch2WithMain)
-    target_sources(snowstorm_tests PRIVATE tests/WeatherFeedbackTests.cpp tests/ObjectiveTests.cpp tests/MultiplayerTests.cpp)
+    target_sources(snowstorm_tests PRIVATE tests/WeatherFeedbackTests.cpp tests/ObjectiveTests.cpp tests/MultiplayerTests.cpp tests/RecapTests.cpp)
     target_compile_definitions(snowstorm_tests PRIVATE SNOWSTORM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
     snowstorm_configure_target(snowstorm_tests)
     include(Catch)

@@ -38,7 +38,7 @@ remain edge-triggered, and neutral gating applies to stick fire too.
 The local playability milestone adds keyboard hold-to-fire (F/K, configurable),
 Left/Right Ctrl aim lock, controller navigation for title/pause/results/setup,
 F1 controls/rules help, visible release gating, player markers/health/reticles,
-and tick-based hit-cause notices. F2 offers Quick (5 points/180 seconds) and
+and tick-based hit-cause notices. F2 offers Free for All Quick (5 points/180 seconds) and
 Standard (10/300) presets. Classic slides remain default (3 rapid shots/90-tick
 cooldown); Tactical is selectable (1 rapid shot/150-tick cooldown). Both retain
 clear-weather 36-tick duration and normal movement/collision rules. Held firing always follows
@@ -122,9 +122,12 @@ P1/P2 retain their keyboard schemes and default pad behavior. Controller slots
 accept Start/Options joins. Legacy maps can generate deterministic extra spawns.
 The World owns seeded hills, capture points, presents, timed powers and survival
 resolution. Present drops default on in King of the Hill and off in other modes.
-Last Snowman Standing gives each player one life. The sole survivor wins, all
-eliminated draws, and the highest remaining health wins at timeout with ties
-drawing. The match-point indicator covers all modes. Pause and results hide
+KotH scores one point per 30 sole-occupancy ticks. For two, three and four
+players, Quick targets 30, 20 and 15 points in 180 seconds and Standard
+targets 60, 40 and 30 in 300 seconds. Last Snowman Standing gives each slot three lives with normal
+respawns while lives remain. At timeout and simultaneous final eliminations,
+compare lives (before the final tick for simultaneous eliminations) then
+knockouts, with exact ties drawing. The match-point indicator covers all modes. Pause and results hide
 transient HUD notices.
 
 F6, --demo or 20 idle seconds at the animated title starts an isolated 2–4 bot
@@ -132,3 +135,10 @@ exhibition using the chosen mode and arena. Linux playtest, competition and
 stage packaging are available through tools/playtest.sh. Stage verification
 checks hashes, runtime libraries, maps and a silent render. Human balance,
 colour readability, physical controllers and venue checks remain pending.
+
+Finished local matches show a slot-by-slot recap and deterministic awards
+that skip tied top values.
+F4 Local Match Log and --match-log opt into JSON Lines beside settings.json.
+The headless snowstorm_sweep tool compares seeded bot matches across native
+arenas and modes. The session script and sweep findings are in AgentDocs.
+Human balance, colour readability and physical pad checks remain pending.

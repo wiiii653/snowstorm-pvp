@@ -101,9 +101,13 @@ TEST_CASE("Hill progress survives contests and excludes knocked-out players", "[
     auto arena=openArena();
     arena.hillPoints={{12,12}};
     World world(hillRules(),arena);
-    wait(world,40);
+    wait(world,ticksPerSecond-1);
     REQUIRE(world.hill()->occupants==1);
-    REQUIRE(world.hill()->progress[0]==40);
+    REQUIRE(world.hill()->progress[0]==ticksPerSecond-1);
+    REQUIRE(world.players()[0].score==0);
+    world.step({});
+    REQUIRE(world.players()[0].score==1);
+    REQUIRE(world.hill()->progress[0]==0);
     for (int n=0;n<15;++n) world.step({Vector2{},Vector2{-1,0}});
     REQUIRE(world.hill()->occupants==3);
     const auto progress=world.hill()->progress[0];

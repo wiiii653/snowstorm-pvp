@@ -4,7 +4,7 @@ SNOWSTORM PVP     /     STAGE KIT
     ./stage.sh             Fullscreen exhibition, then Enter or A to play
     ./stage.sh --no-audio  Silent fallback
 
-Two humans, one life each, 90 seconds. Release controls at the countdown.
+Two humans, three lives each, 90 seconds. Release controls at the countdown.
 Esc leaves the exhibition. Left/Right on the title switches P2 to the CPU.
 F11 returns to a window. Use F2 to change modes. Settings are temporary.
 Use bin/snowstorm-pvp for regular play with persistent settings.

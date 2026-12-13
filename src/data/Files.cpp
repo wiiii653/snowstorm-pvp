@@ -274,6 +274,28 @@ MatchRules Settings::matchRules() const
     return {scoreLimit,static_cast<Tick>(durationSeconds)*ticksPerSecond,slideBalance,weather,weatherSeed,mode,
         presentDrops.value_or(mode==MatchMode::KingOfTheHill),objectiveSeed,playerCount};
 }
+void applyMatchPreset(Settings& settings, MatchPreset preset)
+{
+    settings.customHillLimits=settings.mode==MatchMode::KingOfTheHill && preset==MatchPreset::Custom;
+    if (preset==MatchPreset::Custom) return;
+    if (settings.mode!=MatchMode::LastSnowmanStanding)
+        settings.scoreLimit=presetScore(settings.mode,preset,settings.playerCount);
+    settings.durationSeconds=preset==MatchPreset::Quick ? 180 : 300;
+}
+void changePlayerCount(Settings& settings, std::size_t count)
+{
+    const auto preset=matchPreset(settings);
+    settings.playerCount=count;
+    applyMatchPreset(settings,preset);
+}
+void changeMatchMode(Settings& settings, MatchMode mode)
+{
+    const auto preset=matchPreset(settings);
+    settings.mode=mode;
+    settings.scoreLimit=std::min(settings.scoreLimit,maxScoreLimit(mode));
+    applyMatchPreset(settings,preset);
+    settings.presentDrops.reset();
+}
 void validateSettings(const Settings& s)
 {
     if (s.playerCount<2 || s.playerCount>maxPlayers) fail("player_count must be 2..4");
@@ -296,11 +318,11 @@ void validateSettings(const Settings& s)
         fail("Invalid opponent: expected human or computer");
     if (s.slideBalance!=SlideBalance::Classic && s.slideBalance!=SlideBalance::Tactical)
         fail("Invalid slide balance: expected classic or tactical");
-    if (s.scoreLimit<1 || s.scoreLimit>50 || s.durationSeconds<30 || s.durationSeconds>1800 ||
+    if (s.scoreLimit<1 || s.scoreLimit>maxScoreLimit(s.mode) || s.durationSeconds<30 || s.durationSeconds>1800 ||
         !std::isfinite(s.movementDeadzone) || s.movementDeadzone<0 || s.movementDeadzone>0.5F ||
         !std::isfinite(s.aimDeadzone) || s.aimDeadzone<0 || s.aimDeadzone>0.5F ||
         s.pixelScale<1 || s.pixelScale>4 || s.map.empty() || s.map.size()>512 || s.level.size()>64)
-        fail("Invalid settings: score 1..50, duration 30..1800s, deadzones 0..0.5, scale 1..4, nonempty map path required");
+        fail("Invalid settings: score 1..50 (1..100 in KotH), duration 30..1800s, deadzones 0..0.5, scale 1..4, nonempty map path required");
 }
 Settings parseSettings(std::string_view source)
 {
@@ -385,10 +407,28 @@ Settings parseSettings(std::string_view source)
             if (opponent!="human" && opponent!="computer") fail("opponent must be human or computer");
             s.opponent=opponent=="computer" ? Opponent::Computer : Opponent::Human;
         }
-        if (root.contains("score_limit")) s.scoreLimit=integer(root.at("score_limit"));
+        if (root.contains("player_count")) s.playerCount=integer(root.at("player_count"));
+        s.scoreLimit=root.contains("score_limit") ? integer(root.at("score_limit")) :
+            presetScore(s.mode,MatchPreset::Standard,s.playerCount);
         if (root.contains("duration_seconds")) s.durationSeconds=integer(root.at("duration_seconds"));
+        if (s.mode==MatchMode::KingOfTheHill)
+        {
+            const auto preset=root.value("match_preset",std::string{});
+            if (preset=="quick") applyMatchPreset(s,MatchPreset::Quick);
+            else if (preset=="standard") applyMatchPreset(s,MatchPreset::Standard);
+            else if (preset=="custom") applyMatchPreset(s,MatchPreset::Custom);
+            else if (!preset.empty()) fail("Unknown match_preset");
+            else if (root.contains("score_limit"))
+            {
+                // Only complete two-player pairs denoted presets in older saves.
+                const auto legacy=root.contains("duration_seconds") ?
+                    matchPreset(s.mode,s.scoreLimit,s.durationSeconds,2) : MatchPreset::Custom;
+                applyMatchPreset(s,legacy);
+            }
+        }
         if (root.contains("movement_deadzone")) s.movementDeadzone=number(root.at("movement_deadzone"));
         if (root.contains("aim_deadzone")) s.aimDeadzone=number(root.at("aim_deadzone"));
+        if (root.contains("match_log")) s.matchLog=root.at("match_log").get<bool>();
         if (root.contains("animations")) s.animations=root.at("animations").get<bool>();
         if (root.contains("keyboard_auto_fire")) s.keyboardAutoFire=root.at("keyboard_auto_fire").get<bool>();
         if (root.contains("slide_balance"))
@@ -400,7 +440,6 @@ Settings parseSettings(std::string_view source)
         if (root.contains("pixel_scale")) s.pixelScale=integer(root.at("pixel_scale"));
         if (root.contains("map")) s.map=root.at("map").get<std::string>();
         if (root.contains("level")) s.level=root.at("level").get<std::string>();
-        if (root.contains("player_count")) s.playerCount=integer(root.at("player_count"));
         if (root.contains("slots"))
         {
             const auto& slots=root.at("slots");
@@ -475,6 +514,7 @@ Settings loadSettings(const std::filesystem::path& path) { return parseSettings(
 Settings accessibilitySettings(Settings active, const Settings& edited)
 {
     active.uiScale=edited.uiScale;
+    active.matchLog=edited.matchLog;
     active.musicVolume=edited.musicVolume;
     active.effectsVolume=edited.effectsVolume;
     active.keyboardAutoFire=edited.keyboardAutoFire;
@@ -523,7 +563,7 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
             {"controller_only",slot>=2 || s.controllerOnly[slot]}});
     }
     J root={{"version",1},{"players",std::move(players)},{"slots",std::move(slots)},{"player_count",s.playerCount},{"score_limit",s.scoreLimit},{"duration_seconds",s.durationSeconds},
-        {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},
+        {"movement_deadzone",s.movementDeadzone},{"aim_deadzone",s.aimDeadzone},{"animations",s.animations},{"match_log",s.matchLog},
         {"pixel_scale",s.pixelScale},{"map",s.map},{"level",s.level},
         {"opponent",s.opponent==Opponent::Computer ? "computer" : "human"},
         {"keyboard_auto_fire",s.keyboardAutoFire},
@@ -535,6 +575,12 @@ void saveSettings(const std::filesystem::path& path, const Settings& s)
         {"match_mode",s.mode==MatchMode::KingOfTheHill ? "king-of-the-hill" :
             s.mode==MatchMode::LastSnowmanStanding ? "last-snowman-standing" : "free-for-all"},
         {"objective_seed",s.objectiveSeed}};
+    if (s.mode==MatchMode::KingOfTheHill)
+    {
+        const auto preset=matchPreset(s);
+        root["match_preset"]=preset==MatchPreset::Quick ? "quick" :
+            preset==MatchPreset::Standard ? "standard" : "custom";
+    }
     if (s.presentDrops) root["present_drops"]=*s.presentDrops;
     write(path,root);
 }

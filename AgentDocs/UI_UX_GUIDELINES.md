@@ -174,12 +174,16 @@ candy-cane side rails, holly and a thin pine/light garland. Player names and slo
 the shared three-times-size timer turns amber in the final 30 seconds. Three
 filled/hollow baubles per player indicate health without relying on colour alone.
 
-Last Snowman Standing shows HP, ONE LIFE, and results ranked by remaining health.
-Score popups and respawn countdowns apply only to the score modes.
+Last Snowman Standing replaces the scoreboard's point value and baubles with
+remaining lives, with health still indicated on player markers. Players waiting
+to respawn show a countdown, and players at zero lives show ELIMINATED.
+The life baubles remain readable with Animations Off. Score popups apply to
+the score modes.
 
 Match point marks slots one elimination from the target in Free for All, or
 one capture point away in King of the Hill. In survival it marks a slot when
-only one rival remains and that rival has one HP without a Frost Shield.
+only one rival has lives left, and that rival has one life and one HP
+without a Frost Shield.
 A gold underline identifies eligible slots and the timer panel names the cue.
 The indicator works with Animations Off. Transient hit, build, power and capture
 text clears when pause, results, or a nested match menu is visible.
@@ -313,11 +317,20 @@ neutral gate prevents carried input from becoming an accidental first action.
 The count remains visible with Animations Off because it communicates match start.
 
 Accepted scoring briefly shows a player-coloured +1 badge when animations are on.
-Results now show an animated winner portrait on a gold podium flanked by cups (GG for
-a draw). All existing menu actions remain available immediately, with Rematch
-selected first. Both UI sizes retain the full option list. The four-pose raised-mitten triumph has a separate presentation clock. It freezes
-in nested menus/on focus loss and is static with Animations Off. It never steps
-the frozen arena. There is no camera shake or gameplay freeze on scoring.
+Results show an animated winner portrait and a recap of all active slots. Both
+UI sizes show scores (lives in Last Snowman Standing), hits/throws, accuracy,
+knockouts dealt/taken, walls, slide dodges, gifts and mode-specific time on one
+screen. Measure each column across all active rows and its header, including
+the slot prefix and up to ten name characters. Use one font size throughout
+the table. Large uses tighter letter spacing for multi-digit counts and can
+fall back to Standard for the whole table if unusually long totals require it.
+Accuracy uses projectiles launched, so Triple Shot can land several
+hits from one throw. Awards follow a fixed category order and skip tied top
+values. Sharpshooter requires five throws. The end reason sits above the table,
+and the weather footer is hidden during results. All five menu actions remain available through keyboard and pad
+navigation with Rematch selected first. The four-pose raised-mitten triumph
+uses a client clock that freezes in nested menus/on focus loss and is static
+with Animations Off. The frozen arena does not step.
 
 ## Completed winter presentation pass
 
@@ -353,8 +366,13 @@ Two-person readability on a moving, snowy board remains pending.
 ## Objective feedback
 
 The active hill uses a solid frosted ring with an accent for the capturing slot
-or a contested colour. A text badge gives the same state and capture meters flank
-the timer. The dashed preview ring and countdown appear two seconds before a
+or a contested colour. A text badge gives the same state. Capture meters fill
+over 30 accumulated sole-occupancy ticks per point, and the timer shows the
+resolved FIRST TO target. F2 updates the target when mode, preset or player
+count changes. For two, three and four players the Quick targets are 30, 20
+and 15 and the Standard targets are 60, 40 and 30. Match point is one below
+the active target, including custom limits. Results repeat the target above
+the table. The recap HILL column shows total sole-occupancy seconds. The dashed preview ring and countdown appear two seconds before a
 relocation. Gifts use a ribbon silhouette and a temporary NEW label. Each power
 shows a letter badge at the player and a named HUD badge with seconds and
 remaining throws where applicable. Combat notices identify powered hits and

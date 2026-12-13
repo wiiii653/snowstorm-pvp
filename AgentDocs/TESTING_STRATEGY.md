@@ -322,3 +322,22 @@ legacy outfit migration. The standard, competition and stage Linux edition
 checks use the local Release build. The stage launcher supports `--check` for
 a graphical map and archive integrity smoke test. Human balance, colour
 readability, physical controllers and venue audio remain pending.
+
+## Recap, logging and balance sweep
+
+`snowstorm_sweep` builds with `BUILD_TESTING` or `SNOWSTORM_BUILD_TOOLS`.
+It links World, ComputerPlayer and map/settings loading and requires no SFML
+or SDL. CTest runs the short `sweep_smoke` twice, checking the CSV row and
+column counts, a Markdown summary row and identical seeded CSV output. This
+checks repeatability on the tested build and platform. Full runs and
+interpretation are recorded in [Balance sweep](BALANCE_SWEEP.md).
+
+Recap tests exercise accepted throws, damage, slide negation, objective events,
+reset, stable award ties, legacy preference parsing and JSON Lines round-trip.
+Display captures supplement automated checks. The
+[session script](LOCAL_PLAYTEST.md) covers the outstanding human tests.
+
+Pass `--objectives` after the seed to sweep King of the Hill and Last Snowman
+Standing only, or `--koth` for King of the Hill alone. An optional native
+map ID after either switch runs a single map
+with the same cell and seed rules, so a long run can be split by map.

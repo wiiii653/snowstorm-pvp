@@ -15,8 +15,12 @@ submission. See [competition instructions](../packaging/COMPO.txt).
 ## Preproduction — local playtest
 
 Last Snowman Standing joins Free for All and King of the Hill in F2. All support
-two to four local human or CPU slots. Survival ends when at most one player
-remains. Most health wins at timeout, and tied top health or no survivors draws. See [game rules](GAME_DESIGN_DOCUMENT.md#last-snowman-standing).
+two to four local human or CPU slots. Survival starts with three lives per slot; lives and knockouts decide timeouts
+and simultaneous final eliminations. King of the Hill scores one point per
+second of sole occupancy. Quick and Standard targets are 30/60 for two players,
+20/40 for three and 15/30 for four, with unchanged 180/300-second limits.
+The [bot sweep](BALANCE_SWEEP.md#player-count-targets) checks pacing across
+all five maps. Human balance testing remains pending.
 Use the [readiness checklist](../packaging/PLAYTEST.md) and `tools/playtest.sh`
 for the Linux candidate. Human play, physical controllers and audio review
 remain open. Public distribution awaits music rights clearance.
@@ -128,8 +132,8 @@ uses compact HUD text with paginated menus/help. No new dependencies are added.
 The local playability milestone adds configurable keyboard hold-to-fire, Ctrl aim
 lock, shared keyboard/controller menus, F1 controls/rules help, release gating
 prompts, visible player markers/health/reticles and tick-based hit-cause notices.
-Ordinary animation follows movement. F2 offers Quick (5 points/180 seconds) and
-Standard (10/300) presets. Classic slides remain the default (three rapid shots,
+Ordinary animation follows movement. F2 offers mode-specific Quick and
+Standard presets. Classic slides remain the default (three rapid shots,
 90-tick cooldown); Tactical uses one rapid shot and a 150-tick cooldown. Both
 retain the same weather-dependent duration, speed, collision and immunity. These alternatives
 support human balance comparisons; improved balance is not yet established.
@@ -139,3 +143,12 @@ audio mix, and overall match flow. Validate physical controller families and
 platform/display behavior. Later design work may cover additional modes, further map/AI tuning, and dedicated-server networking.
 Rankings, accounts, matchmaking, and seasonal content are outside the current
 release scope.
+
+## Playtest readiness and match recap
+
+The results recap uses headless World counters and keeps Rematch selected by
+default. Local logging is opt-in. The headless balance sweep and
+[local session script](LOCAL_PLAYTEST.md) give playtesters repeatable match
+rotations, comparison metrics and a feedback form. See the
+[recorded sweep](BALANCE_SWEEP.md) for seed ranges and outliers. Human balance,
+colour readability and physical controller checks remain open.
