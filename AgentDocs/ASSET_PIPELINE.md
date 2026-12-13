@@ -89,3 +89,12 @@ wraparound delay, plus a native 640x280 PNG snowfield. ArcadeAudio tries
 the matching WAV path when the MP3 is absent. The competition archive
 uses an explicit file list and its own [manifest](../packaging/COMPO_ASSETS.md).
 The source assets and ordinary install are unchanged.
+
+## Monitor shader
+
+Edit the original GLSL 1.20 fragment source in `assets/shaders/monitor.frag`
+directly. The client compiles it once through SFML and uses the same program
+for Arcade and CRT. The five nearest samples come from the finished native
+frame. The monitor mask uses output pixels. Clean bypasses the shader, as does
+a shader load failure. The standard build, stage and competition packages copy
+the source unchanged. Check all three styles with `--settings FILE --screenshot FILE.png`.

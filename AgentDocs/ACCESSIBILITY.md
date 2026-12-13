@@ -91,3 +91,17 @@ human readability still require [physical playtests](CONTROLLER_PLAYTEST.md).
 The toggle applies immediately to future completions, including the active
 match. Logs stay beside settings.json. See the
 [playtest session script](LOCAL_PLAYTEST.md) for fields and collection steps.
+
+## Display style
+
+The last F4 row cycles Clean, Arcade and CRT. Save to apply the choice to the
+entire window, including menus. Clean uses the original nearest-neighbour
+pixels. Arcade (default) adds a curved edge, phosphor highlights and fine
+scanlines. CRT increases curvature, mask contrast and glow. At 1x or smaller
+the monitor styles omit curvature, colour fringing, mask and scanlines to
+protect small lettering. Missing shader support or a failed shader load uses
+Clean for the session without overwriting the preference.
+
+F2 Animations Off skips title rolls and match/results reveals in all styles.
+In Arcade and CRT it holds the warm match-point vignette steady. The existing
+match-point labels remain available in every style.

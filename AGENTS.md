@@ -142,3 +142,9 @@ F4 Local Match Log and --match-log opt into JSON Lines beside settings.json.
 The headless snowstorm_sweep tool compares seeded bot matches across native
 arenas and modes. The session script and sweep findings are in AgentDocs.
 Human balance, colour readability and physical pad checks remain pending.
+
+F4 Display Style selects Clean, Arcade (default) or CRT. PostProcess presents
+the same shader pass in screenshots and live play, with a Clean fallback.
+Title rolls, short match/results reveals and match-point warmth are client-only.
+Animations Off cuts immediately and holds warmth steady. Human readability
+testing across monitors remains pending.

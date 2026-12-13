@@ -1141,7 +1141,9 @@ void SceneRenderer::drawAccessibility(sf::RenderTarget& target, const Settings& 
         std::string("UI SIZE  ")+(settings.uiScale==2 ? "LARGE / 200 PCT" : "STANDARD / 100 PCT"),
         std::string("KEYBOARD FIRE  ")+(settings.keyboardAutoFire ? "HOLD OR PRESS" : "PRESS ONLY"),
         "KEYBOARD BINDINGS / ENTER TO EDIT","CONTROLLER BINDINGS / ENTER TO EDIT",
-        std::string("LOCAL MATCH LOG  ")+(settings.matchLog ? "ON" : "OFF")};
+        std::string("LOCAL MATCH LOG  ")+(settings.matchLog ? "ON" : "OFF"),
+        std::string("DISPLAY STYLE  ")+(settings.displayStyle==DisplayStyle::Clean ? "CLEAN" :
+            settings.displayStyle==DisplayStyle::CRT ? "CRT" : "ARCADE")};
     optionsList(target,"ACCESSIBILITY",rows,selected,settings.uiScale,status,"ENTER A START SAVE / ESC B CANCEL",preserveBackground);
 }
 void SceneRenderer::drawBindings(sf::RenderTarget& target, const Settings& settings, bool pad, int selected,

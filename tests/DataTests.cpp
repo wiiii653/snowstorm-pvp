@@ -216,6 +216,24 @@ TEST_CASE("Difficulty accessibility and bindings have strict backwards compatibl
     REQUIRE(loadSettings(path).effectsVolume==100);
 }
 
+TEST_CASE("Display styles are optional, validated and saved through accessibility", "[settings][accessibility]")
+{
+    REQUIRE(parseSettings(R"({"version":1})").displayStyle==DisplayStyle::Arcade);
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"display_style":"lcd"})"));
+    REQUIRE_THROWS(parseSettings(R"({"version":1,"display_style":2})"));
+    TemporaryDirectory temporary;
+    const auto path=temporary.path/"display.json";
+    Settings edited;
+    for (auto style:{DisplayStyle::Clean,DisplayStyle::Arcade,DisplayStyle::CRT})
+    {
+        edited.displayStyle=style;
+        saveSettings(path,accessibilitySettings(Settings{},edited));
+        REQUIRE(loadSettings(path).displayStyle==style);
+    }
+    edited.displayStyle=static_cast<DisplayStyle>(-1);
+    REQUIRE_THROWS(validateSettings(edited));
+}
+
 TEST_CASE("Accessibility saves preserve match setup choices", "[settings][accessibility]")
 {
     Settings active;

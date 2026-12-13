@@ -1,3 +1,4 @@
+#include "DisplayFeedback.hpp"
 #include "Exhibition.hpp"
 #include "LocalPlay.hpp"
 #include "MatchPoint.hpp"
@@ -69,6 +70,13 @@ TEST_CASE("Accessibility and binding menus save without requesting a new match",
     menu.show(LocalScreen::Accessibility);
     command={}; command.horizontal=1;
     REQUIRE(menu.input(command)==MenuAction::NextValue);
+    command={}; command.confirm=true;
+    REQUIRE(menu.input(command)==MenuAction::Apply);
+    command={}; command.vertical=-1;
+    REQUIRE(menu.input(command)==MenuAction::None);
+    REQUIRE(menu.selected==7);
+    command={}; command.horizontal=-1;
+    REQUIRE(menu.input(command)==MenuAction::PreviousValue);
     command={}; command.confirm=true;
     REQUIRE(menu.input(command)==MenuAction::Apply);
     menu.selected=4;
@@ -333,4 +341,30 @@ TEST_CASE("Title exhibition respects idle time and runs an isolated fixed step m
     REQUIRE(mode.current()->world.result()!=MatchResult::Playing);
     for (int i=0;i<12;++i) mode.advance(.25,arena,false);
     REQUIRE_FALSE(mode.current());
+}
+
+TEST_CASE("Screen reveals freeze off screen and cut instantly without motion", "[local-play][display]")
+{
+    using S=LocalScreen;
+    ScreenTransition transition;
+    REQUIRE(transition.progress(S::Title)==0);
+    transition.advance(0.5,true,S::Title,true);
+    REQUIRE(transition.progress(S::Title)==1);
+    for (auto screen:{S::Playing,S::Results})
+    {
+        transition.start(screen);
+        transition.advance(0.1,true,screen,true);
+        const auto first=transition.progress(screen);
+        REQUIRE(first>0);
+        REQUIRE(first<1);
+        transition.advance(0.5,false,screen,true);
+        transition.advance(0.5,true,S::Accessibility,true);
+        REQUIRE(transition.progress(S::Accessibility)==1);
+        REQUIRE(transition.progress(screen)==first);
+        transition.advance(0,true,screen,false);
+        REQUIRE(transition.progress(screen)==1);
+    }
+    REQUIRE(matchPointWarmth(0,false)==matchPointWarmth(22,false));
+    REQUIRE(matchPointWarmth(22,true)>matchPointWarmth(67,true));
+    REQUIRE(matchPointWarmth(0,true)==matchPointWarmth(3*ticksPerSecond,true));
 }

@@ -405,3 +405,14 @@ scroller replaces the weather footer and results hold for three seconds.
 Enter/A or Start begins a fresh local match using the saved settings. Escape/B
 dismisses the exhibition. Animations Off disables autoplay, the title volley,
 and scrolling. Explicit exhibitions still run. Focus loss suspends play.
+
+## Cabinet display
+
+PostProcess presents the completed native frame to the window or screenshot.
+[Display style](ACCESSIBILITY.md#display-style) controls this single pass.
+Match point uses the HUD's mask to add a warm edge pulse every three seconds
+of match ticks in Arcade and CRT. No camera movement or gameplay clock changes
+are involved. A 360 ms scanline roll introduces the title. A dithered iris
+opens over the first countdown and results frames, independently of controls
+and release gating. These reveals advance on focused client time only while
+their destination screen is visible. Animations Off cuts immediately.

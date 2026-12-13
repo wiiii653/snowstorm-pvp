@@ -40,3 +40,9 @@ included in the repository.
 - No external reference images were supplied. AI-generated output; no third-party
   source license or attribution requirement was supplied by the tool.
 - Full generation prompt and integration notes: `terrain/README.md`.
+
+## Cabinet display
+
+`shaders/monitor.frag` is original Snowstorm PvP project source, authored
+directly in GLSL for the client and distributed on the same terms as the
+client code. It contains no third-party shader code or textures.
